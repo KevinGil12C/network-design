@@ -1,0 +1,337 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  --brand: #3b82f6;
+  --ink-950: 14 16 19;    /* #0e1013 canvas */
+  --ink-900: 21 24 29;    /* #15181d panels/bars */
+  --ink-850: 26 30 36;    /* #1a1e24 flat items */
+  --ink-800: 30 34 41;    /* #1e2229 controls/inputs */
+  --ink-750: 35 40 48;    /* #232830 hover */
+  --ink-700: 38 42 51;    /* #262a33 solid 1px borders */
+  --ink-600: 46 52 64;    /* #2e3440 node/input borders */
+  --ink-500: 63 70 84;    /* #3f4654 strong borders */
+  --text-primary: #e4e4e7;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
+  --canvas-dot: #22262e;
+  --edge-stroke: #4b5563;
+}
+
+html.light {
+  color-scheme: light;
+  --brand: #3b82f6;
+  --ink-950: 248 250 252; /* #f8fafc technical paper */
+  --ink-900: 255 255 255; /* #ffffff panels/bars */
+  --ink-850: 241 245 249; /* #f1f5f9 flat items */
+  --ink-800: 241 245 249; /* #f1f5f9 controls/inputs */
+  --ink-750: 226 232 240; /* #e2e8f0 hover */
+  --ink-700: 226 232 240; /* #e2e8f0 solid 1px borders */
+  --ink-600: 203 213 225; /* #cbd5e1 node/input borders */
+  --ink-500: 148 163 184; /* #94a3b8 strong borders */
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --canvas-dot: #cbd5e1;
+  --edge-stroke: #94a3b8;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background-color: rgb(var(--ink-950));
+  color: var(--text-primary);
+  @apply font-sans antialiased;
+}
+
+/* Modo Claro (Papel Técnico): adaptación limpia de texto */
+html.light .text-white {
+  color: #0f172a;
+}
+html.light .text-slate-100,
+html.light .text-zinc-100 {
+  color: #0f172a;
+}
+html.light .text-slate-200,
+html.light .text-zinc-200 {
+  color: #1e293b;
+}
+html.light .text-slate-300,
+html.light .text-zinc-300 {
+  color: #334155;
+}
+html.light .text-slate-400,
+html.light .text-zinc-400 {
+  color: #475569;
+}
+html.light .text-slate-500,
+html.light .text-zinc-500 {
+  color: #64748b;
+}
+html.light .text-brand-200,
+html.light .text-brand-300 {
+  color: #1d4ed8;
+}
+html.light .bg-\[\#181b20\] {
+  background-color: #ffffff;
+}
+html.light .border-\[\#2e3440\] {
+  border-color: #cbd5e1;
+}
+html.light .bg-\[\#1a1e24\] {
+  background-color: #f8fafc;
+}
+html.light .hover\:bg-\[\#232830\]:hover {
+  background-color: #e2e8f0;
+}
+html.light .border-\[\#282d37\] {
+  border-color: #e2e8f0;
+}
+html.light .bg-\[\#15181d\] {
+  background-color: #ffffff;
+}
+html.light .border-\[\#262a33\] {
+  border-color: #e2e8f0;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--ink-600)) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: rgb(var(--ink-600));
+  border-radius: 3px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: rgb(var(--ink-500));
+}
+
+::selection {
+  background: rgba(59, 130, 246, 0.28);
+}
+
+@layer components {
+  .panel {
+    @apply rounded-md border border-ink-700 bg-ink-900;
+  }
+
+  .panel-soft {
+    @apply rounded border border-ink-700 bg-ink-850;
+  }
+
+  .field-label {
+    @apply text-[11px] font-medium text-zinc-400;
+  }
+
+  .field-input {
+    @apply h-8 w-full rounded border border-ink-600 bg-ink-800 px-2.5 text-xs text-zinc-100 outline-none transition placeholder:text-zinc-500 focus:border-brand-500;
+  }
+
+  .field-input-sm {
+    @apply h-7 w-full rounded border border-ink-600 bg-ink-800 px-2 font-mono text-[11px] text-zinc-100 outline-none transition placeholder:text-zinc-500 focus:border-brand-500;
+  }
+
+  .btn {
+    @apply inline-flex h-7 items-center justify-center gap-1.5 rounded px-2.5 text-[11px] font-medium transition focus:outline-none disabled:cursor-not-allowed disabled:opacity-45;
+  }
+
+  .btn-primary {
+    @apply btn bg-brand-500 text-white hover:bg-brand-600;
+  }
+
+  .btn-secondary {
+    @apply btn border border-ink-600 bg-ink-800 text-zinc-200 hover:bg-ink-750;
+  }
+
+  .btn-ghost {
+    @apply btn text-zinc-400 hover:bg-ink-800 hover:text-zinc-100;
+  }
+
+  .btn-danger {
+    @apply btn border border-red-500/30 bg-red-500/10 text-red-400 hover:bg-red-500/20;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-medium;
+  }
+
+  .section-title {
+    @apply text-[10px] font-semibold uppercase tracking-wider text-zinc-500;
+  }
+
+  .icon-btn {
+    @apply inline-flex h-7 w-7 items-center justify-center rounded border border-transparent text-zinc-400 transition hover:bg-ink-800 hover:text-zinc-100 disabled:opacity-40;
+  }
+}
+
+/* React Flow — estilo técnico industrial */
+.react-flow {
+  --xy-background-color: transparent;
+  --xy-edge-stroke: var(--edge-stroke);
+  --xy-edge-stroke-selected: #3b82f6;
+}
+
+.react-flow__attribution {
+  display: none;
+}
+
+.react-flow__controls {
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid rgb(var(--ink-700));
+  background: rgb(var(--ink-900));
+  box-shadow: none;
+}
+
+.react-flow__controls-button {
+  background: transparent;
+  border-bottom: 1px solid rgb(var(--ink-700));
+  color: var(--text-secondary);
+  fill: var(--text-secondary);
+  width: 26px;
+  height: 26px;
+}
+
+.react-flow__controls-button:hover {
+  background: rgb(var(--ink-800));
+  color: var(--text-primary);
+  fill: var(--text-primary);
+}
+
+.react-flow__minimap {
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid rgb(var(--ink-700));
+  background: rgb(var(--ink-900));
+}
+
+/* Handles pequeños (8x8) ocultos hasta hover o arrastre de cable */
+.react-flow__handle {
+  width: 8px;
+  height: 8px;
+  min-width: 8px;
+  min-height: 8px;
+  border: 1.5px solid rgb(var(--ink-900));
+  background: #3b82f6;
+  opacity: 0;
+  transition: opacity 0.12s ease, transform 0.12s ease;
+}
+
+.react-flow__node:hover .react-flow__handle,
+.react-flow__node.selected .react-flow__handle,
+.react-flow__handle.connectingfrom,
+.react-flow__handle.connectingto,
+.react-flow.connecting .react-flow__handle {
+  opacity: 1;
+}
+
+.react-flow__handle:hover {
+  transform: scale(1.25);
+  background: #60a5fa;
+}
+
+.react-flow__edge.selected .react-flow__edge-path {
+  stroke: #3b82f6;
+  stroke-width: 2;
+}
+
+.react-flow__edge-path {
+  transition: stroke 0.12s ease;
+}
+
+.react-flow__connection-path {
+  stroke: #3b82f6;
+  stroke-width: 1.75;
+}
+
+.react-flow__node {
+  font-family: inherit;
+}
+
+.react-flow__node-subnetZone {
+  cursor: grab;
+}
+
+.react-flow__node-subnetZone:active {
+  cursor: grabbing;
+}
+
+.react-flow__resize-control.line {
+  border-color: rgba(59, 130, 246, 0.5);
+}
+
+.react-flow__resize-control.handle {
+  border-radius: 2px;
+  background: #3b82f6;
+  border-color: rgb(var(--ink-900));
+}
+
+/* Terminal */
+.xterm {
+  padding: 10px 12px;
+}
+
+.xterm .xterm-viewport {
+  background-color: transparent !important;
+}
+
+.xterm-screen {
+  background-color: transparent;
+}
+
+/* Animaciones */
+@keyframes packetFlow {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+
+.packet-edge .react-flow__edge-path {
+  stroke-dasharray: 6 4;
+  animation: packetFlow 0.6s linear infinite;
+}
+
+.led {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+}
+
+input[type='color'] {
+  -webkit-appearance: none;
+  appearance: none;
+  border: none;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type='color']::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+input[type='color']::-webkit-color-swatch {
+  border: 1px solid rgb(var(--ink-600));
+  border-radius: 4px;
+}
+
+textarea {
+  resize: vertical;
+}
