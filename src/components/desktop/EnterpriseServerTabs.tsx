@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import {
+  ClipboardPaste,
+  Copy,
   Database,
   FileText,
   FolderOpen,
@@ -21,6 +23,22 @@ import { DB_ENGINE_META } from '../../engine/servicesEngine';
 import { Badge, Button, Field, Input, SmallInput, SmallSelect, Textarea, Toggle } from '../ui/primitives';
 
 type UpdateServices = (updater: (current: DeviceServices) => DeviceServices) => void;
+
+async function copyText(text: string): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    return;
+  }
+}
+
+async function pasteText(): Promise<string> {
+  try {
+    return await navigator.clipboard.readText();
+  } catch {
+    return '';
+  }
+}
 
 // ============================================================================
 // TAB: BASE DE DATOS (MySQL / PostgreSQL / SQL Server)
@@ -375,6 +393,7 @@ export function FileServiceTab({
   const fs = device.config.services.fileServer;
   const [newUser, setNewUser] = useState({ username: '', password: '', permission: 'read-write' as FilePermission });
   const [newFile, setNewFile] = useState({ name: '', sizeKb: '128', content: '' });
+  const [clipboardText, setClipboardText] = useState('');
 
   const updateFs = (updater: (c: DeviceServices['fileServer']) => DeviceServices['fileServer']) => {
     updateServices((current) => ({ ...current, fileServer: updater(current.fileServer) }));
@@ -550,6 +569,43 @@ export function FileServiceTab({
             <Plus size={12} />
           </Button>
         </div>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          <Button
+            variant="secondary"
+            className="px-2"
+            onClick={() => {
+              setClipboardText(newFile.content);
+              void copyText(newFile.content);
+            }}
+          >
+            <Copy size={11} />
+            Copiar contenido
+          </Button>
+          <Button
+            variant="secondary"
+            className="px-2"
+            onClick={async () => {
+              const text = await pasteText();
+              if (!text) return;
+              setClipboardText(text);
+              setNewFile((s) => ({ ...s, content: text }));
+            }}
+          >
+            <ClipboardPaste size={11} />
+            Pegar contenido
+          </Button>
+        </div>
+        <Field label="Portapapeles / contenido del archivo">
+          <Textarea
+            className="min-h-[90px] text-[10px]"
+            value={clipboardText}
+            onChange={(e) => {
+              setClipboardText(e.target.value);
+              setNewFile((s) => ({ ...s, content: e.target.value }));
+            }}
+            placeholder="Pega aquí el contenido del archivo"
+          />
+        </Field>
       </div>
     </div>
   );

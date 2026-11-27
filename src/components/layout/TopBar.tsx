@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Activity,
   BookOpen,
@@ -26,6 +26,7 @@ import {
 import type { ViewMode } from '../../types/network';
 import { PROJECT } from '../../data/project';
 import { useNetworkStore } from '../../store/useNetworkStore';
+import { emulationClient } from '../../engine/emulationClient';
 import { cn } from '../ui/primitives';
 
 function downloadFile(filename: string, content: string, mime = 'application/json'): void {
@@ -77,7 +78,59 @@ export function TopBar({
   const saveLocal = useNetworkStore((s) => s.saveLocal);
   const workspaceName = useNetworkStore((s) => s.workspaceName);
   const addNotification = useNetworkStore((s) => s.addNotification);
+  const setEmulatorRunning = useNetworkStore((s) => s.setEmulatorRunning);
+  const devices = useNetworkStore((s) => s.devices);
+  const links = useNetworkStore((s) => s.links);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [emulatorState, setEmulatorState] = useState<'offline' | 'online' | 'running'>('offline');
+  const [emulatorBusy, setEmulatorBusy] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    emulationClient
+      .health()
+      .then((health) => {
+        if (active) {
+          setEmulatorState(health.ok ? 'online' : 'offline');
+          setEmulatorRunning(false);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleEmulator = async () => {
+    setEmulatorBusy(true);
+    try {
+      if (emulatorState === 'running') {
+        await emulationClient.stop();
+        setEmulatorState('online');
+        setEmulatorRunning(false);
+        addNotification({ type: 'info', title: 'Emulación real detenida' });
+      } else {
+        await emulationClient.start(devices, links);
+        setEmulatorState('running');
+        setEmulatorRunning(true);
+        addNotification({
+          type: 'success',
+          title: 'Emulación real iniciada',
+          message: 'Contenedores FRR y hosts activos en el agente Python.',
+        });
+      }
+    } catch (error) {
+      setEmulatorState('offline');
+      setEmulatorRunning(false);
+      addNotification({
+        type: 'error',
+        title: 'Emulador no disponible',
+        message: error instanceof Error ? error.message : String(error),
+      });
+    } finally {
+      setEmulatorBusy(false);
+    }
+  };
 
   const views: Array<{ id: ViewMode; label: string; icon: typeof Network }> = [
     { id: 'logical', label: 'Topología', icon: Network },
@@ -171,6 +224,35 @@ export function TopBar({
             <span className="hidden lg:inline">Paso a paso</span>
           </button>
         </div>
+
+        <button
+          type="button"
+          onClick={handleEmulator}
+          disabled={emulatorBusy}
+          title={
+            emulatorState === 'running'
+              ? 'Detener emulación real (Python + Docker)'
+              : 'Iniciar emulación real (Python + Docker)'
+          }
+          className={cn(
+            'flex h-6 items-center gap-1 rounded border px-2 text-[11px] font-medium transition disabled:opacity-50',
+            emulatorState === 'running'
+              ? 'border-green-500/40 bg-green-500/10 text-green-300'
+              : 'border-ink-700 bg-ink-950 text-zinc-400 hover:text-zinc-200',
+          )}
+        >
+          <Server
+            size={11}
+            className={emulatorState === 'running' ? 'text-green-500' : undefined}
+          />
+          <span className="hidden lg:inline">
+            {emulatorBusy
+              ? 'Emulando…'
+              : emulatorState === 'running'
+                ? 'Detener emulación'
+                : 'Emular'}
+          </span>
+        </button>
 
         <div className="flex items-center gap-0.5 rounded border border-ink-700 bg-ink-950 p-0.5">
           <button

@@ -3,17 +3,32 @@
  * Autor: Kevin Jesus Coyote Gil (KevinGil12C) — MIT License 2026
  * ========================================================================== */
 
-import type { Device, DeviceInterface, Link, PacketResult, Vlan } from '../types/network';
+import type {
+  Device,
+  DeviceInterface,
+  FirewallAction,
+  FirewallProtocol,
+  FirewallRule,
+  Link,
+  PacketResult,
+  Vlan,
+} from '../types/network';
 import {
   ipInSubnet,
+  ipToInt,
   isValidIp,
   isValidPrefix,
   maskToPrefix,
   networkInt,
+  parseCidr,
   prefixToMask,
+  prefixToWildcard,
 } from './subnetting';
 import { DEVICE_META, isSwitch } from './deviceFactory';
 import { simulatePing, simulatePingBurst, simulateTraceroute } from './packetEngine';
+import { computeBgpTables } from './bgpEngine';
+import { computeOspfTables, computeRipTables } from './routingEngine';
+import { computeSpanningTree } from './topologyEngine';
 import {
   applyDhcpRelease,
   applyDhcpResult,
@@ -22,12 +37,19 @@ import {
   resolveDns,
 } from './servicesEngine';
 
-export type CiscoMode = 'user' | 'privileged' | 'config' | 'config-if' | 'config-vlan';
+export type CiscoMode =
+  | 'user'
+  | 'privileged'
+  | 'config'
+  | 'config-if'
+  | 'config-vlan'
+  | 'config-router';
 
 export interface CiscoSession {
   mode: CiscoMode;
   iface?: string;
   vlan?: number;
+  protocol?: 'rip' | 'ospf' | 'bgp';
 }
 
 export interface CliRuntime {
@@ -58,6 +80,18 @@ function updateDevice(runtime: CliRuntime, id: string, updater: (device: Device)
 
 function ifacePrefix(iface: DeviceInterface): number {
   return iface.mask ? maskToPrefix(iface.mask) ?? 24 : 24;
+}
+
+function wildcardToPrefix(wildcard: string): number | null {
+  const value = ipToInt(wildcard);
+  if (value === null) return null;
+  let ones = 0;
+  let current = value >>> 0;
+  while (current !== 0) {
+    ones += current & 1;
+    current >>>= 1;
+  }
+  return 32 - ones;
 }
 
 export function matchInterface(device: Device, token: string): DeviceInterface | undefined {
@@ -97,6 +131,8 @@ export function ciscoPrompt(device: Device, session: CiscoSession): string {
       return `${host}(config-if)#`;
     case 'config-vlan':
       return `${host}(config-vlan)#`;
+    case 'config-router':
+      return `${host}(config-router)#`;
     default:
       return `${host}>`;
   }
@@ -115,8 +151,8 @@ function interfaceBrief(device: Device): string[] {
   return lines;
 }
 
-function routeTable(device: Device): string[] {
-  const lines = ['Codes: C - connected, S - static, S* - default'];
+function routeTable(device: Device, runtime: CliRuntime): string[] {
+  const lines = ['Codes: C - connected, S - static, S* - default, B - BGP, O - OSPF, R - RIP'];
   for (const iface of device.interfaces) {
     if (!iface.enabled || !iface.ip || !iface.mask) continue;
     const prefix = ifacePrefix(iface);
@@ -132,7 +168,63 @@ function routeTable(device: Device): string[] {
       `${isDefault ? 'S*  ' : 'S   '} ${(route.destination + '/' + route.prefix).padEnd(18)} [1/0] via ${route.nextHop}`,
     );
   }
+  const devices = runtime.getDevices();
+  const links = runtime.getLinks();
+  const bgpTables = computeBgpTables(
+    devices,
+    links,
+    computeOspfTables(devices, links),
+    computeRipTables(devices, links),
+  );
+  for (const route of bgpTables[device.id] ?? []) {
+    const iface = device.interfaces.find((item) => item.id === route.interfaceId);
+    lines.push(
+      `B    ${(route.destination + '/' + route.prefix).padEnd(18)} [20/${route.asPath.length}] via ${route.nextHop}${iface ? `, ${iface.name}` : ''}`,
+    );
+  }
+  for (const route of computeOspfTables(devices, links)[device.id] ?? []) {
+    const iface = device.interfaces.find((item) => item.id === route.interfaceId);
+    lines.push(
+      `O    ${(route.destination + '/' + route.prefix).padEnd(18)} [110/${route.cost}] via ${route.nextHop}${iface ? `, ${iface.name}` : ''}`,
+    );
+  }
+  for (const route of computeRipTables(devices, links)[device.id] ?? []) {
+    const iface = device.interfaces.find((item) => item.id === route.interfaceId);
+    lines.push(
+      `R    ${(route.destination + '/' + route.prefix).padEnd(18)} [120/${route.metric}] via ${route.nextHop}${iface ? `, ${iface.name}` : ''}`,
+    );
+  }
+  const failover = device.config.wanFailover;
+  if (failover?.enabled) {
+    const primary = device.interfaces.find((item) => item.id === failover.primaryInterfaceId);
+    const backup = device.interfaces.find((item) => item.id === failover.backupInterfaceId);
+    lines.push(
+      `W*   0.0.0.0/0                  [1/0] via ${primary?.gateway ?? '—'} (primary: ${primary?.name ?? '—'}, backup: ${backup?.name ?? '—'})`,
+    );
+  }
   if (lines.length === 1) lines.push('Gateway of last resort is not set');
+  return lines;
+}
+
+function bgpTable(device: Device, runtime: CliRuntime): string[] {
+  const lines = [
+    `BGP table version is 1, local router ID is ${device.config.bgp?.routerId ?? device.interfaces.find((item) => item.ip)?.ip ?? '0.0.0.0'}`,
+    `Local AS number ${device.config.bgp?.asn ?? '—'}`,
+    'Status codes: *> best, i - internal',
+    'Network          Next Hop         LocPrf Path',
+  ];
+  const ospfTables = computeOspfTables(runtime.getDevices(), runtime.getLinks());
+  const ripTables = computeRipTables(runtime.getDevices(), runtime.getLinks());
+  const routes = computeBgpTables(runtime.getDevices(), runtime.getLinks(), ospfTables, ripTables)[device.id] ?? [];
+  if (routes.length === 0) {
+    lines.push('  (sin rutas BGP)');
+    return lines;
+  }
+  for (const route of routes) {
+    lines.push(
+      `${'*>'.padEnd(3)} ${(route.destination + '/' + route.prefix).padEnd(18)} ${route.nextHop.padEnd(16)} ${String(route.localPref).padEnd(6)} ${route.asPath.join(' ') || '—'} ${route.origin}`,
+    );
+  }
   return lines;
 }
 
@@ -153,6 +245,149 @@ function vlanTable(device: Device): string[] {
     );
   }
   return lines;
+}
+
+function macTable(device: Device, devices: Device[]): string[] {
+  const lines = [
+    'Mac Address Table',
+    '-------------------------------------------',
+    'Vlan    Mac Address       Type        Ports',
+  ];
+  for (const iface of device.interfaces) {
+    lines.push(
+      `${String(iface.vlan ?? 1).padEnd(7)} ${iface.mac.padEnd(17)} STATIC      ${iface.name}`,
+    );
+  }
+  for (const other of devices) {
+    if (other.id === device.id) continue;
+    for (const iface of other.interfaces) {
+      if (!iface.ip || !isValidIp(iface.ip)) continue;
+      const sameSegment = device.interfaces.some(
+        (local) => local.ip && ipInSubnet(iface.ip!, local.ip, ifacePrefix(local)),
+      );
+      if (sameSegment) {
+        lines.push(`${String(iface.vlan ?? 1).padEnd(7)} ${iface.mac.padEnd(17)} DYNAMIC     ${iface.name}`);
+      }
+    }
+  }
+  if (lines.length === 3) lines.push('Total Mac Addresses for this criterion: 0');
+  return lines;
+}
+
+function aclTable(device: Device): string[] {
+  const lines = ['Standard/Extended IP access list'];
+  if (device.config.firewallRules.length === 0) {
+    lines.push('  (sin reglas configuradas)');
+    return lines;
+  }
+  device.config.firewallRules.forEach((rule, index) => {
+    const id = 100 + index;
+    const port = rule.port ? ` eq ${rule.port}` : '';
+    lines.push(
+      `${id} ${rule.enabled ? '' : '(inactive) '}${rule.action} ${rule.protocol} ${rule.source} ${rule.destination}${port}${
+        rule.description ? `  ! ${rule.description}` : ''
+      }`,
+    );
+  });
+  return lines;
+}
+
+function natTable(device: Device): string[] {
+  const nat = device.config.services.nat;
+  const lines = ['Pro Inside global      Inside local       Outside local      Outside global'];
+  if (!nat.enabled || nat.rules.length === 0) {
+    lines.push('  (sin traducciones NAT configuradas)');
+    return lines;
+  }
+  nat.rules.forEach((rule) => {
+    if (!rule.enabled) return;
+    if (rule.type === 'static') {
+      lines.push(`--- ${rule.insideGlobal.padEnd(17)} ${rule.insideLocal.padEnd(17)} ---                ---`);
+    } else {
+      lines.push(`tcp ${`${rule.insideGlobal}:40000+`.padEnd(17)} ${rule.insideLocal.padEnd(17)} ---                ---`);
+    }
+  });
+  return lines;
+}
+
+function spanningTreeTable(
+  device: Device,
+  devices: Device[],
+  links: Link[],
+): string[] {
+  const tree = computeSpanningTree(devices, links);
+  const root = tree.rootBridgeId
+    ? (devices.find((item) => item.id === tree.rootBridgeId)?.name ?? tree.rootBridgeId)
+    : '—';
+  const lines = [
+    'Spanning tree enabled protocol rstp',
+    `Root ID    Priority    ${device.config.stp?.priority ?? 32768}`,
+    `           Address     ${device.interfaces[0]?.mac ?? '—'}`,
+    `           This bridge is ${tree.rootBridgeId === device.id ? 'the root' : `not the root (${root})`}`,
+  ];
+  if (tree.blockedLinkIds.length === 0) {
+    lines.push('No redundant links blocked by STP');
+    return lines;
+  }
+  lines.push(`${tree.blockedLinkIds.length} redundant link(s) blocked by STP:`);
+  for (const linkId of tree.blockedLinkIds) {
+    const link = links.find((item) => item.id === linkId);
+    if (!link) continue;
+    const source = devices.find((item) => item.id === link.source)?.name ?? link.source;
+    const target = devices.find((item) => item.id === link.target)?.name ?? link.target;
+    lines.push(`  ${source} <-> ${target} : BLK`);
+  }
+  return lines;
+}
+
+function dhcpBindingTable(device: Device): string[] {
+  const leases = device.config.services.dhcp.leases;
+  const lines = ['Bindings from all pools not associated with VRF:', 'IP address       Client-ID/              Lease expiration        Type'];
+  if (leases.length === 0) {
+    lines.push('  (sin concesiones activas)');
+    return lines;
+  }
+  for (const lease of leases) {
+    lines.push(
+      `${lease.ip.padEnd(16)} ${lease.mac.padEnd(23)} ${new Date(lease.expiresAt).toLocaleString()}  Automatic`,
+    );
+  }
+  return lines;
+}
+
+function modeHelp(session: CiscoSession): string[] {
+  switch (session.mode) {
+    case 'user':
+      return ['Comandos: enable, exit, ping <ip>, help'];
+    case 'privileged':
+      return [
+        'Comandos: configure terminal, show <run|ip|vlan|mac|arp|access-lists|spanning-tree|version>,',
+        'ping, traceroute, write memory, disable, exit',
+      ];
+    case 'config':
+      return [
+        'Comandos: hostname, interface, vlan, ip route, access-list,',
+        'router rip|ospf <id>|bgp <asn>, neighbor <ip> remote-as <asn>,',
+        'wan failover, spanning-tree [priority <n>|disable], enable secret, no ip route, end, exit',
+      ];
+    case 'config-if':
+      return [
+        'Comandos: ip address <ip> <mask>, no ip address, shutdown, no shutdown,',
+        'description, switchport mode access|trunk, switchport access vlan,',
+        'switchport trunk allowed, ip helper-address <ip>',
+      ];
+    case 'config-router':
+      return [
+        'Comandos: network <red>/<prefijo> | network <red> <wildcard>',
+        'OSPF: network <red> <wildcard> area <area>',
+        'BGP: neighbor <ip> remote-as <asn>, network <red> mask <máscara>, redistribute ospf|rip',
+        'exit, end',
+      ];
+    case 'config-vlan':
+      return ['Comandos: name <nombre>, no shutdown, exit, end'];
+    default:
+      return [];
+  }
 }
 
 function resolveTarget(
@@ -182,6 +417,60 @@ function resolveTarget(
   return null;
 }
 
+function hasUsableGateway(device: Device): boolean {
+  return device.interfaces.some(
+    (iface) =>
+      iface.enabled &&
+      Boolean(iface.ip && iface.gateway && isValidIp(iface.ip) && isValidIp(iface.gateway)),
+  );
+}
+
+function unreachableExternalPing(
+  device: Device,
+  ip: string,
+  count: number,
+  shell: 'windows' | 'cisco' | 'linux',
+): string[] {
+  const routed = hasUsableGateway(device);
+  if (shell === 'windows') {
+    const lines = [`Haciendo ping a ${ip} [${ip}] con 32 bytes de datos:`];
+    if (!routed) {
+      lines.push('PING: error en la transmisión. No se puede obtener acceso al host de destino.');
+      return lines;
+    }
+    for (let index = 0; index < count; index += 1) {
+      lines.push('Tiempo de espera agotado para esta solicitud.');
+    }
+    lines.push('', `Estadísticas de ping para ${ip}:`);
+    lines.push(
+      `    Paquetes: Enviados = ${count}, Recibidos = 0, Perdidos = ${count} (100% perdidos),`,
+    );
+    return lines;
+  }
+  if (shell === 'cisco') {
+    if (!routed) return [`% No route to ${ip}`];
+    return [
+      'Type escape sequence to abort.',
+      `Sending ${count}, 100-byte ICMP Echos to ${ip}, timeout is 2 seconds:`,
+      '.'.repeat(count),
+      `Success rate is 0 percent (0/${count})`,
+    ];
+  }
+  const lines = [`PING ${ip} (${ip}) 56(84) bytes of data.`];
+  if (!routed) {
+    lines.push('ping: connect: Network is unreachable');
+    return lines;
+  }
+  for (let index = 0; index < count; index += 1) {
+    lines.push(`Request timeout for icmp_seq ${index + 1}`);
+  }
+  lines.push(`--- ${ip} ping statistics ---`);
+  lines.push(
+    `Enviados = ${count}, Recibidos = 0, Perdidos = ${count} (100% perdidos)`,
+  );
+  return lines;
+}
+
 function parsePingArgs(args: string[], defaultCount: number): { target: string; count: number } {
   let count = defaultCount;
   let target = '';
@@ -208,7 +497,9 @@ function ciscoPing(device: Device, args: string[], runtime: CliRuntime): string[
   const links = runtime.getLinks();
   const target = resolveTarget(token, devices);
   if (!target) {
-    return [`% Unrecognized host or address, or protocol not running: ${token}`];
+    return isValidIp(token)
+      ? unreachableExternalPing(device, token, count, 'cisco')
+      : [`% Unrecognized host or address, or protocol not running: ${token}`];
   }
   const burst = simulatePingBurst(device.id, target.device.id, devices, links, count);
   burst.results.forEach((r) => runtime.onPacketResult?.(r));
@@ -276,14 +567,8 @@ export function runCiscoCommand(
   const args = parts.slice(1);
 
   if (cmd === 'clear' || cmd === 'cls') return { output: [], session, clear: true };
-  if (cmd === '?') {
-    return {
-      output: [
-        'Comandos disponibles: enable, configure terminal, hostname, interface, ip address,',
-        'no shutdown, switchport, vlan, ip route, show, ping, traceroute, end, exit',
-      ],
-      session,
-    };
+  if (cmd === '?' || input.endsWith('?')) {
+    return { output: modeHelp(session), session };
   }
 
   if (session.mode === 'user' && !doMode) {
@@ -316,9 +601,37 @@ export function runCiscoCommand(
         return { output: interfaceBrief(device), session };
       }
       if (sub === 'ip' && (args[1] ?? '').toLowerCase() === 'route') {
-        return { output: routeTable(device), session };
+        return { output: routeTable(device, runtime), session };
+      }
+      if (
+        (sub === 'ip' && (args[1] ?? '').toLowerCase() === 'bgp') ||
+        sub === 'bgp'
+      ) {
+        return { output: bgpTable(device, runtime), session };
+      }
+      if (sub === 'ip' && (args[1] ?? '').toLowerCase() === 'nat') {
+        return { output: natTable(device), session };
+      }
+      if (
+        sub === 'ip' &&
+        (args[1] ?? '').toLowerCase() === 'dhcp' &&
+        ((args[2] ?? '').toLowerCase() === 'binding' || (args[2] ?? '').toLowerCase() === 'bindings')
+      ) {
+        return { output: dhcpBindingTable(device), session };
       }
       if (sub === 'vlan') return { output: vlanTable(device), session };
+      if (
+        sub === 'spanning-tree' ||
+        (sub === 'spanning' && (args[1] ?? '').toLowerCase() === 'tree')
+      ) {
+        return { output: spanningTreeTable(device, runtime.getDevices(), runtime.getLinks()), session };
+      }
+      if (sub === 'mac') {
+        return { output: macTable(device, runtime.getDevices()), session };
+      }
+      if (sub === 'access-lists' || (sub === 'access' && (args[1] ?? '').toLowerCase() === 'lists')) {
+        return { output: aclTable(device), session };
+      }
       if (sub === 'arp') {
         const neighbors = device.interfaces
           .filter((i) => i.ip)
@@ -340,6 +653,122 @@ export function runCiscoCommand(
   if (session.mode === 'config' && !doMode) {
     if (cmd === 'exit') return { output: [], session: { ...session, mode: 'privileged' } };
     if (cmd === 'end') return { output: [], session: { ...session, mode: 'privileged', iface: undefined, vlan: undefined } };
+    if (cmd === 'router' && (args[0] ?? '').toLowerCase() === 'rip') {
+      updateDevice(runtime, device.id, (d) => ({
+        ...d,
+        config: { ...d.config, rip: { enabled: true, networks: d.config.rip?.networks ?? [] } },
+      }));
+      return {
+        output: ['RIP routing process 1 iniciado.'],
+        session: { ...session, mode: 'config-router', protocol: 'rip' },
+      };
+    }
+    if (cmd === 'router' && (args[0] ?? '').toLowerCase() === 'ospf') {
+      const processId = args[1] ? Number(args[1]) : 1;
+      if (!Number.isInteger(processId) || processId < 1 || processId > 65535) {
+        return { output: ['% Process ID OSPF inválido (1-65535)'], session };
+      }
+      updateDevice(runtime, device.id, (d) => ({
+        ...d,
+        config: {
+          ...d.config,
+          ospf: {
+            enabled: true,
+            processId,
+            area: d.config.ospf?.area ?? 0,
+            networks: d.config.ospf?.networks ?? [],
+          },
+        },
+      }));
+      return {
+        output: [`OSPF process ${processId} iniciado (area ${device.config.ospf?.area ?? 0}).`],
+        session: { ...session, mode: 'config-router', protocol: 'ospf' },
+      };
+    }
+    if (cmd === 'router' && (args[0] ?? '').toLowerCase() === 'bgp') {
+      const asn = args[1] ? Number(args[1]) : NaN;
+      if (!Number.isInteger(asn) || asn < 1 || asn > 4294967295) {
+        return { output: ['% ASN BGP inválido (1-4294967295)'], session };
+      }
+      updateDevice(runtime, device.id, (d) => ({
+        ...d,
+        config: {
+          ...d.config,
+          bgp: {
+            enabled: true,
+            asn,
+            routerId: d.config.bgp?.routerId,
+            localPref: d.config.bgp?.localPref ?? 100,
+            neighbors: d.config.bgp?.neighbors ?? [],
+            networks: d.config.bgp?.networks ?? [],
+            redistribute: d.config.bgp?.redistribute ?? { ospf: false, rip: false },
+          },
+        },
+      }));
+      return {
+        output: [`BGP AS ${asn} iniciado.`],
+        session: { ...session, mode: 'config-router', protocol: 'bgp' },
+      };
+    }
+    if (cmd === 'wan' && (args[0] ?? '').toLowerCase() === 'failover') {
+      const sub = (args[1] ?? '').toLowerCase();
+      if (sub === 'enable' || sub === '') {
+        updateDevice(runtime, device.id, (d) => ({
+          ...d,
+          config: { ...d.config, wanFailover: { ...d.config.wanFailover, enabled: true } },
+        }));
+        return { output: ['Failover WAN habilitado.'], session };
+      }
+      if (sub === 'primary' || sub === 'backup') {
+        const token = args[2] ?? '';
+        const iface = device.interfaces.find(
+          (item) => item.id === token || item.name.toLowerCase() === token.toLowerCase(),
+        );
+        if (!iface) return { output: [`% Interfaz no encontrada: ${token || '—'}`], session };
+        updateDevice(runtime, device.id, (d) => ({
+          ...d,
+          config: {
+            ...d.config,
+            wanFailover: {
+              enabled: true,
+              primaryInterfaceId:
+                sub === 'primary' ? iface.id : d.config.wanFailover?.primaryInterfaceId,
+              backupInterfaceId:
+                sub === 'backup' ? iface.id : d.config.wanFailover?.backupInterfaceId,
+            },
+          },
+        }));
+        return {
+          output: [`Failover WAN ${sub}: ${iface.name}.`],
+          session,
+        };
+      }
+      return { output: ['% Uso: wan failover [enable|primary <iface>|backup <iface>]'], session };
+    }
+    if (cmd === 'no' && (args[0] ?? '').toLowerCase() === 'wan' && (args[1] ?? '').toLowerCase() === 'failover') {
+      updateDevice(runtime, device.id, (d) => ({
+        ...d,
+        config: { ...d.config, wanFailover: { ...d.config.wanFailover, enabled: false } },
+      }));
+      return { output: ['Failover WAN deshabilitado.'], session };
+    }
+    if (cmd === 'spanning-tree') {
+      const sub = (args[0] ?? '').toLowerCase();
+      const enabled = sub === 'disable' ? false : true;
+      const priority =
+        sub === 'priority' && args[1] ? Number(args[1]) : (device.config.stp?.priority ?? 32768);
+      if (!Number.isInteger(priority) || priority < 0 || priority > 65535) {
+        return { output: ['% Prioridad STP inválida (0-65535)'], session };
+      }
+      updateDevice(runtime, device.id, (d) => ({
+        ...d,
+        config: { ...d.config, stp: { enabled, priority } },
+      }));
+      return {
+        output: [`Spanning Tree ${enabled ? 'habilitado' : 'deshabilitado'} (priority ${priority}).`],
+        session,
+      };
+    }
     if (cmd === 'hostname') {
       const name = args.join('-');
       if (!name) return { output: ['% Nombre inválido'], session };
@@ -407,7 +836,59 @@ export function runCiscoCommand(
       return { output: [], session };
     }
     if (cmd === 'access-list') {
-      return { output: ['% Usa el Inspector visual para editar ACLs con validación de tipos.'], session };
+      const aclId = args[0] ?? '100';
+      const action = (args[1] ?? '').toLowerCase();
+      const protocol = (args[2] ?? '').toLowerCase();
+      let source = args[3];
+      let destIndex = 4;
+      if (source?.toLowerCase() === 'host' && args[4]) {
+        source = args[4];
+        destIndex = 5;
+      }
+      let destination = args[destIndex];
+      if (destination?.toLowerCase() === 'host' && args[destIndex + 1]) {
+        destination = args[destIndex + 1];
+      }
+      if (
+        (action !== 'permit' && action !== 'deny') ||
+        !['any', 'icmp', 'tcp', 'udp'].includes(protocol) ||
+        !source ||
+        !destination
+      ) {
+        return {
+          output: ['% Uso: access-list <id> permit|deny <any|icmp|tcp|udp> <origen> <destino> [eq <puerto>]'],
+          session,
+        };
+      }
+      const eqIndex = args.findIndex(
+        (token, index) => index > destIndex && token.toLowerCase() === 'eq',
+      );
+      const port = eqIndex >= 0 ? args[eqIndex + 1] : undefined;
+      const firewallAction: FirewallAction = action === 'permit' ? 'allow' : 'deny';
+      const rule: FirewallRule = {
+        id: `acl-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+        action: firewallAction,
+        protocol: protocol as FirewallProtocol,
+        source,
+        destination,
+        port,
+        enabled: true,
+        description: `ACL ${aclId}`,
+      };
+      updateDevice(runtime, device.id, (d) => ({
+        ...d,
+        config: {
+          ...d.config,
+          firewallRules: [...d.config.firewallRules, rule],
+          services: { ...d.config.services, firewallEnabled: true },
+        },
+      }));
+      return {
+        output: [
+          `ACL ${aclId} instalada: ${action} ${protocol} ${source} ${destination}${port ? ` eq ${port}` : ''}`,
+        ],
+        session,
+      };
     }
     if (cmd === 'exit') return { output: [], session: { ...session, mode: 'privileged' } };
     return { output: [`% Invalid input detected at '^' marker. ("${input}")`], session };
@@ -490,7 +971,174 @@ export function runCiscoCommand(
       return { output: [`% ${iface.name} trunk permitiendo todas las VLANs`], session };
     }
     if (cmd === 'ip' && (args[0] ?? '').toLowerCase() === 'helper-address') {
-      return { output: ['% DHCP relay simulado: el servidor DHCP remoto recibirá los DISCOVER.'], session };
+      const helper = args[1];
+      if (!helper || !isValidIp(helper)) {
+        return { output: ['% Uso: ip helper-address <ip-del-servidor-dhcp>'], session };
+      }
+      updateDevice(runtime, device.id, (d) => ({
+        ...d,
+        interfaces: d.interfaces.map((i) => (i.id === iface.id ? { ...i, dhcpHelper: helper } : i)),
+      }));
+      return { output: [`% ${iface.name}: DHCP relay configurado hacia ${helper}`], session };
+    }
+    if (
+      cmd === 'no' &&
+      (args[0] ?? '').toLowerCase() === 'ip' &&
+      (args[1] ?? '').toLowerCase() === 'helper-address'
+    ) {
+      updateDevice(runtime, device.id, (d) => ({
+        ...d,
+        interfaces: d.interfaces.map((i) => (i.id === iface.id ? { ...i, dhcpHelper: undefined } : i)),
+      }));
+      return { output: [`% ${iface.name}: DHCP relay eliminado`], session };
+    }
+    return { output: [`% Invalid input detected at '^' marker. ("${input}")`], session };
+  }
+
+  if (session.mode === 'config-router') {
+    if (cmd === 'exit' || cmd === 'end') {
+      return {
+        output: [],
+        session: { ...session, mode: cmd === 'end' ? 'privileged' : 'config' },
+      };
+    }
+    if (session.protocol === 'bgp') {
+      if (cmd === 'neighbor') {
+        const ip = args[0] ?? '';
+        const remoteAsIndex = args.findIndex((arg) => arg.toLowerCase() === 'remote-as');
+        const remoteAs = Number(args[remoteAsIndex + 1]);
+        if (!isValidIp(ip) || remoteAsIndex < 0 || !Number.isInteger(remoteAs) || remoteAs < 1 || remoteAs > 4294967295) {
+          return { output: ['% Uso: neighbor <ip> remote-as <asn>'], session };
+        }
+        updateDevice(runtime, device.id, (d) => ({
+          ...d,
+          config: {
+            ...d.config,
+            bgp: {
+              ...d.config.bgp,
+              enabled: true,
+              asn: d.config.bgp?.asn ?? 65000,
+              localPref: d.config.bgp?.localPref ?? 100,
+              neighbors: [
+                ...(d.config.bgp?.neighbors ?? []).filter((item) => item.ip !== ip),
+                { ip, remoteAs },
+              ],
+              networks: d.config.bgp?.networks ?? [],
+              redistribute: d.config.bgp?.redistribute ?? { ospf: false, rip: false },
+            },
+          },
+        }));
+        return { output: [`Vecino BGP ${ip} en AS ${remoteAs}.`], session };
+      }
+      if (cmd === 'bgp' && (args[0] ?? '').toLowerCase() === 'router-id' && isValidIp(args[1] ?? '')) {
+        updateDevice(runtime, device.id, (d) => ({
+          ...d,
+          config: { ...d.config, bgp: { ...d.config.bgp, routerId: args[1] } },
+        }));
+        return { output: [`BGP router-id ${args[1]}.`], session };
+      }
+      if (cmd === 'redistribute' && ['ospf', 'rip'].includes((args[0] ?? '').toLowerCase())) {
+        const protocol = args[0].toLowerCase() as 'ospf' | 'rip';
+        updateDevice(runtime, device.id, (d) => ({
+          ...d,
+          config: {
+            ...d.config,
+            bgp: {
+              ...d.config.bgp,
+              redistribute: { ...d.config.bgp?.redistribute, [protocol]: true },
+            },
+          },
+        }));
+        return { output: [`Redistribución ${protocol.toUpperCase()} → BGP habilitada.`], session };
+      }
+    }
+
+    if (cmd === 'network') {
+      const isOspf = session.protocol === 'ospf';
+      const isBgp = session.protocol === 'bgp';
+      const token = args[0] ?? '';
+      const areaIndex = args.findIndex((arg) => arg.toLowerCase() === 'area');
+      const maskIndex = args.findIndex((arg) => arg.toLowerCase() === 'mask');
+      let network = '';
+      let prefix: number | null = null;
+      if (token.includes('/')) {
+        const parsed = parseCidr(token);
+        if (parsed) {
+          network = parsed.ip;
+          prefix = parsed.prefix;
+        }
+      } else {
+        network = token;
+        if (isBgp) {
+          const maskToken = maskIndex >= 0 ? args[maskIndex + 1] : args[1];
+          prefix = maskToken ? maskToPrefix(maskToken) : null;
+        } else {
+          const wildcard = areaIndex === 1 ? undefined : args[1];
+          prefix = wildcard ? wildcardToPrefix(wildcard) : null;
+        }
+      }
+      if (!isValidIp(network) || prefix === null || !isValidPrefix(prefix)) {
+        const usage = isBgp
+          ? '% Uso: network <red>/<prefijo> o network <red> mask <máscara>'
+          : isOspf
+            ? '% Uso: network <red> <wildcard> area <area>'
+            : '% Uso: network <red>/<prefijo> o network <red> <wildcard>';
+        return { output: [usage], session };
+      }
+      const area = isOspf && areaIndex >= 0 ? Number(args[areaIndex + 1]) : 0;
+      if (isOspf && (!Number.isInteger(area) || area < 0 || area > 4294967295)) {
+        return { output: ['% Área OSPF inválida (0-4294967295)'], session };
+      }
+      const canonicalNetwork = networkInt(network, prefix);
+      if (canonicalNetwork === null) return { output: ['% Red inválida'], session };
+      const entry = `${intToIp(canonicalNetwork)}/${prefix}`;
+      if (isBgp) {
+        updateDevice(runtime, device.id, (d) => ({
+          ...d,
+          config: {
+            ...d.config,
+            bgp: {
+              ...d.config.bgp,
+              enabled: true,
+              asn: d.config.bgp?.asn ?? 65000,
+              localPref: d.config.bgp?.localPref ?? 100,
+              neighbors: d.config.bgp?.neighbors ?? [],
+              redistribute: d.config.bgp?.redistribute ?? { ospf: false, rip: false },
+              networks: Array.from(new Set([...(d.config.bgp?.networks ?? []), entry])),
+            },
+          },
+        }));
+        return {
+          output: [`Red ${entry} anunciada por BGP AS ${device.config.bgp?.asn ?? '—'}.`],
+          session,
+        };
+      }
+      if (isOspf) {
+        updateDevice(runtime, device.id, (d) => ({
+          ...d,
+          config: {
+            ...d.config,
+            ospf: {
+              enabled: true,
+              processId: d.config.ospf?.processId ?? 1,
+              area,
+              networks: Array.from(new Set([...(d.config.ospf?.networks ?? []), entry])),
+            },
+          },
+        }));
+        return { output: [`Red ${entry} anunciada por OSPF area ${area}.`], session };
+      }
+      updateDevice(runtime, device.id, (d) => ({
+        ...d,
+        config: {
+          ...d.config,
+          rip: {
+            enabled: true,
+            networks: Array.from(new Set([...(d.config.rip?.networks ?? []), entry])),
+          },
+        },
+      }));
+      return { output: [`Red ${entry} anunciada por RIP.`], session };
     }
     return { output: [`% Invalid input detected at '^' marker. ("${input}")`], session };
   }
@@ -551,7 +1199,12 @@ function pingOutputWindows(device: Device, args: string[], runtime: CliRuntime):
   const links = runtime.getLinks();
   const target = resolveTarget(token, devices);
   if (!target) {
-    return [`Haciendo ping a ${token} [${token}] con 32 bytes de datos:`, 'No se puede resolver el nombre de host de destino.'];
+    return isValidIp(token)
+      ? unreachableExternalPing(device, token, count, 'windows')
+      : [
+          `Haciendo ping a ${token} [${token}] con 32 bytes de datos:`,
+          'No se puede resolver el nombre de host de destino.',
+        ];
   }
   const burst = simulatePingBurst(device.id, target.device.id, devices, links, count);
   burst.results.forEach((r) => runtime.onPacketResult?.(r));
@@ -588,7 +1241,16 @@ function tracertOutput(device: Device, token: string, runtime: CliRuntime): stri
   const devices = runtime.getDevices();
   const links = runtime.getLinks();
   const target = resolveTarget(token, devices);
-  if (!target) return [`No se puede resolver el nombre de host de destino ${token}.`];
+  if (!target) {
+    if (!isValidIp(token)) return [`No se puede resolver el nombre de host de destino ${token}.`];
+    if (!hasUsableGateway(device)) return [`No se puede obtener acceso al host de destino ${token}.`];
+    const lines = [`Traza a ${token} sobre un máximo de 30 saltos:`];
+    for (let hop = 1; hop <= 3; hop += 1) {
+      lines.push(`  ${String(hop).padStart(2)}    *        *        *    Tiempo de espera agotado`);
+    }
+    lines.push('Traza incompleta.');
+    return lines;
+  }
   const trace = simulateTraceroute(device.id, target.device.id, devices, links);
   if (!trace.success) {
     return [`Traza completa a ${target.ip}:`, trace.diagnosis ?? 'Destino inalcanzable.'];
@@ -791,7 +1453,14 @@ export function runLinuxCommand(
     const { target: token, count } = parsePingArgs(args, 4);
     const devices = runtime.getDevices();
     const target = resolveTarget(token, devices);
-    if (!target) return { output: [`ping: ${token}: Nombre o servicio desconocido`], session };
+    if (!target) {
+      return {
+        output: isValidIp(token)
+          ? unreachableExternalPing(device, token, count, 'linux')
+          : [`ping: ${token}: Nombre o servicio desconocido`],
+        session,
+      };
+    }
     const burst = simulatePingBurst(device.id, target.device.id, devices, runtime.getLinks(), count);
     burst.results.forEach((r) => runtime.onPacketResult?.(r));
     const lines = [`PING ${target.ip} (${target.ip}) 56(84) bytes of data.`];
@@ -852,6 +1521,102 @@ export function runLinuxCommand(
   return { output: [`bash: ${cmd}: command not found`], session };
 }
 
+const CISCO_COMMANDS: Record<CiscoMode, string[]> = {
+  user: ['enable', 'exit', 'ping', 'help'],
+  privileged: [
+    'configure',
+    'show',
+    'ping',
+    'traceroute',
+    'write',
+    'disable',
+    'exit',
+    'help',
+  ],
+  'config-router': ['network', 'area', 'neighbor', 'bgp', 'redistribute', 'end', 'exit', 'help'],
+  config: [
+    'hostname',
+    'interface',
+    'vlan',
+    'ip',
+    'access-list',
+    'router',
+    'wan',
+    'spanning-tree',
+    'enable',
+    'no',
+    'end',
+    'exit',
+    'help',
+  ],
+  'config-if': [
+    'ip',
+    'no',
+    'shutdown',
+    'description',
+    'switchport',
+    'end',
+    'exit',
+    'help',
+  ],
+  'config-vlan': ['name', 'no', 'end', 'exit', 'help'],
+};
+
+export function getCompletions(
+  input: string,
+  session: CiscoSession,
+  device: Device,
+  shell: 'cisco' | 'windows' | 'linux' = 'cisco',
+): string[] {
+  const trimmedEnd = /\s$/.test(input);
+  const tokens = input.trim().split(/\s+/).filter(Boolean);
+  const current = trimmedEnd ? '' : tokens[tokens.length - 1] ?? '';
+  const words = trimmedEnd ? tokens : tokens.slice(0, -1);
+  const first = (words[0] ?? '').toLowerCase();
+
+  let candidates: string[] = [];
+  if (shell === 'windows') {
+    candidates = ['ipconfig', 'ping', 'tracert', 'arp', 'nslookup', 'route', 'ssh', 'hostname', 'whoami', 'cls', 'help'];
+  } else if (shell === 'linux') {
+    candidates = ['ip', 'ifconfig', 'ping', 'traceroute', 'arp', 'nslookup', 'dig', 'host', 'cat', 'dhclient', 'hostname', 'whoami', 'uname', 'clear', 'help'];
+  } else if (first === 'show') {
+    candidates =
+      words.length >= 2 && (words[1] ?? '').toLowerCase() === 'ip'
+        ? ['route', 'bgp', 'nat', 'dhcp', 'interface']
+        : ['run', 'ip', 'vlan', 'mac', 'arp', 'access-lists', 'spanning-tree', 'version'];
+  } else if (first === 'router') {
+    candidates = ['rip', 'ospf', 'bgp'];
+  } else if (first === 'neighbor') {
+    candidates = ['remote-as'];
+  } else if (first === 'bgp') {
+    candidates = ['router-id'];
+  } else if (first === 'redistribute') {
+    candidates = ['ospf', 'rip'];
+  } else if (first === 'network' && session.mode === 'config-router' && session.protocol === 'bgp') {
+    candidates = words.length >= 2 ? ['mask'] : [];
+  } else if (first === 'wan') {
+    candidates =
+      (words[1] ?? '').toLowerCase() === 'failover'
+        ? ['enable', 'primary', 'backup', ...device.interfaces.map((iface) => iface.name)]
+        : ['failover'];
+  } else if (first === 'network' && session.mode === 'config-router' && session.protocol === 'ospf') {
+    candidates = words.length >= 3 ? ['area'] : [];
+  } else if (first === 'spanning-tree') {
+    candidates = ['priority', 'disable', 'vlan'];
+  } else if (first === 'interface' || first === 'int') {
+    candidates = device.interfaces.map((iface) => iface.name);
+  } else if (first === 'switchport') {
+    candidates = ['mode', 'access', 'trunk'];
+  } else if (first === 'ip' && (words[1] ?? '').toLowerCase() === 'route') {
+    candidates = ['0.0.0.0', '10.0.0.0', '192.168.0.0'];
+  } else {
+    candidates = CISCO_COMMANDS[session.mode] ?? [];
+  }
+
+  const lower = current.toLowerCase();
+  return Array.from(new Set(candidates.filter((candidate) => candidate.toLowerCase().startsWith(lower))));
+}
+
 export function generateCiscoPreview(device: Device): string {
   const lines: string[] = ['!', '! Network Design — generado automáticamente', '! Autor: Kevin Jesus Coyote Gil (KevinGil12C)', '!', 'version 15.2', 'service timestamps debug datetime msec', '!', `hostname ${device.config.hostname || device.name.toLowerCase()}`, '!'];
   if (device.config.enableSecret) {
@@ -889,6 +1654,47 @@ export function generateCiscoPreview(device: Device): string {
     lines.push(`ip route ${route.destination} ${prefixToMask(route.prefix)} ${route.nextHop}`);
   }
   if (device.config.staticRoutes.length) lines.push('!');
+  if (device.config.rip?.enabled) {
+    lines.push('router rip');
+    lines.push(' version 2');
+    for (const network of device.config.rip.networks) lines.push(` network ${network}`);
+    lines.push('!');
+  }
+  if (device.config.ospf?.enabled) {
+    lines.push(`router ospf ${device.config.ospf.processId ?? 1}`);
+    for (const network of device.config.ospf.networks) {
+      const parsed = parseCidr(network);
+      const wildcard = parsed ? prefixToWildcard(parsed.prefix) : '0.0.0.255';
+      lines.push(` network ${parsed?.ip ?? network} ${wildcard} area ${device.config.ospf.area ?? 0}`);
+    }
+    lines.push('!');
+  }
+  if (device.config.bgp?.enabled) {
+    lines.push(`router bgp ${device.config.bgp.asn}`);
+    if (device.config.bgp.routerId) lines.push(` bgp router-id ${device.config.bgp.routerId}`);
+    for (const neighbor of device.config.bgp.neighbors) {
+      lines.push(` neighbor ${neighbor.ip} remote-as ${neighbor.remoteAs}`);
+    }
+    for (const network of device.config.bgp.networks) {
+      const parsed = parseCidr(network);
+      const mask = parsed ? prefixToMask(parsed.prefix) : '255.255.255.0';
+      lines.push(` network ${parsed?.ip ?? network} mask ${mask}`);
+    }
+    if (device.config.bgp.redistribute?.ospf) lines.push(' redistribute ospf');
+    if (device.config.bgp.redistribute?.rip) lines.push(' redistribute rip');
+    lines.push('!');
+  }
+  if (device.config.wanFailover?.enabled) {
+    const primary = device.interfaces.find((i) => i.id === device.config.wanFailover?.primaryInterfaceId);
+    const backup = device.interfaces.find((i) => i.id === device.config.wanFailover?.backupInterfaceId);
+    lines.push('wan failover enable');
+    if (primary) lines.push(`wan failover primary ${primary.name}`);
+    if (backup) lines.push(`wan failover backup ${backup.name}`);
+    lines.push('!');
+  }
+  if (isSwitch(device) && device.config.stp?.enabled !== false) {
+    lines.push(`spanning-tree vlan 1 priority ${device.config.stp?.priority ?? 32768}`);
+  }
   let aclIndex = 100;
   for (const rule of device.config.firewallRules) {
     if (!rule.enabled) continue;

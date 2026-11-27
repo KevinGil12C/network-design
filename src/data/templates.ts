@@ -81,14 +81,17 @@ function mkLink(
   quality?: { latencyMs?: number; packetLossPercent?: number; bandwidthMbps?: number },
 ): Link {
   const isWan = source.type === 'cloud' || target.type === 'cloud' || media === 'serial';
+  const sourceInterface = iface(source, sourceIface);
+  const targetInterface = iface(target, targetIface);
   return {
     id: `link-${source.id}-${target.id}-${Math.random().toString(36).slice(2, 7)}`,
     source: source.id,
-    sourceInterface: iface(source, sourceIface).id,
+    sourceInterface: sourceInterface.id,
     target: target.id,
-    targetInterface: iface(target, targetIface).id,
+    targetInterface: targetInterface.id,
     media,
     lengthM,
+    wireless: sourceInterface.kind === 'wifi' && targetInterface.kind === 'wifi',
     status: 'up',
     latencyMs: quality?.latencyMs ?? (isWan ? 45 : media === 'fiber' ? 2 : 1),
     packetLossPercent: quality?.packetLossPercent ?? (isWan ? 2 : 0),

@@ -8,6 +8,8 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  ClipboardPaste,
+  Copy,
   Database,
   FileText,
   FolderOpen,
@@ -41,10 +43,12 @@ import type {
 } from '../../types/network';
 import { DEVICE_META, isEndDevice, isServerLike, primaryInterface } from '../../engine/deviceFactory';
 import { maskToPrefix } from '../../engine/subnetting';
+import { emulationClient } from '../../engine/emulationClient';
 import {
   ciscoPrompt,
   createCiscoSession,
   deviceShell,
+  getCompletions,
   runCiscoCommand,
   runLinuxCommand,
   runWindowsCommand,
@@ -90,6 +94,65 @@ interface AppDefinition {
   icon: typeof Network;
 }
 
+type ServiceTab = 'dhcp' | 'dns' | 'http' | 'database' | 'mail' | 'files' | 'syslog' | 'pbx';
+
+const ENDPOINT_TYPES = new Set<Device['type']>(['pc', 'laptop', 'smartphone']);
+
+const SERVICE_TABS_BY_TYPE: Partial<Record<Device['type'], ServiceTab[]>> = {
+  'server-web': ['http', 'dns'],
+  'server-db': ['database'],
+  'server-mail': ['mail', 'dns'],
+  nas: ['files'],
+  'backup-nas': ['files'],
+  'omada-controller': ['http', 'syslog'],
+  'pbx-panasonic': ['pbx'],
+  'server-virt': ['http'],
+  'license-server': ['http'],
+};
+
+function desktopAppsFor(device: Device, terminalKind: string): DesktopApp[] {
+  const apps: DesktopApp[] = ['network'];
+  if (terminalKind !== 'none') apps.push('terminal');
+  if (ENDPOINT_TYPES.has(device.type)) {
+    apps.push('browser');
+    apps.push('mail');
+  }
+  if (device.type === 'omada-controller') apps.push('omada');
+  if (isServerLike(device)) apps.push('services');
+  return apps;
+}
+
+function serviceTabsFor(device: Device): ServiceTab[] {
+  const all: ServiceTab[] = ['dhcp', 'dns', 'http', 'database', 'mail', 'files', 'syslog', 'pbx'];
+  const allowed = SERVICE_TABS_BY_TYPE[device.type];
+  return allowed ? all.filter((tab) => allowed.includes(tab)) : all;
+}
+
+async function writeClipboard(text: string): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    return;
+  }
+}
+
+async function readClipboard(): Promise<string> {
+  try {
+    return await navigator.clipboard.readText();
+  } catch {
+    return '';
+  }
+}
+
+function boundEmulatorCommand(command: string, terminalKind: string): string {
+  const trimmed = command.trim();
+  if (!/^ping\s+/i.test(trimmed)) return trimmed;
+  if (/\brepeat\s+\d+/i.test(trimmed) || /(?:^|\s)-(?:c|n|W)\s*\d+/i.test(trimmed)) {
+    return trimmed;
+  }
+  return terminalKind === 'cisco' ? `${trimmed} repeat 4` : `${trimmed} -c 4`;
+}
+
 function ipSummary(device: Device): string {
   const iface = primaryInterface(device);
   if (!iface?.ip) return 'sin IP';
@@ -130,15 +193,17 @@ function DesktopWindow({ device, onClose }: { device: Device; onClose: () => voi
         icon: SquareTerminal,
       });
     }
-    if (['pc', 'laptop', 'smartphone'].includes(device.type) || isServerLike(device)) {
-      list.push({ id: 'browser', label: 'Navegador', icon: Globe2 });
-      list.push({ id: 'db', label: 'Cliente BD', icon: Database });
-      list.push({ id: 'mail', label: 'Correo', icon: Mail });
-      list.push({ id: 'files', label: 'Archivos FTP', icon: FolderOpen });
-      list.push({ id: 'omada', label: 'Omada SDN', icon: Radio });
-    }
-    if (isServerLike(device)) {
-      list.push({ id: 'services', label: 'Servicios', icon: Server });
+    for (const id of desktopAppsFor(device, terminalKind)) {
+      if (id === 'network' || id === 'terminal') continue;
+      const definitions: Record<Exclude<DesktopApp, 'network' | 'terminal'>, AppDefinition> = {
+        browser: { id: 'browser', label: 'Navegador', icon: Globe2 },
+        db: { id: 'db', label: 'Cliente BD', icon: Database },
+        mail: { id: 'mail', label: 'Correo', icon: Mail },
+        files: { id: 'files', label: 'Archivos FTP', icon: FolderOpen },
+        omada: { id: 'omada', label: 'Omada SDN', icon: Radio },
+        services: { id: 'services', label: 'Servicios', icon: Server },
+      };
+      list.push(definitions[id]);
     }
     return list;
   }, [device, terminalKind]);
@@ -611,6 +676,37 @@ function NetworkApp({ device }: { device: Device }) {
             </div>
           ) : null}
 
+          <div className="rounded-xl border border-ink-700/70 bg-ink-900/60 p-3">
+            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
+              Identidad y dominio
+            </p>
+            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+              <Field label="Hostname">
+                <Input
+                  value={device.config.hostname}
+                  onChange={(event) =>
+                    updateDevice(device.id, (current) => ({
+                      ...current,
+                      config: { ...current.config, hostname: event.target.value },
+                    }))
+                  }
+                />
+              </Field>
+              <Field label="Dominio local">
+                <Input
+                  value={device.config.domain ?? ''}
+                  onChange={(event) =>
+                    updateDevice(device.id, (current) => ({
+                      ...current,
+                      config: { ...current.config, domain: event.target.value },
+                    }))
+                  }
+                  placeholder="empresa.local"
+                />
+              </Field>
+            </div>
+          </div>
+
           <div className="rounded-xl border border-brand-500/20 bg-brand-500/5 p-3">
             <p className="flex items-center gap-1.5 text-[10px] font-bold text-brand-200">
               <Wifi size={12} />
@@ -725,10 +821,31 @@ function TerminalApp({ device }: { device: Device }) {
       return text;
     };
 
-    const execute = (input: string) => {
+    const execute = async (input: string) => {
       const current = currentDevice();
       if (!current) {
         term.write('\x1b[31mDispositivo no disponible\x1b[0m\r\n');
+        return;
+      }
+      if (useNetworkStore.getState().emulatorRunning) {
+        try {
+          const realCommand = boundEmulatorCommand(input, terminalKind);
+          const real = await emulationClient.exec(current.id, realCommand);
+          term.write('\x1b[90m[emulación real]\x1b[0m\r\n');
+          if (realCommand !== input.trim()) {
+            term.write('\x1b[90m[ping limitado a 4 ecos]\x1b[0m\r\n');
+          }
+          for (const line of real.output.split('\n')) {
+            term.write(`${colorize(line)}\r\n`);
+          }
+          if (!real.output.trim()) {
+            term.write('\x1b[90m(sin salida del contenedor)\x1b[0m\r\n');
+          }
+        } catch (error) {
+          term.write(
+            `\x1b[31m${error instanceof Error ? error.message : String(error)}\x1b[0m\r\n`,
+          );
+        }
         return;
       }
       const runtime: CliRuntime = {
@@ -739,18 +856,27 @@ function TerminalApp({ device }: { device: Device }) {
           useNetworkStore.getState().addNotification({ type, title: 'Consola', message }),
         onPacketResult: (pkt) => useNetworkStore.getState().recordPacketResult(pkt),
       };
-      let result;
-      if (terminalKind === 'cisco') {
-        result = runCiscoCommand(input, sessionRef.current, current.id, runtime);
-      } else if (terminalKind === 'windows') {
-        result = runWindowsCommand(input, current.id, runtime);
-      } else {
-        result = runLinuxCommand(input, current.id, runtime);
-      }
-      sessionRef.current = result.session;
-      if (result.clear) term.clear();
-      for (const output of result.output) {
-        term.write(`${colorize(output)}\r\n`);
+      try {
+        let result;
+        if (terminalKind === 'cisco') {
+          result = runCiscoCommand(input, sessionRef.current, current.id, runtime);
+        } else if (terminalKind === 'windows') {
+          result = runWindowsCommand(input, current.id, runtime);
+        } else {
+          result = runLinuxCommand(input, current.id, runtime);
+        }
+        sessionRef.current = result.session;
+        if (result.clear) term.clear();
+        if (!result.clear && result.output.length === 0) {
+          term.write('\x1b[90m(sin salida)\x1b[0m\r\n');
+        }
+        for (const output of result.output) {
+          term.write(`${colorize(output)}\r\n`);
+        }
+      } catch (error) {
+        term.write(
+          `\x1b[31mError al ejecutar: ${error instanceof Error ? error.message : String(error)}\x1b[0m\r\n`,
+        );
       }
     };
 
@@ -760,6 +886,18 @@ function TerminalApp({ device }: { device: Device }) {
     };
 
     const disposable = term.onData((data) => {
+      if (data === '\t') {
+        const current = currentDevice();
+        if (!current) return;
+        const completions = getCompletions(line, sessionRef.current, current, terminalKind);
+        if (completions.length === 1) {
+          replaceLine(completions[0]);
+        } else if (completions.length > 1) {
+          term.write(`\r\n${completions.join('   ')}\r\n`);
+          term.write(`${prompt()}${line}`);
+        }
+        return;
+      }
       if (data === '\x1b[A') {
         if (history.length === 0) return;
         historyIndex = Math.min(history.length - 1, historyIndex + 1);
@@ -1108,11 +1246,11 @@ function BrowserApp({ device }: { device: Device }) {
   );
 }
 
-type ServiceTab = 'dhcp' | 'dns' | 'http' | 'database' | 'mail' | 'files' | 'syslog' | 'pbx';
-
 function ServicesApp({ device }: { device: Device }) {
   const updateDevice = useNetworkStore((s) => s.updateDevice);
+  const addNotification = useNetworkStore((s) => s.addNotification);
   const [tab, setTab] = useState<ServiceTab>('dhcp');
+  const [clipboardText, setClipboardText] = useState('');
   const services = device.config.services;
 
   const updateServices = (updater: (current: DeviceServices) => DeviceServices) => {
@@ -1207,6 +1345,11 @@ function ServicesApp({ device }: { device: Device }) {
     },
   ];
 
+  const allowedTabs = serviceTabsFor(device);
+  const visibleTabs = tabs.filter((entry) => allowedTabs.includes(entry.id));
+  const activeTab = visibleTabs.some((entry) => entry.id === tab)
+    ? tab
+    : visibleTabs[0]?.id ?? 'dhcp';
   const serverIp = primaryInterface(device)?.ip ?? '192.168.1.10';
 
   return (
@@ -1228,14 +1371,14 @@ function ServicesApp({ device }: { device: Device }) {
       </div>
 
       <div className="mt-2 flex flex-wrap gap-1 rounded-lg border border-ink-700 bg-ink-900/70 p-0.5">
-        {tabs.map((entry) => (
+        {visibleTabs.map((entry) => (
           <button
             key={entry.id}
             type="button"
             onClick={() => setTab(entry.id)}
             className={cn(
               'flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[10px] font-semibold transition',
-              tab === entry.id
+              activeTab === entry.id
                 ? 'bg-violet-500/15 text-violet-200 shadow-[inset_0_0_0_1px_rgba(139,92,246,0.25)]'
                 : 'text-slate-500 hover:text-slate-300',
             )}
@@ -1254,7 +1397,7 @@ function ServicesApp({ device }: { device: Device }) {
       </div>
 
       <div className="mt-2 min-h-0 flex-1 overflow-y-auto">
-        {tab === 'dhcp' ? (
+        {activeTab === 'dhcp' ? (
           <div className="space-y-2.5">
             <div className="flex items-center justify-between rounded-xl border border-ink-700/70 bg-ink-900/60 px-3 py-2">
               <div>
@@ -1485,7 +1628,7 @@ function ServicesApp({ device }: { device: Device }) {
           </div>
         ) : null}
 
-        {tab === 'dns' ? (
+        {activeTab === 'dns' ? (
           <div className="space-y-2.5">
             <div className="flex items-center justify-between rounded-xl border border-ink-700/70 bg-ink-900/60 px-3 py-2">
               <div>
@@ -1605,7 +1748,7 @@ function ServicesApp({ device }: { device: Device }) {
           </div>
         ) : null}
 
-        {tab === 'http' ? (
+        {activeTab === 'http' ? (
           <div className="space-y-2.5">
             <div className="flex items-center justify-between rounded-xl border border-ink-700/70 bg-ink-900/60 px-3 py-2">
               <div>
@@ -1656,6 +1799,97 @@ function ServicesApp({ device }: { device: Device }) {
               />
             </Field>
 
+            <div className="flex flex-wrap gap-1.5">
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setClipboardText(services.http.html);
+                  void writeClipboard(services.http.html);
+                  addNotification({
+                    type: 'success',
+                    title: 'Página copiada',
+                    message: 'El HTML quedó en el portapapeles.',
+                  });
+                }}
+              >
+                <Copy size={12} />
+                Copiar página
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={async () => {
+                  const text = await readClipboard();
+                  if (!text) {
+                    addNotification({
+                      type: 'warning',
+                      title: 'Portapapeles vacío',
+                      message: 'Pega el contenido en el cuadro de texto y aplica el cambio.',
+                    });
+                    return;
+                  }
+                  setClipboardText(text);
+                  updateHttp((current) => ({ ...current, html: text }));
+                }}
+              >
+                <ClipboardPaste size={12} />
+                Pegar página
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  const content = clipboardText || services.http.html;
+                  if (!content.trim()) return;
+                  const slug =
+                    services.http.title
+                      .toLowerCase()
+                      .replace(/[^a-z0-9]+/g, '-')
+                      .replace(/^-|-$/g, '') || 'pagina';
+                  const name = `${slug}.html`;
+                  updateServices((current) => ({
+                    ...current,
+                    fileServer: {
+                      ...current.fileServer,
+                      files: [
+                        {
+                          id: `file-${Date.now().toString(36)}`,
+                          name,
+                          sizeKb: Math.max(1, Math.ceil(content.length / 1024)),
+                          updatedAt: Date.now(),
+                          owner: 'admin',
+                          content,
+                        },
+                        ...current.fileServer.files,
+                      ],
+                    },
+                  }));
+                  addNotification({
+                    type: 'success',
+                    title: 'Página guardada como archivo',
+                    message: `${name} ya está disponible en el servidor de archivos.`,
+                  });
+                }}
+              >
+                <FolderOpen size={12} />
+                Guardar como archivo
+              </Button>
+            </div>
+
+            <Field label="Portapapeles / contenido a publicar">
+              <Textarea
+                className="min-h-[90px] text-[11px]"
+                value={clipboardText}
+                onChange={(event) => setClipboardText(event.target.value)}
+                placeholder="Pega aquí una página o fragmento HTML"
+              />
+            </Field>
+            <Button
+              variant="primary"
+              disabled={!clipboardText.trim()}
+              onClick={() => updateHttp((current) => ({ ...current, html: clipboardText }))}
+            >
+              Publicar contenido del portapapeles
+            </Button>
+
             <AdvancedHttpRoutesEditor device={device} updateHttp={updateHttp} />
 
             <div className="rounded-xl border border-ink-700/70 bg-white p-3">
@@ -1672,19 +1906,19 @@ function ServicesApp({ device }: { device: Device }) {
           </div>
         ) : null}
 
-        {tab === 'database' ? (
+        {activeTab === 'database' ? (
           <DatabaseServiceTab device={device} updateServices={updateServices} />
         ) : null}
 
-        {tab === 'mail' ? (
+        {activeTab === 'mail' ? (
           <MailServiceTab device={device} updateServices={updateServices} />
         ) : null}
 
-        {tab === 'files' ? (
+        {activeTab === 'files' ? (
           <FileServiceTab device={device} updateServices={updateServices} />
         ) : null}
 
-        {tab === 'syslog' ? (
+        {activeTab === 'syslog' ? (
           <div className="space-y-2.5">
             <div className="flex items-center justify-between rounded-xl border border-ink-700/70 bg-ink-900/60 px-3 py-2">
               <div>
@@ -1758,7 +1992,7 @@ function ServicesApp({ device }: { device: Device }) {
           </div>
         ) : null}
 
-        {tab === 'pbx' ? (
+        {activeTab === 'pbx' ? (
           <div className="space-y-2.5">
             <div className="flex items-center justify-between rounded-xl border border-ink-700/70 bg-ink-900/60 px-3 py-2">
               <div>

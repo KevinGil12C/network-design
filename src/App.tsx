@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -19,15 +19,34 @@ import { useNetworkStore } from './store/useNetworkStore';
 import { TopBar } from './components/layout/TopBar';
 import { LeftToolbox } from './components/layout/LeftToolbox';
 import { RightInspector } from './components/layout/RightInspector';
-import { WelcomeModal } from './components/layout/WelcomeModal';
 import { NetworkCanvas } from './components/canvas/NetworkCanvas';
 import { PacketMonitorConsole } from './components/canvas/PacketMonitorConsole';
-import { RackView } from './components/rack/RackView';
-import { IpamTableView } from './components/tools/IpamTableView';
-import { CreditsModal } from './components/tools/CreditsModal';
-import { CheatsheetModal } from './components/tools/CheatsheetModal';
-import { VlsmCalculatorModal } from './components/tools/VlsmCalculatorModal';
-import { DeviceDesktopModal } from './components/desktop/DeviceDesktopModal';
+
+const RackView = lazy(() =>
+  import('./components/rack/RackView').then((module) => ({ default: module.RackView })),
+);
+const IpamTableView = lazy(() =>
+  import('./components/tools/IpamTableView').then((module) => ({ default: module.IpamTableView })),
+);
+const CreditsModal = lazy(() =>
+  import('./components/tools/CreditsModal').then((module) => ({ default: module.CreditsModal })),
+);
+const CheatsheetModal = lazy(() =>
+  import('./components/tools/CheatsheetModal').then((module) => ({ default: module.CheatsheetModal })),
+);
+const VlsmCalculatorModal = lazy(() =>
+  import('./components/tools/VlsmCalculatorModal').then((module) => ({
+    default: module.VlsmCalculatorModal,
+  })),
+);
+const DeviceDesktopModal = lazy(() =>
+  import('./components/desktop/DeviceDesktopModal').then((module) => ({
+    default: module.DeviceDesktopModal,
+  })),
+);
+const WelcomeModal = lazy(() =>
+  import('./components/layout/WelcomeModal').then((module) => ({ default: module.WelcomeModal })),
+);
 
 const WELCOME_KEY = 'network-design:welcome:v1';
 const THEME_KEY = 'network-design:theme:v1';
@@ -256,9 +275,17 @@ export default function App() {
       <div className="flex min-h-0 flex-1 overflow-hidden">
         {view === 'logical' ? <LeftToolbox /> : null}
         <main className="relative min-w-0 flex-1 overflow-hidden">
-          {view === 'logical' ? <NetworkCanvas /> : null}
-          {view === 'rack' ? <RackView /> : null}
-          {view === 'ipam' ? <IpamTableView /> : null}
+          <Suspense
+            fallback={
+              <div className="flex h-full items-center justify-center font-mono text-[11px] text-zinc-500">
+                Cargando vista…
+              </div>
+            }
+          >
+            {view === 'logical' ? <NetworkCanvas /> : null}
+            {view === 'rack' ? <RackView /> : null}
+            {view === 'ipam' ? <IpamTableView /> : null}
+          </Suspense>
         </main>
         {view === 'logical' ? <RightInspector /> : null}
       </div>
@@ -266,11 +293,13 @@ export default function App() {
       <PacketMonitorConsole />
       <StatusBar />
       <NotificationStack />
-      <DeviceDesktopModal />
-      <WelcomeModal open={welcomeOpen} onClose={closeWelcome} />
-      <CreditsModal open={creditsOpen} onClose={() => setCreditsOpen(false)} />
-      <VlsmCalculatorModal open={vlsmOpen} onClose={() => setVlsmOpen(false)} />
-      <CheatsheetModal open={cheatsheetOpen} onClose={() => setCheatsheetOpen(false)} />
+      <Suspense fallback={null}>
+        {desktopDeviceId ? <DeviceDesktopModal /> : null}
+        {welcomeOpen ? <WelcomeModal open onClose={closeWelcome} /> : null}
+        {creditsOpen ? <CreditsModal open onClose={() => setCreditsOpen(false)} /> : null}
+        {vlsmOpen ? <VlsmCalculatorModal open onClose={() => setVlsmOpen(false)} /> : null}
+        {cheatsheetOpen ? <CheatsheetModal open onClose={() => setCheatsheetOpen(false)} /> : null}
+      </Suspense>
     </div>
   );
 }

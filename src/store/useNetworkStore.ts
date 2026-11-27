@@ -40,9 +40,8 @@ import {
   defaultLinkBandwidthMbps,
   defaultLinkLatencyMs,
   packetResultToLogEntry,
-  simulatePing,
-  simulatePingBurst,
 } from '../engine/packetEngine';
+import { simulatePacketAsync, simulatePingBurstAsync } from '../engine/simulationClient';
 import {
   applyDhcpRelease,
   applyDhcpResult,
@@ -72,6 +71,7 @@ export interface NetworkState {
   selectedNoteId: string | null;
   view: ViewMode;
   simMode: SimMode;
+  emulatorRunning: boolean;
   tool: ToolMode;
   connectionMedia: MediaType;
   notifications: Notification[];
@@ -91,6 +91,7 @@ export interface NetworkState {
 export interface NetworkActions {
   setView: (view: ViewMode) => void;
   setSimMode: (mode: SimMode) => void;
+  setEmulatorRunning: (running: boolean) => void;
   setTool: (tool: ToolMode) => void;
   setConnectionMedia: (media: MediaType) => void;
   setMonitorOpen: (open: boolean) => void;
@@ -118,6 +119,7 @@ export interface NetworkActions {
     targetInterface: string;
     media: MediaType;
     lengthM: number;
+    wireless?: boolean;
   }) => boolean;
   deleteLink: (id: string) => void;
   updateLink: (id: string, patch: Partial<Link>) => void;
@@ -135,8 +137,8 @@ export interface NetworkActions {
     options?: { withTopology?: boolean },
   ) => void;
   assignIpsToZone: (zoneId: string) => number;
-  sendPing: (sourceId: string, targetId: string) => PacketResult;
-  sendPingBurst: (sourceId: string, targetId: string, count?: number) => PingBurstResult;
+  sendPing: (sourceId: string, targetId: string) => Promise<PacketResult>;
+  sendPingBurst: (sourceId: string, targetId: string, count?: number) => Promise<PingBurstResult>;
   recordPacketResult: (result: PacketResult, overrideStatus?: string, overrideProtocol?: string) => void;
   clearPacketLogs: () => void;
   clearPackets: () => void;
@@ -149,7 +151,7 @@ export interface NetworkActions {
   loadTemplate: (id: string) => void;
   loadBlank: () => void;
   exportJson: () => string;
-  importJson: (json: string) => boolean;
+  importJson: (json: string, silent?: boolean) => boolean;
   saveLocal: () => boolean;
   loadLocal: () => boolean;
   refreshTutorials: () => void;
@@ -194,6 +196,21 @@ function normalizeDevices(devices: Device[]): Device[] {
       status,
       config: {
         ...device.config,
+        rip: device.config?.rip ?? { enabled: false, networks: [] },
+        ospf: device.config?.ospf ?? { enabled: false, area: 0, networks: [] },
+        bgp: device.config?.bgp ?? {
+          enabled: false,
+          asn: 65000,
+          localPref: 100,
+          neighbors: [],
+          networks: [],
+          redistribute: { ospf: false, rip: false },
+        },
+        wanFailover: device.config?.wanFailover ?? { enabled: false },
+        stp: device.config?.stp ?? {
+          enabled: device.type.startsWith('switch'),
+          priority: 32768,
+        },
         services: ensureDeviceServices(device.config?.services),
       },
     };
@@ -251,6 +268,7 @@ export const useNetworkStore = create<NetworkStore>((set, get) => ({
   selectedNoteId: null,
   view: 'logical',
   simMode: 'realtime',
+  emulatorRunning: false,
   tool: 'select',
   connectionMedia: 'auto',
   notifications: [],
@@ -268,6 +286,7 @@ export const useNetworkStore = create<NetworkStore>((set, get) => ({
 
   setView: (view) => set({ view }),
   setSimMode: (simMode) => set({ simMode }),
+  setEmulatorRunning: (emulatorRunning) => set({ emulatorRunning }),
   setTool: (tool) => set({ tool }),
   setConnectionMedia: (connectionMedia) => set({ connectionMedia }),
   setMonitorOpen: (monitorOpen) => set({ monitorOpen }),
@@ -429,7 +448,7 @@ export const useNetworkStore = create<NetworkStore>((set, get) => ({
       get().addNotification({
         type: 'warning',
         title: 'Puerto ocupado',
-        message: 'Una de las interfaces ya tiene un cable conectado. Elige otro puerto.',
+        message: 'Una de las interfaces ya tiene un enlace conectado. Elige otro puerto.',
       });
       return false;
     }
@@ -441,6 +460,10 @@ export const useNetworkStore = create<NetworkStore>((set, get) => ({
       targetInterface: input.targetInterface,
       media: input.media,
       lengthM: input.lengthM,
+      wireless:
+        input.wireless ??
+        (source.interfaces.find((iface) => iface.id === input.sourceInterface)?.kind === 'wifi' &&
+          target.interfaces.find((iface) => iface.id === input.targetInterface)?.kind === 'wifi'),
       status: 'up',
       packetLossPercent: 0,
     };
@@ -611,6 +634,7 @@ export const useNetworkStore = create<NetworkStore>((set, get) => ({
       targetInterface: dstIf.id,
       media,
       lengthM,
+      wireless: srcIf.kind === 'wifi' && dstIf.kind === 'wifi',
       status: 'up',
       latencyMs: media === 'fiber' ? 2 : 1,
       packetLossPercent: 0,
@@ -872,9 +896,9 @@ export const useNetworkStore = create<NetworkStore>((set, get) => ({
     }));
   },
 
-  sendPing: (sourceId, targetId) => {
+  sendPing: async (sourceId, targetId) => {
     const state = get();
-    const result = simulatePing(sourceId, targetId, state.devices, state.links);
+    const result = await simulatePacketAsync(sourceId, targetId, state.devices, state.links);
     const source = state.devices.find((d) => d.id === sourceId);
     const target = state.devices.find((d) => d.id === targetId);
     get().recordPacketResult(result);
@@ -894,10 +918,10 @@ export const useNetworkStore = create<NetworkStore>((set, get) => ({
     return result;
   },
 
-  sendPingBurst: (sourceId, targetId, count) => {
+  sendPingBurst: async (sourceId, targetId, count) => {
     const state = get();
     const n = count ?? state.pingBurstCount ?? 4;
-    const burst = simulatePingBurst(sourceId, targetId, state.devices, state.links, n);
+    const burst = await simulatePingBurstAsync(sourceId, targetId, state.devices, state.links, n);
     const source = state.devices.find((d) => d.id === sourceId);
     const target = state.devices.find((d) => d.id === targetId);
 
@@ -974,11 +998,13 @@ export const useNetworkStore = create<NetworkStore>((set, get) => ({
       devices: clone(state.devices),
       links: clone(state.links),
       zones: clone(state.zones),
+      notes: clone(state.notes),
     };
     set({
       devices: previous.devices,
       links: previous.links,
       zones: previous.zones,
+      notes: previous.notes ?? [],
       history: state.history.slice(0, -1),
       future: [current, ...state.future].slice(0, 60),
       tutorialProgress: evaluateTutorials(previous),
@@ -997,11 +1023,13 @@ export const useNetworkStore = create<NetworkStore>((set, get) => ({
       devices: clone(state.devices),
       links: clone(state.links),
       zones: clone(state.zones),
+      notes: clone(state.notes),
     };
     set({
       devices: next.devices,
       links: next.links,
       zones: next.zones,
+      notes: next.notes ?? [],
       history: [...state.history, current].slice(-60),
       future: state.future.slice(1),
       tutorialProgress: evaluateTutorials(next),
@@ -1080,6 +1108,7 @@ export const useNetworkStore = create<NetworkStore>((set, get) => ({
           devices: state.devices,
           links: state.links,
           zones: state.zones,
+          notes: state.notes,
         },
       },
       null,
@@ -1087,18 +1116,26 @@ export const useNetworkStore = create<NetworkStore>((set, get) => ({
     );
   },
 
-  importJson: (json) => {
+  importJson: (json, silent = false) => {
     try {
       const parsed = JSON.parse(json) as {
-        workspace?: { name?: string; devices?: Device[]; links?: Link[]; zones?: SubnetZone[] };
+        workspace?: {
+          name?: string;
+          devices?: Device[];
+          links?: Link[];
+          zones?: SubnetZone[];
+          notes?: CanvasNote[];
+        };
         devices?: Device[];
         links?: Link[];
         zones?: SubnetZone[];
+        notes?: CanvasNote[];
       };
       const workspace = parsed.workspace;
       const devicesRaw = workspace?.devices ?? parsed.devices;
       const linksRaw = workspace?.links ?? parsed.links;
       const zonesRaw = workspace?.zones ?? parsed.zones;
+      const notesRaw = workspace?.notes ?? parsed.notes;
       if (!Array.isArray(devicesRaw) || !Array.isArray(linksRaw) || !Array.isArray(zonesRaw)) {
         return false;
       }
@@ -1108,6 +1145,7 @@ export const useNetworkStore = create<NetworkStore>((set, get) => ({
         devices,
         links: linksRaw,
         zones: zonesRaw,
+        notes: Array.isArray(notesRaw) ? notesRaw : [],
         workspaceName: workspace?.name ?? 'Importado',
         selectedDeviceId: null,
         selectedLinkId: null,
@@ -1119,10 +1157,14 @@ export const useNetworkStore = create<NetworkStore>((set, get) => ({
         simPackets: [],
         tutorialProgress: evaluateTutorials(ctx),
       });
-      get().addNotification({ type: 'success', title: 'Proyecto importado', message: 'La topología se cargó correctamente.' });
+      if (!silent) {
+        get().addNotification({ type: 'success', title: 'Proyecto importado', message: 'La topología se cargó correctamente.' });
+      }
       return true;
     } catch {
-      get().addNotification({ type: 'error', title: 'JSON inválido', message: 'No se pudo interpretar el archivo.' });
+      if (!silent) {
+        get().addNotification({ type: 'error', title: 'JSON inválido', message: 'No se pudo interpretar el archivo.' });
+      }
       return false;
     }
   },

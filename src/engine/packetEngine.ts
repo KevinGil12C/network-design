@@ -5,14 +5,18 @@
  * ========================================================================== */
 
 import type {
+  BgpRoute,
   Device,
   DeviceInterface,
   FirewallRule,
   Link,
+  NatTranslationTrace,
   PacketFailureCategory,
+  OspfRoute,
   PacketLogEntry,
   PacketResult,
   PingBurstResult,
+  RipRoute,
   StaticRoute,
   TraceStep,
 } from '../types/network';
@@ -21,18 +25,37 @@ import {
   evaluateSameSegment,
   intToIp,
   ipInSubnet,
+  ipToInt,
   isValidIp,
   maskToPrefix,
   networkInt,
   parseCidr,
 } from './subnetting';
 import { isRouterLike, isSwitch } from './deviceFactory';
+import {
+  bgpRouteMatches,
+  computeBgpTables,
+  type BgpTables,
+} from './bgpEngine';
+import {
+  computeOspfTables,
+  computeRipTables,
+  isInterfaceOperational,
+  ospfRouteMatches,
+  ripRouteMatches,
+  type OspfTables,
+  type RipTables,
+} from './routingEngine';
+import { computeSpanningTree } from './topologyEngine';
 
 export interface RouteLookup {
-  type: 'connected' | 'static' | 'default' | 'none';
+  type: 'connected' | 'static' | 'default' | 'bgp' | 'ospf' | 'rip' | 'none';
   interfaceId?: string;
   nextHop?: string;
   route?: StaticRoute;
+  dynamicRoute?: RipRoute;
+  ospfRoute?: OspfRoute;
+  bgpRoute?: BgpRoute;
 }
 
 export interface PathResult {
@@ -146,6 +169,7 @@ export function findPath(
   links: Link[],
   requireOperational = true,
   enforceVlan = true,
+  blockedLinkIds?: Set<string>,
 ): PathResult | null {
   if (sourceId === targetId) return { devices: [sourceId], links: [] };
   const adjacency = new Map<
@@ -153,6 +177,7 @@ export function findPath(
     Array<{ link: Link; other: string; iface: DeviceInterface; otherIface: DeviceInterface }>
   >();
   for (const link of links) {
+    if (blockedLinkIds?.has(link.id)) continue;
     if (requireOperational && link.status !== 'up') continue;
     const endpoints = linkEndpoints(link, devices);
     if (!endpoints) continue;
@@ -245,7 +270,14 @@ export function findPath(
   return { devices: devicePath, links: linkPath };
 }
 
-export function findRoute(device: Device, destination: string): RouteLookup {
+export function findRoute(
+  device: Device,
+  destination: string,
+  dynamicRoutes?: RipRoute[],
+  ospfRoutes?: OspfRoute[],
+  links?: Link[],
+  bgpRoutes?: BgpRoute[],
+): RouteLookup {
   if (!isValidIp(destination)) return { type: 'none' };
   let connected: DeviceInterface | undefined;
   for (const iface of device.interfaces) {
@@ -271,7 +303,82 @@ export function findRoute(device: Device, destination: string): RouteLookup {
       route,
     };
   }
+
+  const bgp = (bgpRoutes ?? [])
+    .filter((route) => bgpRouteMatches(route, destination))
+    .sort(
+      (a, b) =>
+        a.asPath.length - b.asPath.length ||
+        b.localPref - a.localPref ||
+        a.nextHop.localeCompare(b.nextHop),
+    );
+  if (bgp.length > 0) {
+    const route = bgp[0];
+    return {
+      type: 'bgp',
+      interfaceId: route.interfaceId,
+      nextHop: route.nextHop,
+      bgpRoute: route,
+    };
+  }
+
+  const ospf = (ospfRoutes ?? [])
+    .filter((route) => ospfRouteMatches(route, destination))
+    .sort((a, b) => b.prefix - a.prefix || a.metric - b.metric);
+  if (ospf.length > 0) {
+    const route = ospf[0];
+    return {
+      type: 'ospf',
+      interfaceId: route.interfaceId,
+      nextHop: route.nextHop,
+      ospfRoute: route,
+    };
+  }
+
+  const dynamic = (dynamicRoutes ?? [])
+    .filter((route) => ripRouteMatches(route, destination))
+    .sort((a, b) => b.prefix - a.prefix || a.metric - b.metric);
+  if (dynamic.length > 0) {
+    const route = dynamic[0];
+    return {
+      type: 'rip',
+      interfaceId: route.interfaceId,
+      nextHop: route.nextHop,
+      dynamicRoute: route,
+    };
+  }
+
+  const failover = device.config.wanFailover;
+  if (failover?.enabled && links) {
+    for (const interfaceId of [failover.primaryInterfaceId, failover.backupInterfaceId]) {
+      if (!isInterfaceOperational(device, interfaceId, links)) continue;
+      const iface = device.interfaces.find((item) => item.id === interfaceId);
+      if (!iface?.gateway || !isValidIp(iface.gateway)) continue;
+      return {
+        type: 'default',
+        interfaceId: iface.id,
+        nextHop: iface.gateway,
+        route: {
+          id: 'wan-failover',
+          destination: '0.0.0.0',
+          prefix: 0,
+          nextHop: iface.gateway,
+          interfaceId: iface.id,
+          metric: 1,
+        },
+      };
+    }
+  }
   return { type: 'none' };
+}
+
+function isPriorityTraffic(link: Link, protocol: string, port?: number): boolean {
+  const qos = link.qos;
+  if (!qos?.enabled || port === undefined) return false;
+  if ((qos.criticalPorts ?? []).includes(port)) return true;
+  if (!qos.voice) return false;
+  if (port === 5060 || port === 5061) return true;
+  return protocol === 'UDP' && port >= 16384 && port <= 32767;
 }
 
 function ruleMatches(value: string, ip: string): boolean {
@@ -328,6 +435,58 @@ export function findBlockingRule(
   return null;
 }
 
+/**
+ * Puertos TCP/UDP que el dispositivo tiene realmente abiertos según sus
+ * servicios habilitados. Permite que el motor rechace conexiones a servicios
+ * apagados en lugar de asumir que todo destino responde.
+ */
+export function openServicePorts(device: Device): Map<number, string> {
+  const ports = new Map<number, string>();
+  const services = device.config.services;
+  if (services.http.enabled) {
+    ports.set(services.http.port, 'HTTP');
+    if (services.http.httpsEnabled) ports.set(services.http.httpsPort ?? 443, 'HTTPS');
+  }
+  if (services.dns.enabled) ports.set(53, 'DNS');
+  if (services.dhcp.enabled) ports.set(67, 'DHCP');
+  if (services.database.enabled) ports.set(services.database.port, 'Base de datos');
+  if (services.mail.enabled) {
+    ports.set(services.mail.smtpPort, 'SMTP');
+    ports.set(services.mail.imapPort, 'IMAP');
+    ports.set(services.mail.pop3Port, 'POP3');
+  }
+  if (services.fileServer.enabled) ports.set(services.fileServer.port, 'Archivos');
+  if (services.syslog.enabled) ports.set(514, 'Syslog');
+  if (services.pbx.enabled) {
+    ports.set(5060, 'SIP');
+    ports.set(5061, 'SIP-TLS');
+  }
+  if (device.config.sshEnabled) ports.set(22, 'SSH');
+  return ports;
+}
+
+export function servicePortStatus(
+  device: Device,
+  port: number,
+): { open: boolean; label?: string } {
+  const label = openServicePorts(device).get(port);
+  return label ? { open: true, label } : { open: false };
+}
+
+function matchNatValue(value: string, ip: string): boolean {
+  if (!value || value === 'any' || value === '*') return true;
+  if (value.includes('/')) {
+    const parsed = parseCidr(value);
+    return parsed ? ipInSubnet(ip, parsed.ip, parsed.prefix) : false;
+  }
+  return value === ip;
+}
+
+function patPortFor(ip: string, port?: number): number {
+  const base = (ipToInt(ip) ?? 0) + (port ?? 0);
+  return 40000 + (Math.abs(base) % 20000);
+}
+
 function vlanOf(device: Device, iface: DeviceInterface): number | null {
   if (iface.mode === 'trunk') return null;
   if (typeof iface.vlan === 'number') return iface.vlan;
@@ -359,6 +518,109 @@ function step(
   };
 }
 
+interface NatPlan {
+  translations: NatTranslationTrace[];
+  effectiveSourceIp: string;
+  effectiveTargetIp: string;
+  steps: TraceStep[];
+}
+
+function planNat(
+  path: PathResult,
+  source: Device,
+  target: Device,
+  sourceIp: string,
+  targetIp: string,
+  protocol: PacketResult['protocol'],
+  port: number | undefined,
+  devices: Device[],
+): NatPlan {
+  const translations: NatTranslationTrace[] = [];
+  const steps: TraceStep[] = [];
+  let effectiveSourceIp = sourceIp;
+  let effectiveTargetIp = targetIp;
+
+  for (const deviceId of path.devices) {
+    if (deviceId === source.id || deviceId === target.id) continue;
+    const device = getDevice(devices, deviceId);
+    if (!device) continue;
+    const nat = device.config.services.nat;
+    if (!nat?.enabled) continue;
+
+    for (const rule of nat.rules) {
+      if (!rule.enabled) continue;
+      if (rule.type === 'static') {
+        if (matchNatValue(rule.insideLocal, effectiveSourceIp) && effectiveSourceIp !== rule.insideGlobal) {
+          steps.push(
+            step(
+              'L3',
+              'NAT estático (SNAT)',
+              `${device.name}: ${effectiveSourceIp} → ${rule.insideGlobal}`,
+              'ok',
+              device.id,
+            ),
+          );
+          translations.push({
+            deviceId: device.id,
+            deviceName: device.name,
+            direction: 'snat',
+            ruleType: 'static',
+            originalIp: effectiveSourceIp,
+            translatedIp: rule.insideGlobal,
+          });
+          effectiveSourceIp = rule.insideGlobal;
+        }
+        if (matchNatValue(rule.insideGlobal, effectiveTargetIp) && effectiveTargetIp !== rule.insideLocal) {
+          steps.push(
+            step(
+              'L3',
+              'NAT estático (DNAT)',
+              `${device.name}: ${effectiveTargetIp} → ${rule.insideLocal}`,
+              'ok',
+              device.id,
+            ),
+          );
+          translations.push({
+            deviceId: device.id,
+            deviceName: device.name,
+            direction: 'dnat',
+            ruleType: 'static',
+            originalIp: effectiveTargetIp,
+            translatedIp: rule.insideLocal,
+          });
+          effectiveTargetIp = rule.insideLocal;
+        }
+      } else if (matchNatValue(rule.insideLocal, effectiveSourceIp) && effectiveSourceIp !== rule.insideGlobal) {
+        const translatedPort = protocol === 'ICMP' ? undefined : patPortFor(effectiveSourceIp, port);
+        steps.push(
+          step(
+            'L3',
+            'NAT PAT (overload)',
+            `${device.name}: ${effectiveSourceIp}${port ? `:${port}` : ''} → ${rule.insideGlobal}${
+              translatedPort ? `:${translatedPort}` : ''
+            }`,
+            'ok',
+            device.id,
+          ),
+        );
+        translations.push({
+          deviceId: device.id,
+          deviceName: device.name,
+          direction: 'snat',
+          ruleType: 'pat',
+          originalIp: effectiveSourceIp,
+          translatedIp: rule.insideGlobal,
+          originalPort: port,
+          translatedPort,
+        });
+        effectiveSourceIp = rule.insideGlobal;
+      }
+    }
+  }
+
+  return { translations, effectiveSourceIp, effectiveTargetIp, steps };
+}
+
 interface FailExtra {
   path?: PathResult;
   protocol?: PacketResult['protocol'];
@@ -373,6 +635,7 @@ interface FailExtra {
   failureCategory?: PacketFailureCategory;
   statusLabel?: string;
   icmpUnreachableFrom?: string;
+  natTranslations?: NatTranslationTrace[];
 }
 
 function fail(
@@ -385,6 +648,7 @@ function fail(
   return {
     success: false,
     steps,
+    natTranslations: extra.natTranslations,
     diagnosis,
     pathDeviceIds: extra.path?.devices ?? [sourceId],
     pathLinkIds: extra.path?.links.map((l) => l.id) ?? [],
@@ -422,6 +686,11 @@ export function simulatePacket(
       : `${protocol}${port ? `:${port}` : ''}${serviceLabel ? ` ${serviceLabel}` : ''}`;
 
   const steps: TraceStep[] = [];
+  const stp = computeSpanningTree(devices, links);
+  const blockedLinks = new Set(stp.blockedLinkIds);
+  const ripTables: RipTables = computeRipTables(devices, links);
+  const ospfTables: OspfTables = computeOspfTables(devices, links);
+  const bgpTables: BgpTables = computeBgpTables(devices, links, ospfTables, ripTables);
   const source = getDevice(devices, sourceId);
   const target = getDevice(devices, targetId);
 
@@ -507,6 +776,33 @@ export function simulatePacket(
         failureCategory: 'ip-config',
         statusLabel: 'RECHAZADO: Origen sin IP',
       },
+    );
+  }
+
+  if (protocol !== 'ICMP' && typeof port === 'number') {
+    const service = servicePortStatus(target, port);
+    if (!service.open) {
+      const reason = `RECHAZADO (Puerto cerrado): ${target.name} (${targetIpInfo.ip}) no tiene ningún servicio escuchando en ${protocol}:${port}. Se devuelve RST / ICMP Port Unreachable.`;
+      steps.push(step('L4', 'Puerto cerrado', reason, 'drop', target.id));
+      return fail(steps, reason, sourceId, targetId, {
+        protocol,
+        port,
+        serviceLabel,
+        targetIp: targetIpInfo.ip,
+        targetCidr: `${targetIpInfo.ip}/${prefixOf(targetIpInfo.iface)}`,
+        dropDeviceId: target.id,
+        failureCategory: 'port-closed',
+        statusLabel: 'RECHAZADO: Puerto Cerrado',
+      });
+    }
+    steps.push(
+      step(
+        'L4',
+        'Servicio disponible',
+        `${target.name} escucha ${service.label ?? protocol} en ${protocol}:${port}.`,
+        'ok',
+        target.id,
+      ),
     );
   }
 
@@ -652,10 +948,10 @@ export function simulatePacket(
     );
   }
 
-  const path = findPath(sourceId, targetId, devices, links, true, true);
+  const path = findPath(sourceId, targetId, devices, links, true, true, blockedLinks);
   if (!path) {
     // ¿Existe un camino físico operativo ignorando VLANs? -> VLAN Aislada sin Inter-VLAN Routing!
-    const operationalNoVlan = findPath(sourceId, targetId, devices, links, true, false);
+    const operationalNoVlan = findPath(sourceId, targetId, devices, links, true, false, blockedLinks);
     if (operationalNoVlan) {
       const swNode = operationalNoVlan.devices
         .map((id) => getDevice(devices, id))
@@ -678,7 +974,7 @@ export function simulatePacket(
       });
     }
 
-    const physical = findPath(sourceId, targetId, devices, links, false, false);
+    const physical = findPath(sourceId, targetId, devices, links, false, false, blockedLinks);
     if (physical) {
       const broken = physical.links.find((link) => {
         const endpoints = linkEndpoints(link, devices);
@@ -725,6 +1021,23 @@ export function simulatePacket(
       },
     );
   }
+
+  if (stp.blockedLinkIds.length > 0) {
+    const rootName = stp.rootBridgeId
+      ? (getDevice(devices, stp.rootBridgeId)?.name ?? stp.rootBridgeId)
+      : '—';
+    steps.push(
+      step(
+        'L2',
+        'Spanning Tree (STP)',
+        `${stp.blockedLinkIds.length} enlace(s) redundante(s) bloqueado(s) · root bridge ${rootName}`,
+        'ok',
+        stp.rootBridgeId ?? undefined,
+      ),
+    );
+  }
+
+  const natPlan = planNat(path, source, target, sourceIp, targetIpInfo.ip, protocol, port, devices);
 
   const transitDevices = path.devices.slice(1, -1);
   const hasRouterTransit = transitDevices.some((id) => {
@@ -894,10 +1207,18 @@ export function simulatePacket(
     }
 
     // Simulación de pérdida de paquetes (Packet Loss) por enlace
-    const lossPct = Math.max(0, Math.min(100, link.packetLossPercent ?? 0));
+    const priorityTraffic = isPriorityTraffic(link, protocol, port);
+    const lossPct = Math.max(
+      0,
+      Math.min(100, (link.packetLossPercent ?? 0) * (priorityTraffic ? 0.2 : 1)),
+    );
     const linkLatency = defaultLinkLatencyMs(link, devices);
     const jitter = respectPacketLoss ? (Math.random() - 0.5) * Math.max(0.4, linkLatency * 0.16) : 0;
-    const effectiveLatency = Math.max(0.2, linkLatency + jitter);
+    const bw = defaultLinkBandwidthMbps(link);
+    // 1000 bytes útiles (ICMP/payload medio) serializados a la velocidad del enlace.
+    const serializationMs =
+      ((8000 / (bw * 1_000_000)) * 1000) * (priorityTraffic ? 0.25 : 1);
+    const effectiveLatency = Math.max(0.2, linkLatency + jitter + serializationMs);
     totalLatencyMs += effectiveLatency;
 
     if (respectPacketLoss && lossPct > 0 && Math.random() * 100 < lossPct) {
@@ -912,12 +1233,11 @@ export function simulatePacket(
       });
     }
 
-    const bw = defaultLinkBandwidthMbps(link);
     steps.push(
       step(
         'L1',
         'Enlace',
-        `${endpoints.source.name}:${endpoints.sourceIface.name} → ${endpoints.target.name}:${endpoints.targetIface.name} · ${link.media.toUpperCase()} ${link.lengthM} m · ${effectiveLatency.toFixed(1)} ms · ${bw} Mbps${lossPct > 0 ? ` · loss ${lossPct}%` : ''}`,
+        `${endpoints.source.name}:${endpoints.sourceIface.name} → ${endpoints.target.name}:${endpoints.targetIface.name} · ${link.media.toUpperCase()} ${link.lengthM} m · ${effectiveLatency.toFixed(1)} ms · ${bw} Mbps${serializationMs >= 0.01 ? ` · serialización ${serializationMs.toFixed(2)} ms` : ''}${lossPct > 0 ? ` · loss ${lossPct.toFixed(1)}%` : ''}${priorityTraffic ? ' · QoS EF (priority queue)' : ''}`,
         'ok',
         undefined,
         link.id,
@@ -936,6 +1256,10 @@ export function simulatePacket(
         ),
       );
     }
+  }
+
+  if (natPlan.steps.length > 0) {
+    steps.push(...natPlan.steps);
   }
 
   steps.push(
@@ -973,7 +1297,15 @@ export function simulatePacket(
     }
 
     if (isRouterLike(device) && device.id !== targetId) {
-      const route = findRoute(device, targetIpInfo.ip);
+      const routeTarget = natPlan.effectiveTargetIp;
+      const route = findRoute(
+        device,
+        routeTarget,
+        ripTables[device.id],
+        ospfTables[device.id],
+        links,
+        bgpTables[device.id],
+      );
       if (route.type === 'none') {
         const unreachableMsg = `ICMP Destination Unreachable desde ${device.name}: No tiene ruta hacia el segmento ${targetCidr}. Agrega una ruta estática o gateway por defecto.`;
         steps.push(step('L3', 'ICMP Destination Unreachable', unreachableMsg, 'drop', device.id));
@@ -984,9 +1316,10 @@ export function simulatePacket(
           failureCategory: 'no-route',
           statusLabel: 'RECHAZADO: Sin Ruta (ICMP Unreachable)',
           icmpUnreachableFrom: device.name,
+          natTranslations: natPlan.translations,
         });
       }
-      const rule = findBlockingRule(device, protocol, sourceIp, targetIpInfo.ip, port);
+      const rule = findBlockingRule(device, protocol, natPlan.effectiveSourceIp, natPlan.effectiveTargetIp, port);
       if (rule) {
         steps.push(
           step(
@@ -999,7 +1332,7 @@ export function simulatePacket(
         );
         return fail(
           steps,
-          `Bloqueado por Firewall en ${device.name}: la regla ACL deniega ${protoDisplay} de ${sourceIp} hacia ${targetIpInfo.ip}.`,
+          `Bloqueado por Firewall en ${device.name}: la regla ACL deniega ${protoDisplay} de ${natPlan.effectiveSourceIp} hacia ${natPlan.effectiveTargetIp}.`,
           sourceId,
           targetId,
           {
@@ -1008,6 +1341,7 @@ export function simulatePacket(
             dropDeviceId: device.id,
             failureCategory: 'firewall',
             statusLabel: 'RECHAZADO: Firewall/Puerto Cerrado',
+            natTranslations: natPlan.translations,
           },
         );
       }
@@ -1016,12 +1350,18 @@ export function simulatePacket(
           ? 'ruta conectada'
           : route.type === 'default'
             ? `ruta por defecto vía ${route.nextHop}`
-            : `ruta estática ${route.route?.destination}/${route.route?.prefix} vía ${route.nextHop}`;
+            : route.type === 'bgp'
+              ? `BGP ${route.bgpRoute?.destination}/${route.bgpRoute?.prefix} vía ${route.nextHop} (AS-PATH ${route.bgpRoute?.asPath.join(' ') || '—'})`
+              : route.type === 'ospf'
+                ? `OSPF ${route.ospfRoute?.destination}/${route.ospfRoute?.prefix} vía ${route.nextHop} (cost ${route.ospfRoute?.cost})`
+                : route.type === 'rip'
+                  ? `RIP ${route.dynamicRoute?.destination}/${route.dynamicRoute?.prefix} vía ${route.nextHop} (métrica ${route.dynamicRoute?.metric})`
+                  : `ruta estática ${route.route?.destination}/${route.route?.prefix} vía ${route.nextHop}`;
       steps.push(
         step(
           'L3',
           `${device.name} (L3)`,
-          `LPM: ${routeText} · TTL decrementado · origen ${sourceIp} → destino ${targetIpInfo.ip}`,
+          `LPM: ${routeText} · TTL decrementado · origen ${natPlan.effectiveSourceIp} → destino ${routeTarget}`,
           'ok',
           device.id,
         ),
@@ -1030,7 +1370,7 @@ export function simulatePacket(
   }
 
   // Evaluar firewall en destino
-  const dstBlock = findBlockingRule(target, protocol, sourceIp, targetIpInfo.ip, port);
+  const dstBlock = findBlockingRule(target, protocol, natPlan.effectiveSourceIp, natPlan.effectiveTargetIp, port);
   if (dstBlock) {
     steps.push(
       step(
@@ -1043,7 +1383,7 @@ export function simulatePacket(
     );
     return fail(
       steps,
-      `Bloqueado por Firewall local en ${target.name}: la ACL de entrada deniega ${protoDisplay} desde ${sourceIp}.`,
+      `Bloqueado por Firewall local en ${target.name}: la ACL de entrada deniega ${protoDisplay} desde ${natPlan.effectiveSourceIp}.`,
       sourceId,
       targetId,
       {
@@ -1052,6 +1392,7 @@ export function simulatePacket(
         dropDeviceId: target.id,
         failureCategory: 'firewall',
         statusLabel: 'RECHAZADO: Firewall/Puerto Cerrado',
+        natTranslations: natPlan.translations,
       },
     );
   }
@@ -1084,6 +1425,7 @@ export function simulatePacket(
   return {
     success: true,
     steps,
+    natTranslations: natPlan.translations,
     rttMs: rtt,
     pathDeviceIds: path.devices,
     pathLinkIds: path.links.map((l) => l.id),

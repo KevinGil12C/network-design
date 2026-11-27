@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Cable, Link2, Zap } from 'lucide-react';
+import { Cable, Link2, Wifi, Zap } from 'lucide-react';
 import type { DeviceInterface, MediaType } from '../../types/network';
 import { MEDIA_META } from '../../engine/deviceFactory';
 import { useNetworkStore } from '../../store/useNetworkStore';
-import { Button, Field, Modal, SmallInput, cn } from '../ui/primitives';
+import { Button, Field, Modal, SmallInput, Toggle, cn } from '../ui/primitives';
 
 export interface PendingConnection {
   sourceId: string;
@@ -33,6 +33,7 @@ export function PortSelectorModal({
   const [targetIface, setTargetIface] = useState<string>('');
   const [media, setMedia] = useState<MediaType>(connectionMedia);
   const [lengthM, setLengthM] = useState(10);
+  const [wirelessOverride, setWirelessOverride] = useState<boolean | null>(null);
 
   const source = pending ? devices.find((d) => d.id === pending.sourceId) : undefined;
   const target = pending ? devices.find((d) => d.id === pending.targetId) : undefined;
@@ -61,11 +62,16 @@ export function PortSelectorModal({
     setTargetIface(freeTarget[0]?.id ?? '');
     setMedia(connectionMedia);
     setLengthM(connectionMedia === 'fiber' ? 300 : 10);
+    setWirelessOverride(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pending?.sourceId, pending?.targetId, connectionMedia]);
 
   if (!pending || !source || !target) return null;
 
+  const inferredWireless =
+    source.interfaces.find((iface) => iface.id === sourceIface)?.kind === 'wifi' &&
+    target.interfaces.find((iface) => iface.id === targetIface)?.kind === 'wifi';
+  const isWireless = wirelessOverride ?? inferredWireless;
   const resolvedMedia: MediaType = media === 'auto' ? (lengthM > 100 ? 'fiber' : 'cat6') : media;
   const lengthWarning =
     resolvedMedia === 'cat6' && lengthM > 100
@@ -83,12 +89,13 @@ export function PortSelectorModal({
       targetInterface: targetIface,
       media: resolvedMedia,
       lengthM: Math.max(1, Math.min(20000, lengthM)),
+      wireless: isWireless,
     });
     if (ok) {
       addNotification({
         type: 'success',
         title: 'Enlace creado',
-        message: `${source.name} ↔ ${target.name} · ${MEDIA_META[resolvedMedia].label}`,
+        message: `${source.name} ↔ ${target.name} · ${MEDIA_META[resolvedMedia].label}${isWireless ? ' · Wi-Fi' : ''}`,
       });
       onClose();
     }
@@ -110,6 +117,7 @@ export function PortSelectorModal({
       targetInterface: freeTarget[0].id,
       media: resolvedMedia,
       lengthM: Math.max(1, Math.min(20000, lengthM)),
+      wireless: isWireless,
     });
     if (ok) {
       addNotification({
@@ -192,6 +200,19 @@ export function PortSelectorModal({
         <div className="grid gap-4 sm:grid-cols-2">
           {renderList('Origen', source.name, freeSource, sourceIface, setSourceIface)}
           {renderList('Destino', target.name, freeTarget, targetIface, setTargetIface)}
+        </div>
+
+        <div className="flex items-center justify-between rounded-xl border border-ink-700/70 bg-ink-900/60 px-3 py-2">
+          <div className="flex items-center gap-2">
+            <Wifi size={14} className={isWireless ? 'text-sky-400' : 'text-slate-500'} />
+            <div>
+              <p className="text-[11px] font-bold text-slate-200">Enlace inalámbrico</p>
+              <p className="text-[9.5px] text-slate-500">
+                Se dibuja con puntos en vez de cable.
+              </p>
+            </div>
+          </div>
+          <Toggle checked={isWireless} onChange={setWirelessOverride} tone="brand" />
         </div>
 
         <div className="grid gap-3 sm:grid-cols-[1fr_140px]">

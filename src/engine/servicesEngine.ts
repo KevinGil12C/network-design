@@ -203,7 +203,30 @@ export function requestDhcpForDevice(client: Device, devices: Device[]): DhcpRes
     tone: 'info',
   });
 
-  const servers = findDhcpServers(devices);
+  let servers = findDhcpServers(devices);
+  const helper = iface?.dhcpHelper;
+  if (helper && isValidIp(helper)) {
+    const helperServer = devices.find(
+      (d) =>
+        d.config.services.dhcp.enabled &&
+        d.config.services.dhcp.pools.some((p) => p.enabled) &&
+        d.interfaces.some((i) => i.ip === helper),
+    );
+    if (helperServer) {
+      servers = [helperServer];
+      steps.push({
+        phase: 'DISCOVER',
+        detail: `DHCPRELAY: ${client.name} reenvía el DISCOVER vía helper-address ${helper} hacia ${helperServer.name}`,
+        tone: 'info',
+      });
+    } else {
+      steps.push({
+        phase: 'INFO',
+        detail: `Helper-address ${helper} no apunta a un servidor DHCP con pools activos; se usa difusión local.`,
+        tone: 'warn',
+      });
+    }
+  }
   if (servers.length === 0) {
     const apipa = deriveApipa(mac);
     steps.push({

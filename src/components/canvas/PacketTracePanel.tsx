@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  ArrowLeftRight,
+  ArrowRight,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -63,6 +65,11 @@ export function PacketTracePanel({
             {result.protocol} · {result.steps.length} eventos · RTT {result.rttMs ?? '—'} ms
           </p>
         </div>
+        {result.natTranslations?.length ? (
+          <span className="shrink-0 rounded bg-cyan-500/15 px-1.5 py-0.5 font-mono text-[9px] font-bold text-cyan-300">
+            NAT
+          </span>
+        ) : null}
         <button className="icon-btn" onClick={onClose} aria-label="Cerrar traza">
           <X size={14} />
         </button>
@@ -74,6 +81,47 @@ export function PacketTracePanel({
             <AlertTriangle size={13} className="mt-0.5 shrink-0" />
             <span>{result.diagnosis}</span>
           </p>
+        </div>
+      ) : null}
+
+      {result.natTranslations?.length ? (
+        <div className="border-b border-cyan-500/20 bg-cyan-500/5 px-3 py-2">
+          <div className="mb-1.5 flex items-center gap-1.5">
+            <ArrowLeftRight size={12} className="shrink-0 text-cyan-400" />
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-cyan-300">
+              Traducciones NAT / PAT
+            </span>
+            <span className="ml-auto font-mono text-[9px] text-slate-500">
+              {result.natTranslations.length}
+            </span>
+          </div>
+          <div className="space-y-1">
+            {result.natTranslations.map((nat, natIndex) => (
+              <div
+                key={`${nat.deviceId}-${natIndex}`}
+                className="flex items-center gap-2 rounded border border-cyan-500/15 bg-ink-900/70 px-2 py-1.5 font-mono text-[10px]"
+              >
+                <span className="shrink-0 rounded bg-cyan-500/15 px-1 py-0.5 text-[8px] font-bold text-cyan-300">
+                  {nat.direction === 'snat' ? 'SNAT' : 'DNAT'}
+                  {nat.ruleType === 'pat' ? '+PAT' : ''}
+                </span>
+                <span className="min-w-0 truncate text-slate-500" title={nat.deviceName}>
+                  {nat.deviceName}
+                </span>
+                <span className="ml-auto flex shrink-0 items-center gap-1 whitespace-nowrap text-slate-300">
+                  <span>
+                    {nat.originalIp}
+                    {nat.originalPort ? `:${nat.originalPort}` : ''}
+                  </span>
+                  <ArrowRight size={10} className="text-cyan-500" />
+                  <span className="text-cyan-300">
+                    {nat.translatedIp}
+                    {nat.translatedPort ? `:${nat.translatedPort}` : ''}
+                  </span>
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
       ) : null}
 

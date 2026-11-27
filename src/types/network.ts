@@ -67,6 +67,7 @@ export interface DeviceInterface {
   vlan?: number;
   mode?: SwitchportMode;
   dhcp?: boolean;
+  dhcpHelper?: string;
   enabled: boolean;
   speed: string;
   description?: string;
@@ -84,6 +85,80 @@ export interface StaticRoute {
   nextHop: string;
   interfaceId?: string;
   metric?: number;
+}
+
+export interface RipRoute {
+  destination: string;
+  prefix: number;
+  nextHop: string;
+  interfaceId?: string;
+  metric: number;
+  viaDeviceId?: string;
+}
+
+export interface RipConfig {
+  enabled: boolean;
+  networks: string[];
+}
+
+export interface OspfRoute {
+  destination: string;
+  prefix: number;
+  nextHop: string;
+  interfaceId?: string;
+  metric: number;
+  cost: number;
+  viaDeviceId?: string;
+}
+
+export interface OspfConfig {
+  enabled: boolean;
+  processId?: number;
+  area: number;
+  networks: string[];
+}
+
+export interface BgpNeighbor {
+  ip: string;
+  remoteAs: number;
+}
+
+export interface BgpRoute {
+  destination: string;
+  prefix: number;
+  nextHop: string;
+  interfaceId?: string;
+  asPath: number[];
+  localPref: number;
+  origin: 'igp' | 'egp' | 'incomplete';
+  viaDeviceId?: string;
+}
+
+export interface BgpConfig {
+  enabled: boolean;
+  asn: number;
+  routerId?: string;
+  localPref: number;
+  neighbors: BgpNeighbor[];
+  networks: string[];
+  redistribute: { ospf: boolean; rip: boolean };
+}
+
+export interface WanFailoverConfig {
+  enabled: boolean;
+  primaryInterfaceId?: string;
+  backupInterfaceId?: string;
+}
+
+export interface LinkQos {
+  enabled: boolean;
+  voice: boolean;
+  criticalPorts: number[];
+}
+
+export interface StpConfig {
+  enabled: boolean;
+  priority: number;
 }
 
 export type FirewallProtocol = 'any' | 'icmp' | 'tcp' | 'udp';
@@ -291,6 +366,11 @@ export interface DeviceConfig {
   sshEnabled?: boolean;
   vlans: Vlan[];
   staticRoutes: StaticRoute[];
+  rip: RipConfig;
+  ospf: OspfConfig;
+  bgp: BgpConfig;
+  wanFailover: WanFailoverConfig;
+  stp: StpConfig;
   firewallRules: FirewallRule[];
   services: DeviceServices;
   notes?: string;
@@ -318,11 +398,13 @@ export interface Link {
   targetInterface: string;
   media: MediaType;
   lengthM: number;
+  wireless?: boolean;
   status: LinkStatus;
   label?: string;
   packetLossPercent?: number;
   latencyMs?: number;
   bandwidthMbps?: number;
+  qos?: LinkQos;
 }
 
 export interface SubnetZone {
@@ -375,9 +457,21 @@ export type PacketFailureCategory =
   | 'ip-config'
   | 'other';
 
+export interface NatTranslationTrace {
+  deviceId: string;
+  deviceName: string;
+  direction: 'snat' | 'dnat';
+  ruleType: 'static' | 'pat';
+  originalIp: string;
+  translatedIp: string;
+  originalPort?: number;
+  translatedPort?: number;
+}
+
 export interface PacketResult {
   success: boolean;
   steps: TraceStep[];
+  natTranslations?: NatTranslationTrace[];
   diagnosis?: string;
   rttMs?: number;
   pathDeviceIds: string[];

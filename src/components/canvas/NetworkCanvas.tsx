@@ -2,14 +2,17 @@ import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as R
 import {
   Background,
   BackgroundVariant,
+  BaseEdge,
   Controls,
   MiniMap,
   ReactFlow,
   ReactFlowProvider,
+  getSmoothStepPath,
   useReactFlow,
   type Connection,
   type Edge,
   type EdgeChange,
+  type EdgeProps,
   type Node,
   type NodeChange,
 } from '@xyflow/react';
@@ -64,6 +67,68 @@ const EDGE_COLORS: Record<MediaType, string> = {
   serial: '#eab308',
   console: '#3b82f6',
 };
+
+function WirelessEdge({
+  id,
+  sourceX,
+  sourceY,
+  targetX,
+  targetY,
+  sourcePosition,
+  targetPosition,
+  label,
+  labelStyle,
+  labelBgStyle,
+  labelBgPadding,
+  labelBgBorderRadius,
+  markerEnd,
+  style,
+  data,
+}: EdgeProps) {
+  const [path, labelX, labelY] = getSmoothStepPath({
+    sourceX,
+    sourceY,
+    sourcePosition,
+    targetX,
+    targetY,
+    targetPosition,
+    borderRadius: 12,
+  });
+  const stroke = (style?.stroke as string) ?? '#38bdf8';
+  const active = Boolean((data as { packetActive?: boolean } | undefined)?.packetActive);
+
+  return (
+    <>
+      <BaseEdge
+        id={id}
+        path={path}
+        label={label}
+        labelX={labelX}
+        labelY={labelY}
+        labelStyle={labelStyle}
+        labelBgStyle={labelBgStyle}
+        labelBgPadding={labelBgPadding}
+        labelBgBorderRadius={labelBgBorderRadius}
+        markerEnd={markerEnd}
+        style={{ ...style, stroke: 'transparent' }}
+        interactionWidth={20}
+      />
+      <path
+        d={path}
+        fill="none"
+        stroke={stroke}
+        strokeWidth={active ? 3 : 2.2}
+        strokeDasharray="0.1 11"
+        strokeLinecap="round"
+        opacity={style?.opacity ?? 1}
+        pointerEvents="none"
+        className={active ? 'packet-edge packet-dots' : undefined}
+      />
+    </>
+  );
+}
+
+const EDGE_TYPES = { wireless: WirelessEdge };
 
 function shortInterface(name: string): string {
   return name
@@ -268,7 +333,15 @@ function CanvasInner() {
       const target = devices.find((d) => d.id === link.target);
       const sourceIface = source?.interfaces.find((i) => i.id === link.sourceInterface);
       const targetIface = target?.interfaces.find((i) => i.id === link.targetInterface);
-      const color = link.status === 'down' ? '#ef4444' : EDGE_COLORS[link.media];
+      const isWireless =
+        link.wireless ??
+        (sourceIface?.kind === 'wifi' && targetIface?.kind === 'wifi');
+      const color =
+        link.status === 'down'
+          ? '#ef4444'
+          : isWireless
+            ? '#38bdf8'
+            : EDGE_COLORS[link.media];
       const isDropLink = Boolean(highlight && lastPacket && !lastPacket.success && lastPacket.dropLinkId === link.id);
       const isActive = Boolean(highlight && lastPacket?.pathLinkIds.includes(link.id));
       const baseLabel = `${shortInterface(sourceIface?.name ?? '?')} ↔ ${shortInterface(targetIface?.name ?? '?')}`;
@@ -280,13 +353,14 @@ function CanvasInner() {
             : '';
       const edgeLabel = isDropLink
         ? `✗ ${lastPacket?.failureCategory === 'packet-loss' ? 'PERDIDO' : 'DROP'} · ${baseLabel}`
-        : `${baseLabel}${qualitySuffix}`;
+        : `${isWireless ? 'Wi-Fi · ' : ''}${baseLabel}${qualitySuffix}`;
       return {
         id: link.id,
         source: link.source,
         target: link.target,
-        type: 'smoothstep',
+        type: isWireless ? 'wireless' : 'smoothstep',
         label: edgeLabel,
+        data: { packetActive: isActive && !isDropLink },
         animated: isActive && !isDropLink,
         className: isActive && !isDropLink ? 'packet-edge' : undefined,
         selected: selectedLinkId === link.id,
@@ -313,7 +387,11 @@ function CanvasInner() {
                 ? '#3b82f6'
                 : color,
           strokeWidth: isDropLink ? 2.5 : isActive ? 2.2 : 1.5,
-          strokeDasharray: link.status === 'down' || isDropLink ? '5 4' : undefined,
+          strokeDasharray: isWireless
+            ? undefined
+            : link.status === 'down' || isDropLink
+              ? '5 4'
+              : undefined,
           opacity: link.status === 'down' ? 0.6 : 1,
         },
       };
@@ -502,6 +580,7 @@ function CanvasInner() {
         nodes={nodes}
         edges={edges}
         nodeTypes={NODE_TYPES}
+        edgeTypes={EDGE_TYPES}
         onNodesChange={handleNodesChange}
         onEdgesChange={handleEdgesChange}
         onConnect={handleConnect}
@@ -834,7 +913,8 @@ function CanvasInner() {
                 }}
               >
                 <Trash2 size={12} />
-                <span className="flex-1">Eliminar cable</span>
+                <span className="flex-1">              Eliminar enlace
+</span>
               </button>
             </>
           ) : null}

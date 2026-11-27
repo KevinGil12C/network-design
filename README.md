@@ -2,13 +2,14 @@
 
 # Network Design
 
-**Simulador, diseñador y laboratorio interactivo de redes de ingeniería — 100% en el navegador**
+**Simulador, diseñador y laboratorio interactivo de redes — 100% en el navegador con emulación real opcional**
 
-Una mezcla práctica entre **Cisco Packet Tracer**, **GNS3** y **documentación real de sites de comunicaciones** con motor estricto de subredes, servicios empresariales reales, pérdida de paquetes, GUI de Omada SDN y rack 19".
+Una herramienta práctica que combina lo visual de **Cisco Packet Tracer**, la profundidad de **GNS3**, documentación física de **rack 19"**, cálculo estricto de **VLSM/IPAM**, servicios empresariales simulados y un agente **Python + Docker** para ejecutar topologías reales con FRR y Alpine Linux.
 
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3b82f6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![React](https://img.shields.io/badge/React-18-3b82f6?style=flat-square&logo=react&logoColor=white)](https://react.dev/)
 [![Vite](https://img.shields.io/badge/Vite-5-646cff?style=flat-square&logo=vite&logoColor=white)](https://vitejs.dev/)
+[![Vitest](https://img.shields.io/badge/Vitest-48%20tests-6e9f18?style=flat-square)](https://vitest.dev/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22c55e?style=flat-square)](./LICENSE)
 
 **Autor:** Kevin Jesus Coyote Gil ([@KevinGil12C](https://github.com/KevinGil12C)) · [kevscl.com](https://kevscl.com)  
@@ -21,53 +22,109 @@ Una mezcla práctica entre **Cisco Packet Tracer**, **GNS3** y **documentación 
 ## Tabla de contenidos
 
 - [Descripción general](#descripción-general)
+- [Novedades y alcance actual](#novedades-y-alcance-actual)
 - [Características principales](#características-principales)
 - [Catálogo de 39 equipos reales](#catálogo-de-39-equipos-reales)
-- [Motor de simulación y servicios empresariales](#motor-de-simulación-y-servicios-empresariales)
-- [Stack tecnológico](#stack-tecnológico)
 - [Instalación y ejecución](#instalación-y-ejecución)
-- [Guía rápida de uso y atajos](#guía-rápida-de-uso-y-atajos)
+- [Guía rápida de uso](#guía-rápida-de-uso)
+- [Atajos de teclado](#atajos-de-teclado)
+- [Simulación y motores](#simulación-y-motores)
+- [Servicios y escritorio por dispositivo](#servicios-y-escritorio-por-dispositivo)
+- [Emulación real (Python + Docker)](#emulación-real-python--docker)
 - [Referencia rápida de máscaras CIDR](#referencia-rápida-de-máscaras-cidr)
-- [Estructura del proyecto](#estructura-del-proyecto)
+- [Arquitectura y estructura del proyecto](#arquitectura-y-estructura-del-proyecto)
+- [Pruebas y estado de validación](#pruebas-y-estado-de-validación)
+- [Documentación adicional](#documentación-adicional)
 - [Licencia](#licencia)
 
 ---
 
 ## Descripción general
 
-**Network Design** es una herramienta web open-source diseñada para estudiantes, técnicos de soporte, ingenieros de redes y arquitectos de infraestructura. No requiere backend ni instalación pesada: todo el motor matemático IPv4/VLSM, el simulador de paquetes L1–L4, los servidores empresariales y la persistencia local corren directamente en el navegador.
+**Network Design** es una aplicación open-source para estudiantes, técnicos de soporte, ingenieros de redes y arquitectos de infraestructura.
 
-Su interfaz sigue un diseño técnico sobrio inspirado en **Linear, Figma y JetBrains IDEs**, con soporte nativo para **Modo Oscuro (Carbon)** y **Modo Claro (Papel Técnico)**.
+Tiene dos modos complementarios:
+
+| Modo | Dónde corre | Qué hace | Requisitos |
+| --- | --- | --- | --- |
+| **Simulación** | Navegador + Web Worker | Calcula subredes, rutas, paquetes, NAT/PAT, DHCP, STP, RIP, OSPF, BGP, QoS, failover WAN y servicios empresariales de forma determinista. | Solo `npm install`. |
+| **Emulación real** | Agente Python + Docker | Crea bridges y contenedores reales, configura IP reales y ejecuta FRR/Alpine. | Python 3.10+, Docker CLI y permisos para crear redes. |
+
+La interfaz usa un estilo técnico inspirado en **Linear, Figma y JetBrains IDEs**, con dos temas persistentes: **Carbon** (oscuro) y **Papel Técnico** (claro). Todo el estado del proyecto puede guardarse localmente, exportarse/importarse como JSON y exportarse como CSV desde IPAM.
+
+---
+
+## Novedades y alcance actual
+
+- **Menús por tipo de equipo:** el escritorio ya no muestra las mismas apps para todo. Un PC tiene `Red`, terminal, `Navegador` y `Correo`; Omada solo aparece en la controladora; `Servicios` solo aparece en servidores.
+- **Pestañas de servicios filtradas:** un servidor web ve HTTP/DNS, uno de BD ve base de datos, NAS ve archivos, PBX ve telefonía, etc.
+- **Copiar/pegar páginas y archivos:** en Servicios → Web se puede copiar/pegar HTML, publicar el portapapeles y guardar una página como archivo del servidor. El servidor de archivos también permite copiar/pegar contenido.
+- **Dominio y correo:** identidad con hostname/dominio, cliente de correo SMTP/IMAP/POP3, DNS con registros `A`, `CNAME` y `MX`.
+- **Enlaces inalámbricos como puntos:** los enlaces entre interfaces `wifi` se dibujan con puntos azules y etiqueta `Wi-Fi · ...`, no con cable. Se pueden forzar/desactivar al crear el enlace o desde el inspector.
+- **CLI más realista:** `ping <IP pública>` ya no se trata como error DNS; muestra timeouts, estadísticas o “red inalcanzable” según corresponda.
+- **Emulación Docker endurecida:** bridges IPv6 internos, IPv4 asignada manualmente dentro de los contenedores, desconexión de la red `none`, capabilities de red, daemons FRR activados y limpieza por label `nd.managed=true`.
 
 ---
 
 ## Características principales
 
-### 1. Lienzo de Topología Profesional
-- **39 tipos de equipos reales** con íconos SVG técnicos de hardware y guía integrada de *"Dónde se usa normalmente"* al pasar el cursor o seleccionarlo.
-- **Menú contextual (clic derecho)** en nodos, cables y lienzo: renombrar inline (`F2`), abrir escritorio/CLI, iniciar Ping desde un nodo, renovar DHCP, copiar IP, apagar/encender cables, duplicar y agregar equipos en coordenadas exactas.
-- **Notas redimensionables, etiquetas y colores:** agrega sticky notes con colores en el lienzo y etiquetas personalizadas (`Piso 2`, `ISP`, `Crítico`) con acento visual en cada equipo.
-- **Zonas de subred y Rack 19" (42U):** delimita segmentos con VLAN y auto-asignación de IPs, o cambia a vista **Rack 19"** e inventario **IPAM** con exportación CSV.
+### 1. Lienzo de topología profesional
 
-### 2. Calculadora VLSM con Prediseños y Generación Automática
-- **Prediseños listos en 1 clic:** *Oficina PyME (`/24`)*, *Empresa Corporativa (`/22`)*, *Campus Universitario (`/21`)* y *Matriz + Sucursales (`/24`)*.
-- **Aplicar con topología completa:** genera automáticamente el Router Core con todos los gateways, Switches L2 por VLAN, Servidores, Access Points, PCs, Laptops y enlaces WAN ya cableados y listos para hacer Ping.
-- **Atajos de máscaras en el Inspector:** botones de 1 clic (`/24`, `/25`, `/26`, `/27`, `/28`, `/30`) con advertencia automática si intentas asignar la IP de Red (`.0`) o de Broadcast (`.255`).
+- **39 tipos de equipos reales** con iconos SVG técnicos y guía integrada de *“Dónde se usa normalmente”*.
+- **Menú contextual con clic derecho** en nodos, enlaces y lienzo: renombrar (`F2`), abrir escritorio/CLI, hacer ping, renovar DHCP, copiar IP, apagar/encender enlaces, duplicar, eliminar, ajustar vista y añadir equipos en coordenadas exactas.
+- **Herramientas de diseño:** seleccionar, Ping/PDU, zonas de subred, notas redimensionables con colores y etiquetas personalizadas (`ISP`, `Piso 2`, `Crítico`).
+- **Enlaces con calidad real:** medio (`auto`, `cat6`, `fiber`, `serial`, `console`), longitud, latencia, pérdida de paquetes, ancho de banda y QoS.
+- **Enlaces Wi-Fi:** los puertos `wifi` se autodetectan y se dibujan con puntos; también hay un interruptor manual **Enlace inalámbrico** al crear o editar el enlace.
+- **Controles de vista:** minimapa, zoom, pan, ajustar vista inicial y auto-fit al añadir el primer equipo.
+- **Tres vistas:** `Topología`, `Rack 19" (42U)` e `IPAM`.
 
-### 3. Motor Estricto de Paquetes, Packet Loss y Monitor en Vivo
-- **Validación estricta de segmentos (`AND` bit a bit):** si origen y destino están en distintas subredes y no existe un Default Gateway válido, el paquete se rechaza inmediatamente en origen con el diagnóstico exacto.
-- **Detección de VLANs aisladas e ICMP Destination Unreachable:** identifica puertos en VLANs distintas sin Trunk/Inter-VLAN Routing, ausencia de rutas en Routers y reglas ACL/Firewall por protocolo y puerto.
-- **Calidad de enlace realista:** cada cable permite configurar `packetLossPercent` (0–100%), `latencyMs` y `bandwidthMbps` con presets (`LAN`, `WAN`, `Degradado`).
-- **Ráfagas de Ping (`1x / 4x / 10x` y CLI):** ejecuta `ping -n 10 <ip>` (Windows), `ping -c 10 <ip>` (Linux) o `ping <ip> repeat 10` (Cisco) calculando `Enviados`, `Recibidos`, `Perdidos (%)` y `mín/máx/prom ms`.
-- **Feedback visual + Monitor en vivo:** check verde (`✓`) en entregas exitosas, cruz roja (`✗`) en el nodo/cable exacto donde cayó el paquete, y consola inferior colapsable **Monitor de Paquetes y Ping**.
+### 2. VLSM, CIDR, supernetting e IPAM
 
-### 4. Servicios Empresariales y Escritorio Virtual
-- **Terminal real (`xterm.js`):** Cisco IOS, Linux Bash y Windows CMD sincronizados con el estado de la topología.
-- **Servidor de Bases de Datos (`MySQL 8.0` / `PostgreSQL 16` / `SQL Server 2022`):** puerto configurable, credenciales, lista de BDs, whitelist (`bind-address`) y **Cliente BD SQL** en PCs/Laptops (`SHOW DATABASES;`, `SELECT * FROM usuarios;`, etc.).
-- **Servidor de Correo (`SMTP:25` / `IMAP:143` / `POP3:110`):** buzones reales, resolución DNS `MX`/`A` y **Cliente de Correo** para enviar y recibir mensajes entre equipos de la red.
-- **Servidor de Archivos (`FTP` / `SFTP` / `SMB`):** usuarios con permisos, carga y descarga de archivos desde el **Cliente FTP / Explorador de Red**.
-- **Servidor Web Avanzado (`HTTP/HTTPS`) + Proxy Reverso:** rutas virtuales y APIs REST (`/api/status`, `/intranet`, `/admin`) con códigos `200`, `403`, `502` y `503`.
-- **TP-Link Omada SDN Controller GUI:** panel interactivo accesible desde cualquier PC o Servidor para conectar con una **Omada OC200**, adoptar APs **Omada EAP** / Switches PoE en vivo y administrar SSIDs y clientes Wi-Fi.
+- **Calculadora VLSM/CIDR** con orden por hosts, alineación de bloques, desglose binario y detección de espacio insuficiente.
+- **Prediseños en 1 clic:** *Oficina PyME*, *Empresa Corporativa*, *Campus Universitario* y *Matriz + Sucursales*.
+- **Aplicar con topología completa:** genera Router Core, switches por VLAN, servidores, APs, PCs, laptops y enlaces WAN ya configurados.
+- **Atajos de máscara en el inspector:** `/24`, `/25`, `/26`, `/27`, `/28` y `/30`, con avisos para IP de red, broadcast y conflictos.
+- **IPAM avanzado:** búsqueda, filtros, paginación, estados, detección de conflictos/APIPA/DHCP y exportación CSV con BOM UTF-8.
+
+### 3. Motor de paquetes L1–L4 y monitor en vivo
+
+- **Validación estricta de segmento** con `AND` bit a bit: si no hay gateway o ruta válida, el paquete se descarta en origen con diagnóstico exacto.
+- **Capa 2:** STP/RSTP simplificado, root bridge, puertos bloqueados, VLAN 802.1Q, trunks y detección de VLAN aisladas.
+- **Capa 3:** rutas conectadas, estáticas, BGP, OSPF, RIP y failover WAN, además de NAT/PAT y DHCP Relay.
+- **ACL/firewall** por protocolo, puerto, origen y destino.
+- **Calidad de enlace:** latencia, `packetLossPercent`, ancho de banda y cola QoS con marca `QoS EF` para voz/tráfico crítico.
+- **Ráfagas de ping `1x / 4x / 10x`** con `Enviados`, `Recibidos`, `Perdidos (%)`, `mín/máx/prom` y traceroute.
+- **Feedback visual:** check verde en entregas correctas y cruz roja en el nodo/enlace exacto donde falló el paquete.
+- **Monitor de paquetes y panel de traza** colapsables en la parte inferior.
+
+### 4. CLI y terminal real
+
+- **Modos Cisco IOS:** usuario, privilegiado, configuración, interfaz, VLAN y router.
+- **Shells Windows CMD y Linux Bash** sincronizados con la topología.
+- **Ayuda `?`, autocompletado con `Tab`, historial con flechas, `Ctrl+C`, `Ctrl+L` y preview antes de ejecutar.
+- **Comandos de enrutamiento:** `show ip route`, `show spanning-tree`, `router rip`, `router ospf`, `router bgp`, `network`, `neighbor`, `redistribute`, `wan failover`.
+- **Generación de configuraciones** Cisco/Linux/Windows para exportar o usar en el emulador real.
+- **Distinción IP vs DNS:** una IP pública desconocida produce timeouts/no route, no un error de resolución de nombre.
+
+### 5. Servicios empresariales y escritorio por dispositivo
+
+- **DHCP/DORA** con relay, reservas y APIPA.
+- **DNS** con registros `A`, `CNAME`, `MX`, TTL y resolución usada por navegador/correo.
+- **HTTP/HTTPS** con título, HTML editable, rutas virtuales, APIs REST, códigos `200/403/502/503` y proxy reverso.
+- **Bases de datos** MySQL 8.0, PostgreSQL 16 y SQL Server 2022 con cliente SQL (`SHOW DATABASES;`, `SELECT ...`).
+- **Correo** SMTP 25, IMAP 143 y POP3 110 con buzones, dominio y cliente corporativo.
+- **Archivos** FTP/SFTP/SMB con usuarios, permisos, carga/descarga y portapapeles de contenido.
+- **Syslog** y **PBX Panasonic** con extensiones.
+- **Omada SDN Controller GUI:** adopción de EAPs/switches PoE, SSIDs, clientes Wi-Fi y estadísticas.
+- **Escritorio contextual:** las apps se filtran por tipo de equipo; los servidores muestran solo las pestañas de servicios que les corresponden.
+
+### 6. Persistencia, rendimiento y tema
+
+- **Autosave local** en `network-design:workspace:v1`.
+- **Guardado manual**, importación/exportación JSON y exportación CSV del IPAM.
+- **Undo/Redo** con 60 snapshots; los comandos de terminal también entran en el historial.
+- **Web Worker** para simulaciones iniciadas desde el store, con fallback síncrono si el worker falla.
+- **Code splitting** de modales y vistas secundarias con `React.lazy` y `manualChunks` para React, React Flow, xterm, iconos y librerías comunes.
 
 ---
 
@@ -75,116 +132,302 @@ Su interfaz sigue un diseño técnico sobrio inspirado en **Linear, Figma y JetB
 
 | Categoría | Equipos incluidos |
 | --- | --- |
-| **Routing, WAN y GNS3** | Router Empresarial (Cisco), MikroTik RouterOS (5x Eth + SFP), Balanceador Multi-WAN, Firewall Next-Gen, Módem / ONT Fibra ISP, Nube Internet WAN |
-| **Switching, Omada y Wi-Fi** | Switch L2, Switch L3, Switch PoE, Controladora Omada OC200, Access Point Omada EAP, Access Point Wi-Fi, Repetidor Wi-Fi, Antena Radioenlace PtP |
-| **Servidores, Licencias y NAS** | Servidor Multi-NIC, Servidor Web/Proxy, Servidor BD SQL, Servidor Correo, Hipervisor Proxmox/ESXi, Servidor de Licencias (CONTPAQi/KMS), NAS Storage, NAS de Respaldo (Backup) |
-| **Telefonía y Conmutadores** | Conmutador Panasonic (PBX), Teléfono VoIP SIP, Teléfono Digital Multilínea (BLF), Teléfono Análogo (RJ11) |
-| **Terminales y Oficina** | PC Escritorio, Laptop, Móvil Wi-Fi, Impresora de Red, Multifuncional Red (MFP) |
-| **Seguridad, CCTV y Site** | NVR CCTV, Cámara IP PoE, Cámara Domo PTZ 360°, Panel de Alarma IP, Biométrico / Control Acceso, UPS Rack 2U, Patch Panel 24P, Roseta RJ45 |
-
----
-
-## Stack tecnológico
-
-| Capa | Tecnología |
-| --- | --- |
-| Framework UI | React 18 + TypeScript 5 |
-| Bundler | Vite 5 |
-| Estilos | Tailwind CSS 3 (Variables CSS Carbon / Papel Técnico) |
-| Lienzo interactivo | `@xyflow/react` (React Flow) |
-| Terminal emulada | `@xterm/xterm` + `@xterm/addon-fit` |
-| Estado global | Zustand |
-| Iconografía | SVGs técnicos de hardware propios + Lucide React |
+| **Routing, WAN y GNS3** | Router Empresarial Cisco, MikroTik RouterOS, Balanceador Multi-WAN, Firewall Next-Gen, Módem/ONT Fibra ISP, Nube Internet WAN. |
+| **Switching, Omada y Wi-Fi** | Switch L2, Switch L3, Switch PoE, Controladora Omada OC200, Access Point Omada EAP, Access Point Wi-Fi, Repetidor Wi-Fi, Antena Radioenlace PtP. |
+| **Servidores, licencias y NAS** | Servidor Multi-NIC, Servidor Web/Proxy, Servidor BD SQL, Servidor Correo, Hipervisor, Servidor de Licencias, NAS Storage, NAS de Respaldo. |
+| **Telefonía y conmutadores** | PBX Panasonic, Teléfono VoIP SIP, Teléfono Digital Multilínea, Teléfono Análogo RJ11. |
+| **Terminales y oficina** | PC Escritorio, Laptop, Móvil Wi-Fi, Impresora de Red, Multifuncional MFP. |
+| **Seguridad, CCTV y site** | NVR CCTV, Cámara IP PoE, Cámara Domo PTZ, Panel de Alarma IP, Control de Acceso, UPS Rack 2U, Patch Panel 24P, Roseta RJ45. |
 
 ---
 
 ## Instalación y ejecución
 
+### Requisitos
+
+| Requisito | Versión recomendada | Para qué |
+| --- | --- | --- |
+| Node.js | 18+ | Frontend, tests y build. |
+| npm | 9+ | Gestión de dependencias y scripts. |
+| Python | 3.10+ (probado con 3.12) | Solo emulación real; usa stdlib, sin dependencias pip. |
+| Docker Engine / Desktop | 24+ | Solo emulación real. |
+
+### Arranque en modo simulación
+
 ```bash
-# 1. Clonar el repositorio
 git clone https://github.com/KevinGil12C/network-design.git
 cd network-design
-
-# 2. Instalar dependencias
 npm install
-
-# 3. Iniciar servidor de desarrollo
 npm run dev
 ```
 
-Abre `http://localhost:5173` en tu navegador.
+Abre `http://localhost:5173`.
+
+Desde la ventana de bienvenida puedes elegir una plantilla o empezar con un lienzo vacío.
 
 ### Scripts disponibles
 
-```bash
-npm run dev        # Entorno de desarrollo con HMR
-npm run typecheck  # Verificación estricta de TypeScript (tsc --noEmit)
-npm run build      # Typecheck + compilación de producción en dist/
-npm run preview    # Vista previa local del build de producción
+| Comando | Descripción |
+| --- | --- |
+| `npm run dev` | Servidor de desarrollo con HMR en `http://localhost:5173`. |
+| `npm run typecheck` | Verificación estricta de TypeScript (`tsc --noEmit`). |
+| `npm run build` | Typecheck + build de producción en `dist/`. |
+| `npm run preview` | Vista previa local del build de producción. |
+| `npm test` | 48 tests Vitest del motor, CLI y cliente de emulación. |
+| `npm run test:watch` | Vitest en modo watch. |
+| `npm run test:python` | 7 tests Python del generador/emulador. |
+| `npm run emulator` | Agente Python de emulación real en `127.0.0.1:8765`. |
+
+---
+
+## Guía rápida de uso
+
+1. **Elige una vista:** `Topología` para diseñar, `Rack 19"` para inventario físico o `IPAM` para direccionamiento.
+2. **Añade equipos:** abre el panel izquierdo, selecciona un dispositivo y haz clic en el lienzo.
+3. **Conecta puertos:** arrastra desde un puerto libre a otro. Si ambos son `wifi`, el enlace se dibujará como puntos; si no, usa el interruptor **Enlace inalámbrico**.
+4. **Configura interfaces:** selecciona el equipo y edita IP, máscara, gateway, VLAN, DHCP, rutas, servicios y dominio en el inspector derecho.
+5. **Abre el escritorio:** doble clic en el equipo. Las apps disponibles dependen del tipo de dispositivo.
+6. **Prueba conectividad:** usa la herramienta Ping/PDU o el terminal con `ping`, `tracert`/`traceroute`, `show ip route`, etc.
+7. **Observa la traza:** el monitor inferior y `PacketTracePanel` muestran dónde se entregó o descartó cada paquete.
+8. **Guarda o exporta:** guarda en el navegador, exporta JSON del proyecto o CSV del IPAM.
+9. **Opcional:** pulsa **Emular** para levantar la topología en contenedores reales.
+
+### Plantillas precargadas
+
+- **Red Básica de Casa:** ISP → ONT → switch → repetidor Wi-Fi, PC, laptop, móvil e impresora.
+- **Oficina PyME:** DHCP, DNS con MX, HTTP/HTTPS, base de datos, correo, FTP y PBX.
+- **Red con VLANs:** Ventas, Administración y Servidores con trunk e inter-VLAN routing.
+- **Dual-WAN con servidor multi-NIC:** dos ISP y failover.
+- **DMZ Empresarial:** firewall, NAT estático y ACL entre LAN, DMZ e Internet.
+
+---
+
+## Atajos de teclado
+
+| Atajo | Acción |
+| --- | --- |
+| `Clic derecho` | Menú contextual en nodos, enlaces o lienzo. |
+| `F2` | Renombrar nodo seleccionado en el lienzo. |
+| `Doble clic` | Abrir escritorio virtual del equipo. |
+| `Ctrl / Cmd + Z` | Deshacer. |
+| `Ctrl / Cmd + Y` o `Ctrl / Cmd + Shift + Z` | Rehacer. |
+| `Supr` / `Backspace` | Eliminar nodo, enlace, zona o nota. |
+| `Esc` | Cancelar herramienta activa, limpiar selección o cerrar menú contextual. |
+| `Tab` | Autocompletado en terminal. |
+| `↑` / `↓` | Historial de comandos en terminal. |
+| `Ctrl + C` / `Ctrl + L` | Cancelar comando / limpiar terminal. |
+
+---
+
+## Simulación y motores
+
+| Motor | Archivo | Responsabilidad |
+| --- | --- | --- |
+| Subnetting | `src/engine/subnetting.ts` | VLSM, CIDR, supernetting, máscaras, conflictos y APIPA. |
+| Paquetes | `src/engine/packetEngine.ts` | L1–L4, NAT/PAT, DHCP Relay, VLAN, ACL, latencia, pérdida, QoS, ping y traceroute. |
+| Topología | `src/engine/topologyEngine.ts` | STP/RSTP, root bridge y bloqueo de enlaces redundantes. |
+| RIP | `src/engine/routingEngine.ts` | Distance-vector, métrica por saltos y prevención de loops. |
+| OSPF | `src/engine/routingEngine.ts` | Dijkstra con coste `100 / bandwidthMbps`. |
+| BGP | `src/engine/bgpEngine.ts` | eBGP, AS-PATH, `localPref`, redistribución y mejor ruta. |
+| Servicios | `src/engine/servicesEngine.ts` | DHCP, DNS, HTTP, BD, correo, FTP y syslog. |
+| CLI | `src/engine/cliParser.ts` | Cisco IOS, Windows CMD, Linux Bash y generación de configs. |
+| Cliente de simulación | `src/engine/simulationClient.ts` | Web Worker con correlación de peticiones y fallback síncrono. |
+| Cliente de emulación | `src/engine/emulationClient.ts` | Comunicación con el agente Python. |
+
+Orden final de selección de ruta:
+
+```text
+conectada > estática > BGP > OSPF > RIP > failover WAN
 ```
 
 ---
 
-## Guía rápida de uso y atajos
+## Servicios y escritorio por dispositivo
 
-### Plantillas precargadas
-1. **Red Básica de Casa:** Fibra ISP → Módem ONT (`192.168.1.1/24` DHCP) → Switch, Repetidor Wi-Fi, PC, Laptop, Celular e Impresora, con nota explicativa.
-2. **Oficina PyME:** Red completa con servidor todo-en-uno (DHCP, DNS con MX, HTTP/HTTPS + `/api/status`, MySQL, Correo SMTP/IMAP, FTP y PBX).
-3. **Red con VLANs:** Segmentación 802.1Q (Ventas, Administración, Servidores) con enrutamiento Inter-VLAN y servidor PostgreSQL/SFTP.
-4. **Dual-WAN con Servidor Multi-NIC:** Alta disponibilidad con dos proveedores ISP.
-5. **DMZ Empresarial:** Firewall Next-Gen con NAT estático y reglas ACL entre LAN, DMZ e Internet.
+Las apps del escritorio se calculan en `desktopAppsFor()` (`src/components/desktop/DeviceDesktopModal.tsx`):
 
-### Atajos de teclado
-
-| Atajo | Acción |
+| Tipo de equipo | Apps disponibles |
 | --- | --- |
-| `Clic derecho` | Menú contextual en nodos, cables o lienzo |
-| `F2` | Renombrar nodo seleccionado directamente en el lienzo |
-| `Doble clic` | Abrir escritorio virtual (Red, Terminal, Navegador, BD, Correo, FTP, Omada) |
-| `Ctrl / Cmd + Z` | Deshacer |
-| `Ctrl / Cmd + Y` | Rehacer |
-| `Supr` / `Backspace` | Eliminar nodo, enlace, zona o nota seleccionada |
-| `Esc` | Cancelar herramienta activa y limpiar selección |
+| `pc`, `laptop`, `smartphone` | Red, terminal correspondiente, Navegador y Correo. |
+| `omada-controller` | Red, terminal, Omada SDN y Servicios (HTTP/syslog). |
+| Servidores y NAS | Red, terminal y Servicios con pestañas filtradas por tipo. |
+| Routers, switches, firewalls y demás | Red y terminal cuando el dispositivo tiene shell. |
+
+Pestañas de servicios por tipo:
+
+| Equipo | Pestañas |
+| --- | --- |
+| Servidor Web | HTTP, DNS. |
+| Servidor BD | Base de datos. |
+| Servidor Correo | Correo, DNS. |
+| NAS / NAS Respaldo | Archivos. |
+| Omada OC200 | HTTP, syslog. |
+| PBX Panasonic | PBX. |
+| Hipervisor / Servidor de licencias | HTTP. |
+| Servidor genérico | Todas. |
+
+En **Servicios → Web** puedes copiar el HTML, pegarlo desde el portapapeles, publicar el contenido pegado y guardarlo como archivo del servidor. En **Archivos** puedes copiar/pegar el contenido de un archivo antes de crearlo. El campo **Dominio** está disponible en el inspector y en la pestaña Red del escritorio.
+
+---
+
+## Emulación real (Python + Docker)
+
+### Requisitos y arranque
+
+```bash
+node --version
+npm --version
+python --version
+docker version
+
+docker pull frrouting/frr:latest
+docker pull alpine:3.20
+```
+
+Terminal 1:
+
+```bash
+npm run emulator
+```
+
+Terminal 2:
+
+```bash
+npm run dev
+```
+
+Comprueba el agente:
+
+```bash
+curl http://127.0.0.1:8765/health
+```
+
+Abre `http://localhost:5173`, pulsa **Emular** y luego **Detener emulación** para limpiar los recursos.
+
+Si el agente corre en otro equipo:
+
+```env
+VITE_EMULATOR_URL=http://192.168.1.50:8765
+```
+
+o lanza el agente con `python -m emulator.agent --host 0.0.0.0 --port 8765`.
+
+### API del agente
+
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| `GET` | `/health` | Comprueba Docker y el backend. |
+| `GET` | `/api/status` | Estado de contenedores gestionados. |
+| `GET` | `/api/topology` | Última topología recibida. |
+| `POST` | `/api/topology/start` | Crea redes/contenedores y aplica configuración. |
+| `POST` | `/api/topology/stop` | Elimina recursos con label `nd.managed=true`. |
+| `POST` | `/api/exec` | Ejecuta un comando real en un dispositivo. |
+
+### Comportamiento Docker
+
+- Routers, firewall, balanceador, MikroTik y ONT usan `frrouting/frr:latest`; hosts usan `alpine:3.20`.
+- Los switches no tienen contenedor: se modelan como bridges Docker.
+- Cada enlace `up` genera una red bridge gestionada.
+- Los bridges son **IPv6-only** (`fd00:dead:<índice>::/64`) para evitar que Docker reserve la `.1` de cada subred.
+- Las IPv4 se asignan manualmente dentro de los contenedores con `--ip6` en la conexión y `ip addr` tras limpiar direcciones/rutas IPv4 transitorias.
+- Los contenedores se crean con `--network none`, se desconectan de `none` y reciben `--cap-add NET_ADMIN`, `NET_RAW` y `SYS_ADMIN`.
+- FRR activa `bgpd`, `ospfd` y `ripd` y arranca con `/usr/lib/frr/docker-start`; Alpine queda en `sleep infinity`.
+- `start()` hace `stop()` primero, por lo que limpia recursos anteriores con `label=nd.managed=true`.
+
+### Solución rápida de problemas
+
+- **“Emulador no disponible”:** revisa `/health`, que Docker esté corriendo y que `VITE_EMULATOR_URL` sea correcta.
+- **`npipe:////./pipe/docker_engine`:** Docker CLI está instalado pero el daemon no inició. Abre Docker Desktop y verifica `docker info`.
+- **Sin WSL:** usa Hyper-V en Windows Pro/Enterprise o instala WSL2 con `wsl --install`.
+- **Comandos fallan dentro del contenedor:** recuerda que se ejecuta FRR/Alpine, no Cisco IOS. Usa `show ip route`, `show ip ospf neighbor`, `show ip bgp`, `ip addr`, `ip route`, `ping`.
+
+> Guía completa: [docs/EMULACION_REAL.md](./docs/EMULACION_REAL.md).
 
 ---
 
 ## Referencia rápida de máscaras CIDR
 
-> **¿Por qué no se usan la primera ni la última IP de una subred?**  
-> La **primera IP** (ej. `.0`) es el **ID de Red** que identifica al segmento completo; la **última IP** (ej. `.255`) es la dirección de **Broadcast** para enviar mensajes a todos los hosts. Por eso los equipos siempre usan `2^n - 2` direcciones útiles.
+> La primera IP es el **ID de red** y la última es el **broadcast**; por eso se usan `2^n - 2` direcciones por host.
 
-| CIDR | Máscara Decimal | Hosts útiles | Uso típico |
-| :---: | :---: | :---: | --- |
-| `/24` | `255.255.255.0` | **254** | Red doméstica o LAN de oficina estándar |
-| `/25` | `255.255.255.128` | **126** | Departamento grande (mitad de un `/24`) |
-| `/26` | `255.255.255.192` | **62** | Piso de oficina o red Wi-Fi |
-| `/27` | `255.255.255.224` | **30** | Área pequeña, administración o CCTV |
-| `/28` | `255.255.255.240` | **14** | DMZ o segmento de servidores |
-| `/30` | `255.255.255.252` | **2** | Enlace punto a punto entre 2 Routers (WAN) |
+| CIDR | Máscara | Hosts útiles | Uso típico |
+| :---: | :--- | :---: | --- |
+| `/24` | `255.255.255.0` | 254 | LAN doméstica o de oficina. |
+| `/25` | `255.255.255.128` | 126 | Departamento grande. |
+| `/26` | `255.255.255.192` | 62 | Piso de oficina o Wi-Fi. |
+| `/27` | `255.255.255.224` | 30 | Administración, CCTV o área pequeña. |
+| `/28` | `255.255.255.240` | 14 | DMZ o segmento de servidores. |
+| `/30` | `255.255.255.252` | 2 | Enlace punto a punto entre routers. |
 
 ---
 
-## Estructura del proyecto
+## Arquitectura y estructura del proyecto
 
 ```text
 src/
 ├── components/
-│   ├── canvas/        # NetworkCanvas, DeviceNode, NoteNode, SubnetZoneNode, PacketMonitorConsole, PacketTracePanel
-│   ├── desktop/       # DeviceDesktopModal, EnterpriseClients (BD/Mail/FTP), EnterpriseServerTabs, OmadaControllerApp
+│   ├── canvas/        # NetworkCanvas, WirelessEdge, DeviceNode, NoteNode, SubnetZoneNode,
+│   │                  # PacketMonitorConsole, PacketTracePanel, PortSelectorModal
+│   ├── desktop/       # DeviceDesktopModal, EnterpriseClients, EnterpriseServerTabs,
+│   │                  # OmadaControllerApp y apps de escritorio por dispositivo
 │   ├── layout/        # TopBar, LeftToolbox, RightInspector, WelcomeModal
 │   ├── rack/          # RackView (Rack 19" 42U)
 │   ├── tools/         # VlsmCalculatorModal, IpamTableView, CheatsheetModal, CreditsModal
-│   ├── ui/            # Primitivas de interfaz (Modal, Button, Input, Toggle, Badge)
-│   └── DeviceIcon.tsx # 39 íconos técnicos SVG de hardware real
-├── data/              # Plantillas (templates.ts), tutoriales y diccionario CLI (tutorials.ts)
-├── engine/            # subnetting.ts, packetEngine.ts, servicesEngine.ts, cliParser.ts, deviceFactory.ts
-├── store/             # useNetworkStore.ts (Zustand + historial Undo/Redo + persistencia JSON)
-└── types/             # network.ts (modelos de dominio TypeScript)
+│   ├── ui/            # Modal, Button, Input, Toggle, Badge y primitivas
+│   └── DeviceIcon.tsx # 39 iconos técnicos SVG
+├── data/              # Plantillas, tutoriales y diccionario CLI
+├── engine/            # subnetting, packetEngine, routingEngine, bgpEngine, topologyEngine,
+│   │                  # servicesEngine, cliParser, emulationClient, simulationClient
+├── store/             # useNetworkStore.ts y autosave.ts
+├── types/             # network.ts: modelos de dominio
+├── workers/           # simulation.worker.ts
+├── __tests__/         # 48 tests Vitest en 12 archivos
+├── App.tsx            # Vistas, temas, atajos globales y carga lazy
+└── main.tsx           # Entrada React
+emulator/
+├── agent.py           # Servidor HTTP y endpoints
+├── config.py          # Parseo de topología y generación FRR/Linux
+├── docker_backend.py  # Redes y contenedores Docker
+├── __init__.py
+└── __main__.py        # python -m emulator
+tests/
+└── test_emulator.py   # 7 tests Python
+docs/
+├── EMULACION_REAL.md  # Guía completa del emulador
+└── FASES_0_4.md       # Historial de fases 0–5
+vitest.config.ts
+vite.config.ts
 ```
+
+---
+
+## Pruebas y estado de validación
+
+```bash
+npm run typecheck
+npm test
+npm run build
+npm run test:python
+```
+
+Última verificación:
+
+- **TypeScript:** OK.
+- **Vitest:** 48 tests en 12 archivos.
+- **Build de producción:** OK.
+- **Python unittest:** 7 tests.
+- **Smoke test del frontend:** HTTP 200 en el servidor de desarrollo.
+
+---
+
+## Documentación adicional
+
+- [Emulación real: instalación, API y troubleshooting](./docs/EMULACION_REAL.md)
+- [Historial de fases 0–5 y validación](./docs/FASES_0_4.md)
 
 ---
 
 ## Licencia
 
-Distribuido bajo la **Licencia MIT**. Consulta el archivo [LICENSE](./LICENSE) para más información.  
-Creado con pasión por la ingeniería de redes por **Kevin Jesus Coyote Gil ([@KevinGil12C](https://github.com/KevinGil12C))**.
+Distribuido bajo la **Licencia MIT**. Consulta [LICENSE](./LICENSE) para más información.
+
+Creado para la enseñanza y práctica de ingeniería de redes por **Kevin Jesus Coyote Gil ([@KevinGil12C](https://github.com/KevinGil12C))**.

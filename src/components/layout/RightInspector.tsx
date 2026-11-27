@@ -49,10 +49,13 @@ import {
   detectIpConflicts,
   findOverlappingZones,
   getSubnetInfo,
+  intToIp,
   ipInSubnet,
   isValidIp,
   isValidPrefix,
   maskToPrefix,
+  networkInt,
+  parseCidr,
   prefixToMask,
 } from '../../engine/subnetting';
 import {
@@ -359,9 +362,17 @@ function DeviceInspector({ device }: { device: Device }) {
   const sendPing = useNetworkStore((s) => s.sendPing);
   const lastPacket = useNetworkStore((s) => s.lastPacket);
   const [tab, setTab] = useState<'config' | 'cli' | 'services'>('config');
+  const availableTabs: Array<'config' | 'cli' | 'services'> = isServerLike(device)
+    ? ['config', 'cli', 'services']
+    : ['config', 'cli'];
+  const activeTab = availableTabs.includes(tab) ? tab : 'config';
   const [vendor, setVendor] = useState<'native' | 'cisco' | 'linux' | 'windows'>('native');
   const [newVlan, setNewVlan] = useState({ id: '', name: '' });
   const [newRoute, setNewRoute] = useState({ destination: '', prefix: '24', nextHop: '' });
+  const [newRipNetwork, setNewRipNetwork] = useState('');
+  const [newOspfNetwork, setNewOspfNetwork] = useState('');
+  const [newBgpNetwork, setNewBgpNetwork] = useState('');
+  const [newBgpNeighbor, setNewBgpNeighbor] = useState({ ip: '', asn: '65001' });
   const [newRule, setNewRule] = useState({
     action: 'deny' as FirewallRule['action'],
     protocol: 'any' as FirewallRule['protocol'],
@@ -439,6 +450,88 @@ function DeviceInspector({ device }: { device: Device }) {
     setNewRoute({ destination: '', prefix: '24', nextHop: '' });
   };
 
+  const addRipNetwork = () => {
+    const parsed = parseCidr(newRipNetwork.trim());
+    if (!parsed) return;
+    const network = networkInt(parsed.ip, parsed.prefix);
+    if (network === null) return;
+    const entry = `${intToIp(network)}/${parsed.prefix}`;
+    updateDevice(device.id, (current) => ({
+      ...current,
+      config: {
+        ...current.config,
+        rip: {
+          enabled: true,
+          networks: Array.from(new Set([...(current.config.rip?.networks ?? []), entry])),
+        },
+      },
+    }));
+    setNewRipNetwork('');
+  };
+
+  const addOspfNetwork = () => {
+    const parsed = parseCidr(newOspfNetwork.trim());
+    if (!parsed) return;
+    const network = networkInt(parsed.ip, parsed.prefix);
+    if (network === null) return;
+    const entry = `${intToIp(network)}/${parsed.prefix}`;
+    updateDevice(device.id, (current) => ({
+      ...current,
+      config: {
+        ...current.config,
+        ospf: {
+          enabled: true,
+          processId: current.config.ospf?.processId ?? 1,
+          area: current.config.ospf?.area ?? 0,
+          networks: Array.from(new Set([...(current.config.ospf?.networks ?? []), entry])),
+        },
+      },
+    }));
+    setNewOspfNetwork('');
+  };
+
+  const addBgpNetwork = () => {
+    const parsed = parseCidr(newBgpNetwork.trim());
+    if (!parsed) return;
+    const network = networkInt(parsed.ip, parsed.prefix);
+    if (network === null) return;
+    const entry = `${intToIp(network)}/${parsed.prefix}`;
+    updateDevice(device.id, (current) => ({
+      ...current,
+      config: {
+        ...current.config,
+        bgp: {
+          ...current.config.bgp,
+          enabled: true,
+          networks: Array.from(new Set([...(current.config.bgp?.networks ?? []), entry])),
+        },
+      },
+    }));
+    setNewBgpNetwork('');
+  };
+
+  const addBgpNeighbor = () => {
+    const asn = Number(newBgpNeighbor.asn);
+    if (!isValidIp(newBgpNeighbor.ip.trim()) || !Number.isInteger(asn) || asn < 1 || asn > 4294967295) return;
+    updateDevice(device.id, (current) => ({
+      ...current,
+      config: {
+        ...current.config,
+        bgp: {
+          ...current.config.bgp,
+          enabled: true,
+          neighbors: [
+            ...(current.config.bgp?.neighbors ?? []).filter(
+              (item) => item.ip !== newBgpNeighbor.ip.trim(),
+            ),
+            { ip: newBgpNeighbor.ip.trim(), remoteAs: asn },
+          ],
+        },
+      },
+    }));
+    setNewBgpNeighbor({ ip: '', asn: '65001' });
+  };
+
   const addRule = () => {
     const rule: FirewallRule = {
       id: `acl-${Date.now().toString(36)}`,
@@ -503,32 +596,26 @@ function DeviceInspector({ device }: { device: Device }) {
 
       {/* Pestañas subrayadas limpias */}
       <div className="flex h-8 shrink-0 items-stretch border-b border-ink-700 px-2">
-        {(
-          [
-            { id: 'config' as const, label: 'Configuración' },
-            { id: 'cli' as const, label: 'CLI' },
-            { id: 'services' as const, label: 'Servicios' },
-          ] as const
-        ).map((item) => (
+        {availableTabs.map((id) => (
           <button
-            key={item.id}
+            key={id}
             type="button"
-            onClick={() => setTab(item.id)}
+            onClick={() => setTab(id)}
             className={cn(
               'flex-1 border-b-2 text-[11px] font-medium transition',
-              tab === item.id
+              activeTab === id
                 ? 'border-brand-500 text-white'
                 : 'border-transparent text-zinc-500 hover:text-zinc-300',
             )}
           >
-            {item.label}
+            {id === 'config' ? 'Configuración' : id === 'cli' ? 'CLI' : 'Servicios'}
           </button>
         ))}
       </div>
 
       <div className="space-y-4 p-3">
 
-      {tab === 'config' ? (
+      {activeTab === 'config' ? (
         <div className="space-y-4">
           <div className="rounded border border-ink-700 bg-ink-850 px-2.5 py-2">
             <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
@@ -721,6 +808,52 @@ function DeviceInspector({ device }: { device: Device }) {
             </Section>
           ) : null}
 
+          {isSwitch(device) ? (
+            <Section
+              title="Spanning Tree"
+              description="Prevención de bucles L2 (STP/RSTP)"
+              action={
+                <Toggle
+                  checked={device.config.stp?.enabled ?? true}
+                  onChange={(value) =>
+                    updateDevice(device.id, (current) => ({
+                      ...current,
+                      config: {
+                        ...current.config,
+                        stp: {
+                          enabled: value,
+                          priority: current.config.stp?.priority ?? 32768,
+                        },
+                      },
+                    }))
+                  }
+                />
+              }
+            >
+              <div className="grid grid-cols-[1fr_90px] items-center gap-1.5">
+                <span className="text-[10px] text-slate-400">Prioridad del bridge</span>
+                <SmallInput
+                  type="number"
+                  min={0}
+                  max={65535}
+                  value={String(device.config.stp?.priority ?? 32768)}
+                  onChange={(event) =>
+                    updateDevice(device.id, (current) => ({
+                      ...current,
+                      config: {
+                        ...current.config,
+                        stp: {
+                          enabled: current.config.stp?.enabled ?? true,
+                          priority: Math.max(0, Math.min(65535, Number(event.target.value) || 0)),
+                        },
+                      },
+                    }))
+                  }
+                />
+              </div>
+            </Section>
+          ) : null}
+
           {isRouterLike ? (
             <Section title="Rutas estáticas" description="Enrutamiento L3 por destino">
               <div className="space-y-1.5">
@@ -778,6 +911,462 @@ function DeviceInspector({ device }: { device: Device }) {
                 <Button variant="secondary" onClick={addRoute} className="px-2">
                   <Plus size={12} />
                 </Button>
+              </div>
+            </Section>
+          ) : null}
+
+          {isRouterLike ? (
+            <Section
+              title="RIP"
+              description="Enrutamiento dinámico distance-vector"
+              action={
+                <Toggle
+                  checked={device.config.rip?.enabled ?? false}
+                  onChange={(value) =>
+                    updateDevice(device.id, (current) => ({
+                      ...current,
+                      config: {
+                        ...current.config,
+                        rip: {
+                          enabled: value,
+                          networks: current.config.rip?.networks ?? [],
+                        },
+                      },
+                    }))
+                  }
+                />
+              }
+            >
+              <div className="space-y-1.5">
+                {(device.config.rip?.networks.length ?? 0) === 0 ? (
+                  <p className="rounded-lg border border-dashed border-ink-700 px-2 py-2 text-[10px] text-slate-500">
+                    Sin redes anunciadas. Agrega una red para iniciar el proceso RIP.
+                  </p>
+                ) : (
+                  device.config.rip.networks.map((network) => (
+                    <div
+                      key={network}
+                      className="flex items-center gap-2 rounded-lg border border-ink-700/60 bg-ink-900/50 px-2 py-1.5"
+                    >
+                      <Route size={11} className="text-cyan-400" />
+                      <span className="min-w-0 flex-1 truncate font-mono text-[10px] text-slate-300">
+                        {network}
+                      </span>
+                      <button
+                        type="button"
+                        className="icon-btn h-6 w-6"
+                        title="Quitar red RIP"
+                        onClick={() =>
+                          updateDevice(device.id, (current) => ({
+                            ...current,
+                            config: {
+                              ...current.config,
+                              rip: {
+                                enabled: current.config.rip?.enabled ?? true,
+                                networks: (current.config.rip?.networks ?? []).filter(
+                                  (item) => item !== network,
+                                ),
+                              },
+                            },
+                          }))
+                        }
+                      >
+                        <Trash2 size={10} />
+                      </button>
+                    </div>
+                  ))
+                )}
+                <div className="grid grid-cols-[1fr_auto] gap-1.5">
+                  <SmallInput
+                    placeholder="192.168.1.0/24"
+                    value={newRipNetwork}
+                    onChange={(event) => setNewRipNetwork(event.target.value)}
+                  />
+                  <Button variant="secondary" onClick={addRipNetwork} className="px-2">
+                    <Plus size={12} />
+                  </Button>
+                </div>
+              </div>
+            </Section>
+          ) : null}
+
+          {isRouterLike ? (
+            <Section
+              title="OSPF"
+              description="Link-state por área (Dijkstra)"
+              action={
+                <Toggle
+                  checked={device.config.ospf?.enabled ?? false}
+                  onChange={(value) =>
+                    updateDevice(device.id, (current) => ({
+                      ...current,
+                      config: {
+                        ...current.config,
+                        ospf: {
+                          enabled: value,
+                          processId: current.config.ospf?.processId ?? 1,
+                          area: current.config.ospf?.area ?? 0,
+                          networks: current.config.ospf?.networks ?? [],
+                        },
+                      },
+                    }))
+                  }
+                />
+              }
+            >
+              <div className="space-y-1.5">
+                <Field label="Área">
+                  <SmallInput
+                    type="number"
+                    min={0}
+                    max={4294967295}
+                    value={device.config.ospf?.area ?? 0}
+                    onChange={(event) =>
+                      updateDevice(device.id, (current) => ({
+                        ...current,
+                        config: {
+                          ...current.config,
+                          ospf: {
+                            enabled: current.config.ospf?.enabled ?? false,
+                            processId: current.config.ospf?.processId ?? 1,
+                            area: Math.max(0, Number(event.target.value) || 0),
+                            networks: current.config.ospf?.networks ?? [],
+                          },
+                        },
+                      }))
+                    }
+                  />
+                </Field>
+                {(device.config.ospf?.networks.length ?? 0) === 0 ? (
+                  <p className="rounded-lg border border-dashed border-ink-700 px-2 py-2 text-[10px] text-slate-500">
+                    Sin redes anunciadas. Agrega una red para iniciar el proceso OSPF.
+                  </p>
+                ) : (
+                  device.config.ospf.networks.map((network) => (
+                    <div
+                      key={network}
+                      className="flex items-center gap-2 rounded-lg border border-ink-700/60 bg-ink-900/50 px-2 py-1.5"
+                    >
+                      <Route size={11} className="text-emerald-400" />
+                      <span className="min-w-0 flex-1 truncate font-mono text-[10px] text-slate-300">
+                        {network}
+                      </span>
+                      <button
+                        type="button"
+                        className="icon-btn h-6 w-6"
+                        title="Quitar red OSPF"
+                        onClick={() =>
+                          updateDevice(device.id, (current) => ({
+                            ...current,
+                            config: {
+                              ...current.config,
+                              ospf: {
+                                enabled: current.config.ospf?.enabled ?? true,
+                                processId: current.config.ospf?.processId ?? 1,
+                                area: current.config.ospf?.area ?? 0,
+                                networks: (current.config.ospf?.networks ?? []).filter(
+                                  (item) => item !== network,
+                                ),
+                              },
+                            },
+                          }))
+                        }
+                      >
+                        <Trash2 size={10} />
+                      </button>
+                    </div>
+                  ))
+                )}
+                <div className="grid grid-cols-[1fr_auto] gap-1.5">
+                  <SmallInput
+                    placeholder="10.0.0.0/30"
+                    value={newOspfNetwork}
+                    onChange={(event) => setNewOspfNetwork(event.target.value)}
+                  />
+                  <Button variant="secondary" onClick={addOspfNetwork} className="px-2">
+                    <Plus size={12} />
+                  </Button>
+                </div>
+              </div>
+            </Section>
+          ) : null}
+
+          {isRouterLike ? (
+            <Section
+              title="BGP"
+              description="Path-vector entre AS (eBGP)"
+              action={
+                <Toggle
+                  checked={device.config.bgp?.enabled ?? false}
+                  onChange={(value) =>
+                    updateDevice(device.id, (current) => ({
+                      ...current,
+                      config: {
+                        ...current.config,
+                        bgp: { ...current.config.bgp, enabled: value },
+                      },
+                    }))
+                  }
+                />
+              }
+            >
+              <div className="space-y-1.5">
+                <div className="grid grid-cols-3 gap-1.5">
+                  <Field label="AS local">
+                    <SmallInput
+                      type="number"
+                      min={1}
+                      max={4294967295}
+                      value={device.config.bgp?.asn ?? 65000}
+                      onChange={(event) =>
+                        updateDevice(device.id, (current) => ({
+                          ...current,
+                          config: {
+                            ...current.config,
+                            bgp: {
+                              ...current.config.bgp,
+                              asn: Math.max(1, Number(event.target.value) || 65000),
+                            },
+                          },
+                        }))
+                      }
+                    />
+                  </Field>
+                  <Field label="Local Pref">
+                    <SmallInput
+                      type="number"
+                      min={0}
+                      max={4294967295}
+                      value={device.config.bgp?.localPref ?? 100}
+                      onChange={(event) =>
+                        updateDevice(device.id, (current) => ({
+                          ...current,
+                          config: {
+                            ...current.config,
+                            bgp: {
+                              ...current.config.bgp,
+                              localPref: Math.max(0, Number(event.target.value) || 0),
+                            },
+                          },
+                        }))
+                      }
+                    />
+                  </Field>
+                  <Field label="Router ID">
+                    <SmallInput
+                      placeholder="1.1.1.1"
+                      value={device.config.bgp?.routerId ?? ''}
+                      onChange={(event) =>
+                        updateDevice(device.id, (current) => ({
+                          ...current,
+                          config: {
+                            ...current.config,
+                            bgp: { ...current.config.bgp, routerId: event.target.value },
+                          },
+                        }))
+                      }
+                    />
+                  </Field>
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {[
+                    { key: 'ospf' as const, label: 'Redistribuir OSPF' },
+                    { key: 'rip' as const, label: 'Redistribuir RIP' },
+                  ].map((item) => (
+                    <div
+                      key={item.key}
+                      className="flex items-center justify-between rounded-lg border border-ink-700/60 bg-ink-900/50 px-2 py-1.5"
+                    >
+                      <span className="text-[9.5px] text-slate-300">{item.label}</span>
+                      <Toggle
+                        checked={device.config.bgp?.redistribute?.[item.key] ?? false}
+                        onChange={(value) =>
+                          updateDevice(device.id, (current) => ({
+                            ...current,
+                            config: {
+                              ...current.config,
+                              bgp: {
+                                ...current.config.bgp,
+                                redistribute: {
+                                  ospf: current.config.bgp?.redistribute?.ospf ?? false,
+                                  rip: current.config.bgp?.redistribute?.rip ?? false,
+                                  [item.key]: value,
+                                },
+                              },
+                            },
+                          }))
+                        }
+                      />
+                    </div>
+                  ))}
+                </div>
+                <p className="text-[9.5px] font-semibold uppercase tracking-wide text-slate-500">
+                  Vecinos
+                </p>
+                {(device.config.bgp?.neighbors.length ?? 0) === 0 ? (
+                  <p className="rounded-lg border border-dashed border-ink-700 px-2 py-2 text-[10px] text-slate-500">
+                    Sin vecinos. Agrega la IP del peer y su ASN remoto.
+                  </p>
+                ) : (
+                  device.config.bgp.neighbors.map((neighbor) => (
+                    <div
+                      key={neighbor.ip}
+                      className="flex items-center gap-2 rounded-lg border border-ink-700/60 bg-ink-900/50 px-2 py-1.5"
+                    >
+                      <Route size={11} className="text-violet-400" />
+                      <span className="min-w-0 flex-1 truncate font-mono text-[10px] text-slate-300">
+                        {neighbor.ip} · AS {neighbor.remoteAs}
+                      </span>
+                      <button
+                        type="button"
+                        className="icon-btn h-6 w-6"
+                        title="Quitar vecino BGP"
+                        onClick={() =>
+                          updateDevice(device.id, (current) => ({
+                            ...current,
+                            config: {
+                              ...current.config,
+                              bgp: {
+                                ...current.config.bgp,
+                                neighbors: (current.config.bgp?.neighbors ?? []).filter(
+                                  (item) => item.ip !== neighbor.ip,
+                                ),
+                              },
+                            },
+                          }))
+                        }
+                      >
+                        <Trash2 size={10} />
+                      </button>
+                    </div>
+                  ))
+                )}
+                <div className="grid grid-cols-[1fr_72px_auto] gap-1.5">
+                  <SmallInput
+                    placeholder="10.0.0.2"
+                    value={newBgpNeighbor.ip}
+                    onChange={(event) =>
+                      setNewBgpNeighbor((value) => ({ ...value, ip: event.target.value }))
+                    }
+                  />
+                  <SmallInput
+                    placeholder="AS"
+                    value={newBgpNeighbor.asn}
+                    onChange={(event) =>
+                      setNewBgpNeighbor((value) => ({ ...value, asn: event.target.value }))
+                    }
+                  />
+                  <Button variant="secondary" onClick={addBgpNeighbor} className="px-2">
+                    <Plus size={12} />
+                  </Button>
+                </div>
+                <p className="text-[9.5px] font-semibold uppercase tracking-wide text-slate-500">
+                  Redes anunciadas
+                </p>
+                {(device.config.bgp?.networks.length ?? 0) === 0 ? (
+                  <p className="rounded-lg border border-dashed border-ink-700 px-2 py-2 text-[10px] text-slate-500">
+                    Sin redes anunciadas por BGP.
+                  </p>
+                ) : (
+                  device.config.bgp.networks.map((network) => (
+                    <div
+                      key={network}
+                      className="flex items-center gap-2 rounded-lg border border-ink-700/60 bg-ink-900/50 px-2 py-1.5"
+                    >
+                      <Route size={11} className="text-violet-400" />
+                      <span className="min-w-0 flex-1 truncate font-mono text-[10px] text-slate-300">
+                        {network}
+                      </span>
+                      <button
+                        type="button"
+                        className="icon-btn h-6 w-6"
+                        title="Quitar red BGP"
+                        onClick={() =>
+                          updateDevice(device.id, (current) => ({
+                            ...current,
+                            config: {
+                              ...current.config,
+                              bgp: {
+                                ...current.config.bgp,
+                                networks: (current.config.bgp?.networks ?? []).filter(
+                                  (item) => item !== network,
+                                ),
+                              },
+                            },
+                          }))
+                        }
+                      >
+                        <Trash2 size={10} />
+                      </button>
+                    </div>
+                  ))
+                )}
+                <div className="grid grid-cols-[1fr_auto] gap-1.5">
+                  <SmallInput
+                    placeholder="172.16.0.0/16"
+                    value={newBgpNetwork}
+                    onChange={(event) => setNewBgpNetwork(event.target.value)}
+                  />
+                  <Button variant="secondary" onClick={addBgpNetwork} className="px-2">
+                    <Plus size={12} />
+                  </Button>
+                </div>
+              </div>
+            </Section>
+          ) : null}
+
+          {isRouterLike ? (
+            <Section
+              title="Failover WAN"
+              description="Ruta por defecto secundaria si cae el enlace primario"
+              action={
+                <Toggle
+                  checked={device.config.wanFailover?.enabled ?? false}
+                  onChange={(value) =>
+                    updateDevice(device.id, (current) => ({
+                      ...current,
+                      config: {
+                        ...current.config,
+                        wanFailover: { ...current.config.wanFailover, enabled: value },
+                      },
+                    }))
+                  }
+                />
+              }
+            >
+              <div className="space-y-1.5">
+                {[
+                  { key: 'primaryInterfaceId' as const, label: 'Primaria' },
+                  { key: 'backupInterfaceId' as const, label: 'Secundaria' },
+                ].map((slot) => (
+                  <Field key={slot.key} label={slot.label}>
+                    <SmallSelect
+                      value={device.config.wanFailover?.[slot.key] ?? ''}
+                      onChange={(event) =>
+                        updateDevice(device.id, (current) => ({
+                          ...current,
+                          config: {
+                            ...current.config,
+                            wanFailover: {
+                              ...current.config.wanFailover,
+                              enabled: current.config.wanFailover?.enabled ?? false,
+                              [slot.key]: event.target.value || undefined,
+                            },
+                          },
+                        }))
+                      }
+                    >
+                      <option value="">— ninguna —</option>
+                      {device.interfaces
+                        .filter((iface) => iface.kind !== 'console' && iface.ip)
+                        .map((iface) => (
+                          <option key={iface.id} value={iface.id}>
+                            {iface.name} · {iface.ip}
+                          </option>
+                        ))}
+                    </SmallSelect>
+                  </Field>
+                ))}
               </div>
             </Section>
           ) : null}
@@ -986,7 +1575,7 @@ function DeviceInspector({ device }: { device: Device }) {
         </div>
       ) : null}
 
-      {tab === 'cli' ? (
+      {activeTab === 'cli' ? (
         <div className="space-y-2.5">
           <div className="rounded-lg border border-brand-500/20 bg-brand-500/5 px-2.5 py-2 text-[10px] leading-snug text-slate-400">
             <p className="flex items-center gap-1.5 font-semibold text-brand-300">
@@ -1024,7 +1613,7 @@ function DeviceInspector({ device }: { device: Device }) {
         </div>
       ) : null}
 
-      {tab === 'services' ? (
+      {activeTab === 'services' ? (
         <div className="space-y-4">
           {isServerLike(device) ? (
             <Section title="Servicios empresariales">
@@ -1390,6 +1979,8 @@ function LinkInspector({ link }: { link: Link }) {
   const targetIface = target?.interfaces.find((i) => i.id === link.targetInterface);
   const sourceIp = sourceIface?.ip;
   const targetIp = targetIface?.ip;
+  const isWireless =
+    link.wireless ?? (sourceIface?.kind === 'wifi' && targetIface?.kind === 'wifi');
   const sendPing = useNetworkStore((s) => s.sendPing);
 
   return (
@@ -1434,6 +2025,13 @@ function LinkInspector({ link }: { link: Link }) {
             ))}
           </Select>
         </Field>
+        <div className="flex items-center justify-between rounded-lg border border-ink-700/70 bg-ink-950/50 px-2.5 py-2">
+          <div>
+            <p className="text-[10px] font-bold text-slate-200">Enlace inalámbrico</p>
+            <p className="text-[9px] text-slate-500">Se dibuja con puntos, sin cable.</p>
+          </div>
+          <Toggle checked={isWireless} onChange={(value) => updateLink(link.id, { wireless: value })} />
+        </div>
         <div className="grid grid-cols-2 gap-2">
           <Field label="Longitud (m)">
             <Input
@@ -1537,6 +2135,61 @@ function LinkInspector({ link }: { link: Link }) {
               Degradado (30% loss)
             </button>
           </div>
+        </div>
+      </Section>
+
+      <Section
+        title="QoS (cola de prioridad)"
+        description="Reduce latencia y pérdida en tráfico clasificado"
+        action={
+          <Toggle
+            checked={link.qos?.enabled ?? false}
+            onChange={(value) =>
+              updateLink(link.id, {
+                qos: {
+                  enabled: value,
+                  voice: link.qos?.voice ?? true,
+                  criticalPorts: link.qos?.criticalPorts ?? [],
+                },
+              })
+            }
+          />
+        }
+      >
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between rounded-lg border border-ink-700/60 bg-ink-900/50 px-2.5 py-2">
+            <span className="text-[10px] text-slate-300">Priorizar voz (SIP/RTP)</span>
+            <Toggle
+              checked={link.qos?.voice ?? true}
+              onChange={(value) =>
+                updateLink(link.id, {
+                  qos: {
+                    enabled: link.qos?.enabled ?? false,
+                    voice: value,
+                    criticalPorts: link.qos?.criticalPorts ?? [],
+                  },
+                })
+              }
+            />
+          </div>
+          <Field label="Puertos críticos (separados por coma)">
+            <SmallInput
+              placeholder="5060, 8080"
+              value={(link.qos?.criticalPorts ?? []).join(', ')}
+              onChange={(event) =>
+                updateLink(link.id, {
+                  qos: {
+                    enabled: link.qos?.enabled ?? false,
+                    voice: link.qos?.voice ?? true,
+                    criticalPorts: event.target.value
+                      .split(',')
+                      .map((item) => Number(item.trim()))
+                      .filter((port) => Number.isInteger(port) && port > 0 && port <= 65535),
+                  },
+                })
+              }
+            />
+          </Field>
         </div>
       </Section>
 
