@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Activity,
+  Archive,
   BookOpen,
   Calculator,
   Crosshair,
   Download,
+  FileText,
   Github,
+  GraduationCap,
   HelpCircle,
   Info,
   ListOrdered,
@@ -24,10 +27,24 @@ import {
   Zap,
 } from 'lucide-react';
 import type { ViewMode } from '../../types/network';
+import { useI18n } from '../../i18n';
 import { PROJECT } from '../../data/project';
 import { useNetworkStore } from '../../store/useNetworkStore';
 import { emulationClient } from '../../engine/emulationClient';
+import { exportMermaid, parseImport, type ImportFormat } from '../../engine/importEngine';
 import { cn } from '../ui/primitives';
+import { LanguageButton } from './LanguageButton';
+
+function detectImportFormat(filename: string, text: string): ImportFormat {
+  const extension = filename.toLowerCase().split('.').pop();
+  if (extension === 'json') return 'json';
+  if (extension === 'yaml' || extension === 'yml') return 'yaml';
+  if (extension === 'mmd' || extension === 'mermaid') return 'mermaid';
+  const trimmed = text.trim();
+  if (trimmed.startsWith('{') || trimmed.startsWith('[')) return 'json';
+  if (/^\s*(flowchart|graph)\b/im.test(text)) return 'mermaid';
+  return 'yaml';
+}
 
 function downloadFile(filename: string, content: string, mime = 'application/json'): void {
   const blob = new Blob([content], { type: `${mime};charset=utf-8` });
@@ -47,6 +64,9 @@ export function TopBar({
   onOpenCredits,
   onOpenVlsm,
   onOpenCheatsheet,
+  onOpenLabs,
+  onOpenReport,
+  onOpenSnapshots,
   onOpenWelcome,
 }: {
   theme: 'dark' | 'light';
@@ -54,8 +74,12 @@ export function TopBar({
   onOpenCredits: () => void;
   onOpenVlsm: () => void;
   onOpenCheatsheet: () => void;
+  onOpenLabs: () => void;
+  onOpenReport: () => void;
+  onOpenSnapshots: () => void;
   onOpenWelcome: () => void;
 }) {
+  const { t } = useI18n();
   const view = useNetworkStore((s) => s.view);
   const setView = useNetworkStore((s) => s.setView);
   const simMode = useNetworkStore((s) => s.simMode);
@@ -108,15 +132,15 @@ export function TopBar({
         await emulationClient.stop();
         setEmulatorState('online');
         setEmulatorRunning(false);
-        addNotification({ type: 'info', title: 'Emulación real detenida' });
+        addNotification({ type: 'info', title: t('topbar.emulator.stopped') });
       } else {
         await emulationClient.start(devices, links);
         setEmulatorState('running');
         setEmulatorRunning(true);
         addNotification({
           type: 'success',
-          title: 'Emulación real iniciada',
-          message: 'Contenedores FRR y hosts activos en el agente Python.',
+          title: t('topbar.emulator.started'),
+          message: t('topbar.emulator.started.message'),
         });
       }
     } catch (error) {
@@ -124,7 +148,7 @@ export function TopBar({
       setEmulatorRunning(false);
       addNotification({
         type: 'error',
-        title: 'Emulador no disponible',
+        title: t('topbar.emulator.unavailable'),
         message: error instanceof Error ? error.message : String(error),
       });
     } finally {
@@ -133,9 +157,9 @@ export function TopBar({
   };
 
   const views: Array<{ id: ViewMode; label: string; icon: typeof Network }> = [
-    { id: 'logical', label: 'Topología', icon: Network },
-    { id: 'rack', label: 'Rack 19"', icon: Server },
-    { id: 'ipam', label: 'IPAM', icon: Table2 },
+    { id: 'logical', label: t('view.logical'), icon: Network },
+    { id: 'rack', label: t('view.rack'), icon: Server },
+    { id: 'ipam', label: t('view.ipam'), icon: Table2 },
   ];
 
   const handleExport = () => {
@@ -145,16 +169,83 @@ export function TopBar({
     downloadFile(`${safe}.network-design.json`, exportJson());
     addNotification({
       type: 'success',
-      title: 'Proyecto exportado',
+      title: t('topbar.exported'),
       message: `${safe}.network-design.json`,
+    });
+  };
+
+  const handleExportMermaid = () => {
+    const safe =
+      workspaceName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') ||
+      'network-design';
+    downloadFile(`${safe}.mmd`, exportMermaid(devices, links), 'text/plain');
+    addNotification({
+      type: 'success',
+      title: t('topbar.mermaid.exported'),
+      message: `${safe}.mmd`,
     });
   };
 
   const handleImport = async (file: File | undefined) => {
     if (!file) return;
-    const text = await file.text();
-    importJson(text);
-    if (fileRef.current) fileRef.current.value = '';
+    try {
+      const text = await file.text();
+      const formato = detectImportFormat(file.name, text);
+      const resultado = parseImport(text, formato);
+      if (!resultado.ok) {
+        addNotification({
+          type: 'error',
+          title: t('topbar.import.invalid'),
+          message: resultado.errors
+            .slice(0, 3)
+            .map((issue) =>
+              issue.line
+                ? t('topbar.import.line', { line: issue.line, message: issue.message })
+                : issue.message,
+            )
+            .join(' · '),
+        });
+        return;
+      }
+
+      const { name, devices: importedDevices, links: importedLinks, zones, notes, warnings } = resultado.data;
+      const envelope = {
+        workspace: {
+          name: name ?? file.name.replace(/\.[^.]+$/, ''),
+          devices: importedDevices,
+          links: importedLinks,
+          zones,
+          notes,
+        },
+      };
+      const aceptado = importJson(JSON.stringify(envelope), true);
+      if (!aceptado) {
+        addNotification({
+          type: 'error',
+          title: t('topbar.import.invalid'),
+          message: t('topbar.import.validation'),
+        });
+        return;
+      }
+
+      addNotification({
+        type: 'success',
+        title: t('topbar.import.completed'),
+        message: `${t('topbar.import.summary', {
+          devices: importedDevices.length,
+          links: importedLinks.length,
+          zones: zones.length,
+        })}${warnings.length > 0 ? t('topbar.import.warnings', { count: warnings.length }) : ''}`,
+      });
+    } catch (error) {
+      addNotification({
+        type: 'error',
+        title: t('topbar.import.invalid'),
+        message: error instanceof Error ? error.message : String(error),
+      });
+    } finally {
+      if (fileRef.current) fileRef.current.value = '';
+    }
   };
 
   return (
@@ -204,10 +295,10 @@ export function TopBar({
                 ? 'bg-ink-800 text-white'
                 : 'text-zinc-400 hover:text-zinc-200',
             )}
-            title="Simulación en tiempo real"
+            title={t('topbar.sim.realtime.title')}
           >
             <Zap size={11} className={simMode === 'realtime' ? 'text-green-500' : undefined} />
-            <span className="hidden lg:inline">Tiempo real</span>
+            <span className="hidden lg:inline">{t('status.realtime')}</span>
           </button>
           <button
             type="button"
@@ -218,10 +309,10 @@ export function TopBar({
                 ? 'bg-ink-800 text-white'
                 : 'text-zinc-400 hover:text-zinc-200',
             )}
-            title="Simulación paso a paso"
+            title={t('topbar.sim.step.title')}
           >
             <ListOrdered size={11} className={simMode === 'step' ? 'text-yellow-500' : undefined} />
-            <span className="hidden lg:inline">Paso a paso</span>
+            <span className="hidden lg:inline">{t('status.step')}</span>
           </button>
         </div>
 
@@ -231,8 +322,8 @@ export function TopBar({
           disabled={emulatorBusy}
           title={
             emulatorState === 'running'
-              ? 'Detener emulación real (Python + Docker)'
-              : 'Iniciar emulación real (Python + Docker)'
+              ? t('topbar.emulator.stop.title')
+              : t('topbar.emulator.start.title')
           }
           className={cn(
             'flex h-6 items-center gap-1 rounded border px-2 text-[11px] font-medium transition disabled:opacity-50',
@@ -247,10 +338,10 @@ export function TopBar({
           />
           <span className="hidden lg:inline">
             {emulatorBusy
-              ? 'Emulando…'
+              ? t('topbar.emulator.busy')
               : emulatorState === 'running'
-                ? 'Detener emulación'
-                : 'Emular'}
+                ? t('topbar.emulator.stop')
+                : t('topbar.emulator.start')}
           </span>
         </button>
 
@@ -264,7 +355,7 @@ export function TopBar({
                 ? 'bg-ink-800 text-brand-500'
                 : 'text-zinc-400 hover:text-zinc-200',
             )}
-            title="Seleccionar (Esc)"
+            title={t('topbar.tool.select')}
           >
             <MousePointer2 size={12} />
           </button>
@@ -277,10 +368,10 @@ export function TopBar({
                 ? 'bg-brand-500 text-white'
                 : 'text-zinc-300 hover:bg-ink-800 hover:text-white',
             )}
-            title="Enviar Ping / PDU"
+            title={t('topbar.tool.ping')}
           >
             <Crosshair size={12} />
-            <span>Ping / PDU</span>
+            <span>{t('topbar.tool.ping.label')}</span>
           </button>
           <button
             type="button"
@@ -291,7 +382,7 @@ export function TopBar({
                 ? 'bg-ink-800 text-brand-500'
                 : 'text-zinc-400 hover:text-zinc-200',
             )}
-            title="Crear zona de subred"
+            title={t('topbar.tool.zone')}
           >
             <ScanLine size={12} />
           </button>
@@ -309,7 +400,7 @@ export function TopBar({
               })
             }
             className="flex h-6 w-6 items-center justify-center rounded-sm text-zinc-400 transition hover:bg-ink-800 hover:text-yellow-400"
-            title="Agregar nota / etiqueta al lienzo"
+            title={t('topbar.tool.note')}
           >
             <StickyNote size={12} />
           </button>
@@ -328,7 +419,7 @@ export function TopBar({
                     ? 'bg-brand-500 text-white'
                     : 'text-zinc-400 hover:text-zinc-200',
                 )}
-                title={`Ráfaga Ping ${n}x`}
+                title={t('topbar.ping.burst', { count: n })}
               >
                 {n}x
               </button>
@@ -345,10 +436,10 @@ export function TopBar({
               ? 'border-brand-500 bg-brand-500/10 text-brand-400'
               : 'border-ink-700 bg-ink-950 text-zinc-400 hover:text-zinc-200',
           )}
-          title="Monitor de Paquetes y Ping"
+          title={t('topbar.monitor.title')}
         >
           <Activity size={12} />
-          <span className="hidden xl:inline">Monitor</span>
+          <span className="hidden xl:inline">{t('monitor.title')}</span>
           {packetLogsCount > 0 ? (
             <span className="font-mono text-[10px] text-zinc-300">{packetLogsCount}</span>
           ) : null}
@@ -362,7 +453,7 @@ export function TopBar({
           className="icon-btn hidden sm:inline-flex"
           onClick={undo}
           disabled={!canUndo}
-          title="Deshacer (Ctrl+Z)"
+          title={t('topbar.undo.title')}
         >
           <Undo2 size={13} />
         </button>
@@ -371,7 +462,7 @@ export function TopBar({
           className="icon-btn hidden sm:inline-flex"
           onClick={redo}
           disabled={!canRedo}
-          title="Rehacer (Ctrl+Y)"
+          title={t('topbar.redo.title')}
         >
           <Redo2 size={13} />
         </button>
@@ -382,25 +473,52 @@ export function TopBar({
           type="button"
           className="flex h-7 items-center gap-1 rounded px-2 text-[11px] font-medium text-zinc-400 transition hover:bg-ink-800 hover:text-zinc-100"
           onClick={onOpenVlsm}
-          title="Calculadora VLSM / CIDR"
+          title={t('topbar.vlsm.title')}
         >
           <Calculator size={13} />
-          <span className="hidden xl:inline">VLSM</span>
+          <span className="hidden xl:inline">{t('topbar.vlsm.label')}</span>
         </button>
         <button
           type="button"
           className="flex h-7 items-center gap-1 rounded px-2 text-[11px] font-medium text-zinc-400 transition hover:bg-ink-800 hover:text-zinc-100"
           onClick={onOpenCheatsheet}
-          title="Cheatsheet"
+          title={t('topbar.cheatsheet')}
         >
           <BookOpen size={13} />
-          <span className="hidden xl:inline">Cheatsheet</span>
+          <span className="hidden xl:inline">{t('topbar.cheatsheet')}</span>
+        </button>
+        <button
+          type="button"
+          className="flex h-7 items-center gap-1 rounded px-2 text-[11px] font-medium text-zinc-400 transition hover:bg-ink-800 hover:text-zinc-100"
+          onClick={onOpenLabs}
+          title={t('topbar.labs.title')}
+        >
+          <GraduationCap size={13} />
+          <span className="hidden xl:inline">{t('topbar.labs.label')}</span>
+        </button>
+        <button
+          type="button"
+          className="flex h-7 items-center gap-1 rounded px-2 text-[11px] font-medium text-zinc-400 transition hover:bg-ink-800 hover:text-zinc-100"
+          onClick={onOpenReport}
+          title={t('topbar.report.title')}
+        >
+          <FileText size={13} />
+          <span className="hidden xl:inline">{t('topbar.report.label')}</span>
+        </button>
+        <button
+          type="button"
+          className="flex h-7 items-center gap-1 rounded px-2 text-[11px] font-medium text-zinc-400 transition hover:bg-ink-800 hover:text-zinc-100"
+          onClick={onOpenSnapshots}
+          title={t('topbar.snapshots.title')}
+        >
+          <Archive size={13} />
+          <span className="hidden xl:inline">{t('topbar.snapshots.label')}</span>
         </button>
         <button
           type="button"
           className="icon-btn"
           onClick={() => saveLocal()}
-          title="Guardar en navegador"
+          title={t('topbar.save')}
         >
           <Save size={13} />
         </button>
@@ -408,22 +526,32 @@ export function TopBar({
           type="button"
           className="icon-btn"
           onClick={handleExport}
-          title="Exportar proyecto JSON"
+          title={t('topbar.export')}
         >
           <Download size={13} />
         </button>
         <button
           type="button"
+          className="flex h-7 items-center gap-1 rounded px-2 text-[11px] font-medium text-zinc-400 transition hover:bg-ink-800 hover:text-zinc-100"
+          onClick={handleExportMermaid}
+          title={t('topbar.export.mermaid')}
+          aria-label={t('topbar.export.mermaid')}
+        >
+          <Download size={13} />
+          <span className="hidden xl:inline">Mermaid</span>
+        </button>
+        <button
+          type="button"
           className="icon-btn"
           onClick={() => fileRef.current?.click()}
-          title="Importar proyecto JSON"
+          title={t('topbar.import')}
         >
           <Upload size={13} />
         </button>
         <input
           ref={fileRef}
           type="file"
-          accept="application/json,.json"
+          accept=".json,.yaml,.yml,.mmd,.mermaid,.txt,application/json,text/yaml,text/plain"
           className="hidden"
           onChange={(event) => void handleImport(event.target.files?.[0])}
         />
@@ -434,17 +562,18 @@ export function TopBar({
           type="button"
           className="icon-btn"
           onClick={onToggleTheme}
-          title={theme === 'dark' ? 'Cambiar a Modo Claro (Papel Técnico)' : 'Cambiar a Modo Oscuro (Carbon)'}
-          aria-label="Cambiar tema"
+          title={theme === 'dark' ? t('topbar.theme.light') : t('topbar.theme.dark')}
+          aria-label={t('topbar.theme.aria')}
         >
           {theme === 'dark' ? <Sun size={13} /> : <Moon size={13} />}
         </button>
+        <LanguageButton />
 
         <button
           type="button"
           className="icon-btn"
           onClick={onOpenWelcome}
-          title="Plantillas e inicio rápido"
+          title={t('topbar.welcome')}
         >
           <HelpCircle size={13} />
         </button>
@@ -454,7 +583,7 @@ export function TopBar({
           target="_blank"
           rel="noreferrer"
           className="hidden h-7 items-center gap-1.5 rounded px-2 text-[11px] text-zinc-500 transition hover:bg-ink-800 hover:text-zinc-200 2xl:inline-flex"
-          title="Repositorio en GitHub"
+          title={t('topbar.github')}
         >
           <Github size={13} />
           <span className="font-mono text-[10px]">KevinGil12C/network-design</span>
@@ -464,7 +593,7 @@ export function TopBar({
           target="_blank"
           rel="noreferrer"
           className="icon-btn 2xl:hidden"
-          title="GitHub · KevinGil12C/network-design"
+          title={t('topbar.github.short')}
         >
           <Github size={13} />
         </a>
@@ -473,7 +602,7 @@ export function TopBar({
           type="button"
           className="icon-btn"
           onClick={onOpenCredits}
-          title="Información y autoría"
+          title={t('topbar.credits')}
         >
           <Info size={13} />
         </button>

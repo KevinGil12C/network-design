@@ -760,12 +760,109 @@ function buildHomeNetwork(): TemplateBundle {
   };
 }
 
+function buildMatrizIsp(): TemplateBundle {
+  const isp = dev('cloud', 'ISP-Cloud', 80, 260);
+  setIp(isp, 'GigabitEthernet0/0', '198.51.100.1', 30);
+  addRoute(isp, '192.168.10.0', 24, '198.51.100.2');
+  addRoute(isp, '192.168.50.0', 24, '198.51.100.2');
+  isp.config.services.isp = {
+    publicDns: '8.8.8.8',
+    publicWebHosts: [
+      dnsRecord('www.ejemplo.com', '203.0.113.10'),
+      dnsRecord('mail.ejemplo.com', '203.0.113.11'),
+      dnsRecord('ejemplo.com', 'mail.ejemplo.com', 'MX'),
+      dnsRecord('portal.ejemplo.com', 'www.ejemplo.com', 'CNAME'),
+    ],
+    mailRelay: 'mail.ejemplo.com',
+    natPool: '203.0.113.1',
+  };
+  isp.config.tag = 'ISP simulado';
+  isp.config.color = '#64748b';
+
+  const fw = dev('firewall', 'FW-Matriz', 420, 260);
+  setIp(fw, 'GigabitEthernet0/0', '192.168.10.1', 24);
+  setIp(fw, 'GigabitEthernet0/1', '198.51.100.2', 30);
+  setIp(fw, 'GigabitEthernet0/2', '192.168.50.1', 24);
+  addRoute(fw, '0.0.0.0', 0, '198.51.100.1');
+  fw.config.services.nat = {
+    enabled: true,
+    rules: [
+      {
+        id: 'nat-pat-lan',
+        type: 'pat',
+        insideLocal: '192.168.10.0/24',
+        insideGlobal: '203.0.113.1',
+        enabled: true,
+      },
+      {
+        id: 'nat-static-web',
+        type: 'static',
+        insideLocal: '192.168.50.10',
+        insideGlobal: '203.0.113.10',
+        enabled: true,
+      },
+    ],
+  };
+  fw.config.tag = 'NAT PAT / Gateway';
+  fw.config.color = '#f97316';
+
+  const swLan = dev('switch-l2', 'SW-LAN', 760, 380);
+  setVlans(swLan, [{ id: 1, name: 'default' }]);
+  ['GigabitEthernet0/1', 'FastEthernet0/1'].forEach((port) => setVlanPort(swLan, port, 1));
+
+  const swDmz = dev('switch-l2', 'SW-DMZ', 760, 140);
+  setVlans(swDmz, [{ id: 1, name: 'default' }]);
+  ['GigabitEthernet0/1', 'FastEthernet0/1'].forEach((port) => setVlanPort(swDmz, port, 1));
+
+  const pc = dev('pc', 'PC-LAN', 1040, 360);
+  setIp(pc, 'eth0', '192.168.10.10', 24, '192.168.10.1');
+
+  const web = dev('server-web', 'WEB-DMZ', 1040, 140);
+  setIp(web, 'eth0', '192.168.50.10', 24, '192.168.50.1');
+  enableHttp(
+    web,
+    'www.ejemplo.com',
+    `<div style="font-family:system-ui;padding:24px">
+      <h1 style="color:#f59e0b">www.ejemplo.com</h1>
+      <p>Servidor web publicado en la DMZ (192.168.50.10) mediante NAT del firewall.</p>
+      <p>El ISP simulado publica 8.8.8.8, mail.ejemplo.com y el pool 203.0.113.1.</p>
+    </div>`,
+  );
+  enableDns(web, [dnsRecord('intranet.local', '192.168.50.10')]);
+  enableSyslog(web, 'WEB-DMZ: sitio www.ejemplo.com publicado vía ISP simulado');
+
+  const links = [
+    mkLink(isp, 'GigabitEthernet0/0', fw, 'GigabitEthernet0/1', 'fiber', 900),
+    mkLink(fw, 'GigabitEthernet0/0', swLan, 'GigabitEthernet0/1'),
+    mkLink(fw, 'GigabitEthernet0/2', swDmz, 'GigabitEthernet0/1'),
+    mkLink(swLan, 'FastEthernet0/1', pc, 'eth0'),
+    mkLink(swDmz, 'FastEthernet0/1', web, 'eth0'),
+  ];
+
+  const zones = [
+    mkZone('LAN Matriz', '192.168.10.0', 24, 1, '#06b6d4', 700, 330, 520, 280, '192.168.10.1'),
+    mkZone('DMZ Publicada', '192.168.50.0', 24, 1, '#f59e0b', 700, 40, 520, 240, '192.168.50.1'),
+    mkZone('ISP simulado', '198.51.100.0', 30, undefined, '#64748b', 220, 180, 420, 180, '198.51.100.1'),
+  ];
+
+  return {
+    id: 'matriz-isp',
+    name: 'Matriz + ISP simulado',
+    description:
+      'Topología matriz con firewall perimetral, NAT PAT, LAN de clientes, DMZ publicada y un cloud ISP simulado con DNS público 8.8.8.8, registros ejemplo.com y pool de NAT 203.0.113.1.',
+    devices: [isp, fw, swLan, swDmz, pc, web],
+    links,
+    zones,
+  };
+}
+
 export const TEMPLATES: TemplateBundle[] = [
   buildHomeNetwork(),
   buildOffice(),
   buildVlans(),
   buildDualWan(),
   buildDmz(),
+  buildMatrizIsp(),
 ];
 
 export function getTemplate(id: string): TemplateBundle | undefined {

@@ -8,6 +8,7 @@ import {
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from 'react';
+import { useI18n } from '../../i18n';
 
 export function cn(...classes: Array<string | false | null | undefined>): string {
   return classes.filter(Boolean).join(' ');
@@ -44,6 +45,7 @@ export function Modal({
   size?: ModalSize;
   accent?: 'brand' | 'ok' | 'warn' | 'danger';
 }) {
+  const { t } = useI18n();
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
@@ -90,7 +92,7 @@ export function Modal({
               {subtitle ? <p className="truncate text-[11px] text-zinc-500">{subtitle}</p> : null}
             </div>
           </div>
-          <button className="icon-btn shrink-0" onClick={onClose} aria-label="Cerrar">
+          <button className="icon-btn shrink-0" onClick={onClose} aria-label={t('primitives.close')}>
             <X size={16} />
           </button>
         </header>
@@ -279,7 +281,8 @@ export function Section({
   );
 }
 
-export function CopyButton({ value, label = 'Copiar' }: { value: string; label?: string }) {
+export function CopyButton({ value, label }: { value: string; label?: string }) {
+  const { t } = useI18n();
   const [copied, setCopied] = useState(false);
   return (
     <button
@@ -296,7 +299,7 @@ export function CopyButton({ value, label = 'Copiar' }: { value: string; label?:
       }}
     >
       {copied ? <Check size={13} /> : <Copy size={13} />}
-      {copied ? 'Copiado' : label}
+      {copied ? t('primitives.copied') : (label ?? t('primitives.copy'))}
     </button>
   );
 }

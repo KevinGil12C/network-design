@@ -1,0 +1,38 @@
+{
+  "type": "router-vendor-x",
+  "meta": {
+    "type": "router-vendor-x",
+    "label": "Router Vendor X",
+    "short": "Vendor X",
+    "category": "routing",
+    "accent": "#a855f7",
+    "rackUnits": 1,
+    "terminal": "cisco",
+    "description": "Router externo Vendor X con dos interfaces Gigabit y lógica de enrutamiento L3.",
+    "typicalUse": "Borde de red o sucursales que usan equipos Vendor X."
+  },
+  "nameBase": "VendorX",
+  "toolboxGroup": "Plugins",
+  "aliases": ["vendor-x", "router-x", "vendorx"],
+  "capabilities": {
+    "router": true,
+    "terminal": true,
+    "wan": true
+  },
+  "iconKey": "router",
+  "emulatorKind": "cisco",
+  "interfaces": [
+    {
+      "name": "GigabitEthernet0/0",
+      "kind": "ethernet",
+      "speed": "1 Gbps",
+      "description": "WAN"
+    },
+    {
+      "name": "GigabitEthernet0/1",
+      "kind": "ethernet",
+      "speed": "1 Gbps",
+      "description": "LAN"
+    }
+  ]
+}

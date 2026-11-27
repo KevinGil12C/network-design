@@ -4,16 +4,26 @@
  * ========================================================================== */
 
 import type {
+  BuiltinDeviceType,
   Device,
+  DeviceConfig,
   DeviceInterface,
   DeviceMeta,
   DeviceServices,
   DeviceType,
   MediaType,
 } from '../types/network';
-import { maskToPrefix } from './subnetting';
+import {
+  getDeviceMeta,
+  getDevicePlugin,
+  getPluginNameBase,
+  pluginCapabilities,
+} from '../plugins/devicePlugins';
+import type { DevicePlugin } from '../plugins/types';
+import { registerBuiltins } from '../plugins/builtins';
+import { detectIpConflicts, isApipa, maskToPrefix } from './subnetting';
 
-export const DEVICE_META: Record<DeviceType, DeviceMeta> = {
+const BUILTIN_DEVICE_META: Record<BuiltinDeviceType, DeviceMeta> = {
   router: {
     type: 'router',
     label: 'Router Empresarial',
@@ -408,6 +418,15 @@ export const DEVICE_META: Record<DeviceType, DeviceMeta> = {
   },
 };
 
+export const DEVICE_META = new Proxy(BUILTIN_DEVICE_META, {
+  get(target, key, receiver) {
+    if (typeof key === 'string' && !Object.prototype.hasOwnProperty.call(target, key)) {
+      return getDeviceMeta(key as DeviceType);
+    }
+    return Reflect.get(target, key, receiver);
+  },
+}) as Record<BuiltinDeviceType, DeviceMeta> & Record<string, DeviceMeta>;
+
 export const MEDIA_META: Record<
   MediaType,
   { label: string; short: string; color: string; maxLength: number; description: string }
@@ -449,7 +468,7 @@ export const MEDIA_META: Record<
   },
 };
 
-export const NAME_BASE: Record<DeviceType, string> = {
+export const NAME_BASE: Record<BuiltinDeviceType, string> = {
   router: 'Router',
   mikrotik: 'MikroTik',
   'load-balancer': 'Balanceador',
@@ -608,7 +627,7 @@ export function createInterface(
   };
 }
 
-function buildInterfaces(type: DeviceType): DeviceInterface[] {
+export function buildInterfaces(type: DeviceType): DeviceInterface[] {
   switch (type) {
     case 'router':
       return [
@@ -731,6 +750,15 @@ function buildInterfaces(type: DeviceType): DeviceInterface[] {
   }
 }
 
+function buildPluginInterfaces(plugin: DevicePlugin | undefined, type: DeviceType): DeviceInterface[] {
+  if (!plugin) return buildInterfaces(type);
+  try {
+    return plugin.buildInterfaces();
+  } catch {
+    return buildInterfaces(type);
+  }
+}
+
 export function createDevice(
   type: DeviceType,
   x: number,
@@ -738,9 +766,18 @@ export function createDevice(
   name?: string,
   id?: string,
 ): Device {
-  const meta = DEVICE_META[type];
-  const finalName = name ?? NAME_BASE[type];
-  const services = createEmptyServices();
+  const plugin = getDevicePlugin(type);
+  type = plugin?.type ?? type;
+  const meta = getDeviceMeta(type);
+  const finalName = name ?? getPluginNameBase(type);
+  let services = createEmptyServices();
+  if (plugin?.createServices) {
+    try {
+      services = ensureDeviceServices(plugin.createServices());
+    } catch {
+      services = createEmptyServices();
+    }
+  }
 
   if (type === 'server-web') {
     services.http = {
@@ -888,42 +925,50 @@ export function createDevice(
     };
   }
 
+  const capabilities = pluginCapabilities(type);
+  const baseConfig: DeviceConfig = {
+    hostname: finalName.toLowerCase().replace(/\s+/g, '-'),
+    vlans: capabilities.switch || type === 'access-point' ? [{ id: 1, name: 'default' }] : [],
+    staticRoutes: [],
+    rip: { enabled: false, networks: [] },
+    ospf: { enabled: false, area: 0, networks: [] },
+    bgp: {
+      enabled: false,
+      asn: 65000,
+      localPref: 100,
+      neighbors: [],
+      networks: [],
+      redistribute: { ospf: false, rip: false },
+    },
+    wanFailover: { enabled: false },
+    stp: { enabled: capabilities.switch, priority: 32768 },
+    firewallRules: [],
+    services,
+  };
+  let config = baseConfig;
+  if (plugin?.createConfig) {
+    try {
+      config = plugin.createConfig(baseConfig) ?? baseConfig;
+    } catch {
+      config = baseConfig;
+    }
+  }
+
   return {
     id: id ?? `dev-${type}-${Math.random().toString(36).slice(2, 9)}`,
     type,
     name: finalName,
     x,
     y,
-    interfaces: buildInterfaces(type),
-    config: {
-      hostname: finalName.toLowerCase().replace(/\s+/g, '-'),
-      vlans: type.startsWith('switch') || type === 'access-point' ? [{ id: 1, name: 'default' }] : [],
-      staticRoutes: [],
-      rip: { enabled: false, networks: [] },
-      ospf: { enabled: false, area: 0, networks: [] },
-      bgp: {
-        enabled: false,
-        asn: 65000,
-        localPref: 100,
-        neighbors: [],
-        networks: [],
-        redistribute: { ospf: false, rip: false },
-      },
-      wanFailover: { enabled: false },
-      stp: {
-        enabled: type === 'switch-l2' || type === 'switch-l3' || type === 'switch-poe',
-        priority: 32768,
-      },
-      firewallRules: [],
-      services,
-    },
+    interfaces: buildPluginInterfaces(plugin, type),
+    config,
     status: 'ok',
     rack: { position: 0, units: meta.rackUnits },
   };
 }
 
 export function nextDeviceName(type: DeviceType, devices: Device[]): string {
-  const base = NAME_BASE[type];
+  const base = getPluginNameBase(type);
   const existing = new Set(devices.map((d) => d.name));
   let index = 1;
   while (existing.has(`${base}${index}`)) index += 1;
@@ -950,64 +995,26 @@ export function ipInterfaces(device: Device): DeviceInterface[] {
 }
 
 export function isSwitch(device: Device): boolean {
-  return (
-    device.type === 'switch-l2' ||
-    device.type === 'switch-l3' ||
-    device.type === 'switch-poe'
-  );
+  return pluginCapabilities(device.type).switch;
 }
 
 export function isRouterLike(device: Device): boolean {
-  return (
-    device.type === 'router' ||
-    device.type === 'mikrotik' ||
-    device.type === 'load-balancer' ||
-    device.type === 'modem-ont' ||
-    device.type === 'switch-l3' ||
-    device.type === 'firewall'
-  );
+  return pluginCapabilities(device.type).router;
 }
 
 export function isServerLike(device: Device): boolean {
-  return (
-    device.type === 'server' ||
-    device.type === 'server-web' ||
-    device.type === 'server-db' ||
-    device.type === 'server-mail' ||
-    device.type === 'server-virt' ||
-    device.type === 'license-server' ||
-    device.type === 'nas' ||
-    device.type === 'backup-nas' ||
-    device.type === 'omada-controller' ||
-    device.type === 'pbx-panasonic'
-  );
+  return pluginCapabilities(device.type).server;
 }
 
 export function isEndDevice(device: Device): boolean {
-  return (
-    device.type === 'pc' ||
-    device.type === 'laptop' ||
-    device.type === 'smartphone' ||
-    isServerLike(device) ||
-    device.type === 'printer' ||
-    device.type === 'mfp-printer' ||
-    device.type === 'voip-phone' ||
-    device.type === 'analog-phone' ||
-    device.type === 'digital-phone' ||
-    device.type === 'ip-camera' ||
-    device.type === 'ptz-camera' ||
-    device.type === 'nvr' ||
-    device.type === 'alarm-panel' ||
-    device.type === 'access-control' ||
-    device.type === 'ups'
-  );
+  return pluginCapabilities(device.type).endpoint;
 }
 
 export function isTerminalDevice(device: Device): boolean {
-  return DEVICE_META[device.type].terminal !== 'none';
+  return pluginCapabilities(device.type).terminal;
 }
 
-export const DEVICE_TYPICAL_USE: Record<DeviceType, string> = {
+export const DEVICE_TYPICAL_USE: Record<BuiltinDeviceType, string> = {
   router: 'Borde de la red o interconexión entre VLANs/sucursales. Conecta el Módem/ISP hacia los Switches.',
   mikrotik: 'Sites de PyMEs, WISPs y laboratorios GNS3. Enrutamiento avanzado, VPN, colas de ancho de banda y failover.',
   'load-balancer': 'Entrada del site cuando hay 2 proveedores de Internet (ISP1 + ISP2) para balanceo y alta disponibilidad.',
@@ -1050,7 +1057,48 @@ export const DEVICE_TYPICAL_USE: Record<DeviceType, string> = {
 };
 
 export function getDeviceTypicalUse(type: DeviceType): string {
-  return DEVICE_META[type].typicalUse ?? DEVICE_TYPICAL_USE[type];
+  const meta = getDeviceMeta(type);
+  return (
+    meta.typicalUse ??
+    DEVICE_TYPICAL_USE[type as BuiltinDeviceType] ??
+    `Dispositivo ${meta.short} listo para integrarse en el diseño de red.`
+  );
+}
+
+export function normalizeDevices(devices: Device[]): Device[] {
+  const conflicts = detectIpConflicts(devices);
+  return devices.map((device) => {
+    const capabilities = pluginCapabilities(device.type);
+    const hasConflict = conflicts.some((conflict) => conflict.deviceIds.includes(device.id));
+    const hasApipa = device.interfaces.some((iface) => isApipa(iface.ip));
+    const needsIp =
+      capabilities.endpoint &&
+      !device.interfaces.some((iface) => iface.enabled && iface.ip) &&
+      !device.interfaces.some((iface) => iface.dhcp);
+    let status: Device['status'] = 'ok';
+    if (hasConflict) status = 'error';
+    else if (hasApipa || needsIp) status = 'warning';
+    return {
+      ...device,
+      status,
+      config: {
+        ...device.config,
+        rip: device.config?.rip ?? { enabled: false, networks: [] },
+        ospf: device.config?.ospf ?? { enabled: false, area: 0, networks: [] },
+        bgp: device.config?.bgp ?? {
+          enabled: false,
+          asn: 65000,
+          localPref: 100,
+          neighbors: [],
+          networks: [],
+          redistribute: { ospf: false, rip: false },
+        },
+        wanFailover: device.config?.wanFailover ?? { enabled: false },
+        stp: device.config?.stp ?? { enabled: capabilities.switch, priority: 32768 },
+        services: ensureDeviceServices(device.config?.services),
+      },
+    };
+  });
 }
 
 export function deviceSummary(device: Device): string {
@@ -1110,3 +1158,5 @@ export function cloneDevice(device: Device, offsetX = 40, offsetY = 40): Device 
     },
   };
 }
+
+registerBuiltins();

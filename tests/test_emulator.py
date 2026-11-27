@@ -4,9 +4,11 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from emulator.config import (
+    OVS_IMAGE,
     frr_commands,
     host_commands,
     link_network,
+    ovs_commands,
     parse_topology,
 )
 from emulator.docker_backend import DockerBackend, build_plan
@@ -84,11 +86,37 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(len(topology.devices), 3)
         self.assertEqual(len(topology.links), 2)
         self.assertEqual(topology.interface("r1", "g1").prefix, 30)
+        self.assertEqual(topology.options, {})
 
     def test_link_network_uses_source_subnet(self):
         topology = parse_topology(sample_payload())
         network = link_network(topology.links[0], topology)
         self.assertEqual(network, ipaddress.IPv4Network("192.168.1.0/24", strict=False))
+
+    def test_parse_topology_preserves_options_vlan_mode_and_ovs(self):
+        topology = parse_topology(ovs_payload())
+        self.assertEqual(topology.options, {"ovs": True})
+        sw1 = topology.device("sw1")
+        self.assertTrue(sw1.config.get("ovs"))
+        self.assertEqual(sw1.interfaces[0].vlan, 10)
+        self.assertEqual(sw1.interfaces[0].mode, "access")
+        self.assertEqual(sw1.interfaces[1].mode, "trunk")
+
+    def test_ovs_commands_access_trunk_stp(self):
+        topology = parse_topology(ovs_payload())
+        sw1 = topology.device("sw1")
+        commands = ovs_commands(sw1, {"p1": "eth0", "p2": "eth1"})
+        joined = "\n".join(commands)
+        self.assertIn("ovs-vsctl --may-exist add-br br0", joined)
+        self.assertIn("stp_enable=true", joined)
+        self.assertIn("add-port br0 eth0 tag=10", joined)
+        self.assertIn("add-port br0 eth1 trunks=10,20", joined)
+
+    def test_link_switch_switch_without_ip_does_not_fail_in_ovs_mode(self):
+        topology = parse_topology(ovs_payload())
+        network = link_network(topology.links[1], topology)
+        self.assertEqual(network.prefixlen, 30)
+        self.assertTrue(str(network).startswith("169.254."))
 
     def test_frr_commands(self):
         topology = parse_topology(sample_payload())
@@ -120,6 +148,68 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(interfaces["pc1"], {"eth0": "eth0"})
         self.assertEqual(len(plans), 2)
         self.assertTrue(any(plan.subnet == "10.0.0.0/30" for plan in plans))
+
+    def test_build_plan_ovs_maps_switch_interfaces(self):
+        topology = parse_topology(ovs_payload())
+        plans, interfaces = build_plan(topology)
+        self.assertEqual(interfaces["sw1"], {"p1": "eth0", "p2": "eth1"})
+        self.assertEqual(interfaces["sw2"], {"p1": "eth0"})
+        self.assertEqual(interfaces["pc1"], {"eth0": "eth0"})
+        self.assertTrue(any(plan.name == "nd-link-l2" for plan in plans))
+
+
+def ovs_payload():
+    return {
+        "options": {"ovs": True},
+        "devices": [
+            {
+                "id": "sw1",
+                "name": "SW1",
+                "type": "switch-l2",
+                "interfaces": [
+                    {"id": "p1", "name": "Fa0/1", "vlan": 10, "mode": "access"},
+                    {"id": "p2", "name": "Fa0/2", "mode": "trunk"},
+                ],
+                "config": {"stp": {"enabled": True}, "trunkVlans": [10, 20]},
+            },
+            {
+                "id": "sw2",
+                "name": "SW2",
+                "type": "switch-l2",
+                "interfaces": [
+                    {"id": "p1", "name": "Fa0/1", "mode": "trunk"},
+                ],
+                "config": {"trunkVlans": [10, 20]},
+            },
+            {
+                "id": "pc1",
+                "name": "PC1",
+                "type": "pc",
+                "interfaces": [
+                    {"id": "eth0", "name": "eth0", "ip": "192.168.10.10", "mask": "255.255.255.0", "gateway": "192.168.10.1"}
+                ],
+                "config": {},
+            },
+        ],
+        "links": [
+            {
+                "id": "l1",
+                "source": "pc1",
+                "sourceInterface": "eth0",
+                "target": "sw1",
+                "targetInterface": "p1",
+                "status": "up",
+            },
+            {
+                "id": "l2",
+                "source": "sw1",
+                "sourceInterface": "p2",
+                "target": "sw2",
+                "targetInterface": "p1",
+                "status": "up",
+            },
+        ],
+    }
 
 
 class BackendTests(unittest.TestCase):
@@ -182,6 +272,81 @@ class BackendTests(unittest.TestCase):
         self.assertIn("PING 8.8.8.8", output)
         self.assertIn(
             (["docker", "exec", "nd-pc1", "sh", "-c", "ping 8.8.8.8 -c 4"], 12),
+            calls,
+        )
+
+    def test_default_without_flag_does_not_create_ovs_containers(self):
+        payload = sample_payload()
+        payload["devices"].append(
+            {
+                "id": "sw1",
+                "name": "SW1",
+                "type": "switch-l2",
+                "interfaces": [{"id": "p1", "name": "Fa0/1"}],
+                "config": {},
+            }
+        )
+        topology = parse_topology(payload)
+        calls: list[list[str]] = []
+
+        def fake_run(self, args, check=True, input=None, timeout=None):
+            calls.append(args)
+            return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+        with (
+            patch("emulator.docker_backend.shutil.which", return_value="docker"),
+            patch.object(DockerBackend, "_run", fake_run),
+        ):
+            DockerBackend().start(topology)
+
+        run_calls = [args for args in calls if args[:2] == ["docker", "run"]]
+        self.assertFalse(any(OVS_IMAGE in args for args in run_calls))
+        self.assertFalse(any("ovs-vsctl" in " ".join(args) for args in calls))
+
+    def test_start_with_ovs_flag_creates_switch_connects_and_applies_config(self):
+        topology = parse_topology(ovs_payload())
+        calls: list[list[str]] = []
+
+        def fake_run(self, args, check=True, input=None, timeout=None):
+            calls.append(args)
+            return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+        with (
+            patch("emulator.docker_backend.shutil.which", return_value="docker"),
+            patch.object(DockerBackend, "_run", fake_run),
+        ):
+            DockerBackend().start(topology)
+
+        run_calls = [args for args in calls if args[:2] == ["docker", "run"]]
+        self.assertTrue(any("nd-sw1" in args and OVS_IMAGE in args for args in run_calls))
+        self.assertTrue(
+            any(
+                args[:3] == ["docker", "network", "connect"] and args[-1] == "nd-sw1"
+                for args in calls
+            )
+        )
+        self.assertTrue(
+            any(
+                args[:3] == ["docker", "exec", "nd-sw1"]
+                and "ovs-vsctl --may-exist add-br br0" in " ".join(args)
+                for args in calls
+            )
+        )
+
+    def test_exec_ovs_command_uses_switch_shell_with_timeout(self):
+        topology = parse_topology(ovs_payload())
+        calls: list[tuple[list[str], int | None]] = []
+
+        def fake_run(self, args, check=True, input=None, timeout=None):
+            calls.append((args, timeout))
+            return SimpleNamespace(returncode=0, stdout="Bridge br0", stderr="")
+
+        with patch.object(DockerBackend, "_run", fake_run):
+            output = DockerBackend().exec_command(topology.device("sw1"), "ovs-vsctl show")
+
+        self.assertIn("Bridge br0", output)
+        self.assertIn(
+            (["docker", "exec", "nd-sw1", "sh", "-c", "ovs-vsctl show"], 12),
             calls,
         )
 

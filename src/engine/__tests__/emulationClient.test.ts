@@ -15,6 +15,7 @@ function mockFetch(payload: unknown, ok = true): void {
 describe('emulationClient', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.useRealTimers();
   });
 
   it('consulta la salud del agente Python', async () => {
@@ -38,5 +39,43 @@ describe('emulationClient', () => {
     mockFetch({ error: 'Docker no disponible' }, false);
     const client = new EmulationClient('http://emulator.test');
     await expect(client.health()).rejects.toThrow('Docker no disponible');
+  });
+
+  it('permite cancelar un comando con signal externo', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        (_url: string, init?: RequestInit) =>
+          new Promise((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () =>
+              reject(new DOMException('Aborted', 'AbortError')),
+            );
+          }),
+      ),
+    );
+    const client = new EmulationClient('http://emulator.test');
+    const controller = new AbortController();
+    const promise = client.exec('pc1', 'ping 8.8.8.8', { signal: controller.signal });
+    controller.abort();
+    await expect(promise).rejects.toThrow('Comando cancelado por el usuario.');
+  });
+
+  it('cancela automáticamente un comando que excede el timeout', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        (_url: string, init?: RequestInit) =>
+          new Promise((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () =>
+              reject(new DOMException('Aborted', 'AbortError')),
+            );
+          }),
+      ),
+    );
+    const client = new EmulationClient('http://emulator.test');
+    const promise = client.exec('pc1', 'ping 8.8.8.8', { timeoutMs: 100 });
+    vi.advanceTimersByTime(100);
+    await expect(promise).rejects.toThrow('El comando tardó más de 0.1 s y se canceló.');
   });
 });

@@ -4,6 +4,7 @@ from typing import Any
 
 FRR_IMAGE = "frrouting/frr:latest"
 HOST_IMAGE = "alpine:3.20"
+OVS_IMAGE = "openvswitch/ovs:3.3.0"
 ROUTER_TYPES = {"router", "mikrotik", "load-balancer", "firewall", "modem-ont"}
 SWITCH_TYPES = {"switch-l2", "switch-l3", "switch"}
 
@@ -17,6 +18,8 @@ class Interface:
     gateway: str | None = None
     enabled: bool = True
     kind: str = "ethernet"
+    vlan: int | None = None
+    mode: str | None = None
 
     @property
     def prefix(self) -> int:
@@ -46,6 +49,8 @@ class Device:
     def image(self) -> str:
         if self.type in ROUTER_TYPES:
             return FRR_IMAGE
+        if self.is_switch and bool(self.config.get("ovs")):
+            return OVS_IMAGE
         return HOST_IMAGE
 
     @property
@@ -74,6 +79,7 @@ class Link:
 class Topology:
     devices: list[Device] = field(default_factory=list)
     links: list[Link] = field(default_factory=list)
+    options: dict[str, Any] = field(default_factory=dict)
 
     def device(self, device_id: str) -> Device | None:
         for item in self.devices:
@@ -92,10 +98,16 @@ class Topology:
 
 
 def parse_topology(payload: dict[str, Any]) -> Topology:
+    options = payload.get("options") or {}
+    if not isinstance(options, dict):
+        options = {}
+    ovs_enabled = bool(options.get("ovs"))
+
     devices: list[Device] = []
     for raw in payload.get("devices", []):
         interfaces = []
         for raw_iface in raw.get("interfaces", []):
+            vlan = raw_iface.get("vlan")
             interfaces.append(
                 Interface(
                     id=str(raw_iface.get("id", "")),
@@ -105,15 +117,21 @@ def parse_topology(payload: dict[str, Any]) -> Topology:
                     gateway=raw_iface.get("gateway"),
                     enabled=bool(raw_iface.get("enabled", True)),
                     kind=str(raw_iface.get("kind", "ethernet")),
+                    vlan=int(vlan) if vlan is not None else None,
+                    mode=raw_iface.get("mode"),
                 )
             )
+        device_type = str(raw.get("type", "pc"))
+        config = dict(raw.get("config") or {})
+        if ovs_enabled and device_type in SWITCH_TYPES:
+            config["ovs"] = True
         devices.append(
             Device(
                 id=str(raw.get("id", "")),
                 name=str(raw.get("name", raw.get("id", "device"))),
-                type=str(raw.get("type", "pc")),
+                type=device_type,
                 interfaces=interfaces,
-                config=raw.get("config") or {},
+                config=config,
             )
         )
 
@@ -132,7 +150,13 @@ def parse_topology(payload: dict[str, Any]) -> Topology:
                 packet_loss_percent=raw.get("packetLossPercent"),
             )
         )
-    return Topology(devices=devices, links=links)
+    return Topology(devices=devices, links=links, options=options)
+
+
+def _synthetic_ovs_subnet(link_id: str) -> ipaddress.IPv4Network:
+    digest = sum((index + 1) * ord(char) for index, char in enumerate(link_id))
+    third = (digest % 250) + 1
+    return ipaddress.IPv4Network(f"169.254.{third}.0/30", strict=False)
 
 
 def link_network(link: Link, topology: Topology) -> ipaddress.IPv4Network:
@@ -140,6 +164,10 @@ def link_network(link: Link, topology: Topology) -> ipaddress.IPv4Network:
     target_iface = topology.interface(link.target, link.target_interface)
     candidates = [item for item in (source_iface, target_iface) if item and item.ip]
     if not candidates:
+        source = topology.device(link.source)
+        target = topology.device(link.target)
+        if topology.options.get("ovs") and source and target and source.is_switch and target.is_switch:
+            return _synthetic_ovs_subnet(link.id)
         raise ValueError(f"Enlace {link.id} sin IPs para derivar la subred")
     iface = candidates[0]
     return ipaddress.IPv4Network(f"{iface.ip}/{iface.prefix}", strict=False)
@@ -248,4 +276,28 @@ def host_commands(device: Device, interface_map: dict[str, str]) -> list[str]:
             default_gateway = iface.gateway
     if default_gateway:
         commands.append(f"ip route add default via {default_gateway}")
+    return commands
+
+
+def ovs_commands(device: Device, interface_map: dict[str, str]) -> list[str]:
+    bridge = "br0"
+    commands = [
+        "/usr/share/openvswitch/scripts/ovs-ctl start --system-id=random",
+        f"ovs-vsctl --may-exist add-br {bridge}",
+    ]
+    stp = device.config.get("stp") or {}
+    if stp.get("enabled"):
+        commands.append(f"ovs-vsctl set bridge {bridge} stp_enable=true")
+    for iface in device.interfaces:
+        container_iface = interface_map.get(iface.id)
+        if not container_iface or not iface.enabled:
+            continue
+        add = f"ovs-vsctl --may-exist add-port {bridge} {container_iface}"
+        if iface.mode == "access" and iface.vlan is not None:
+            add += f" tag={int(iface.vlan)}"
+        elif iface.mode == "trunk":
+            trunks = device.config.get("trunkVlans") or [10, 20]
+            trunk_values = ",".join(str(int(value)) for value in trunks)
+            add += f" trunks={trunk_values}"
+        commands.append(add)
     return commands

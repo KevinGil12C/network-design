@@ -15,6 +15,7 @@ La emulación real usa:
 
 - **FRR** (`frrouting/frr:latest`) para routers, firewall, balanceador, MikroTik simulado y ONT.
 - **Alpine Linux** (`alpine:3.20`) para PCs, laptops, servidores y demás hosts.
+- **Open vSwitch** (`openvswitch/ovs:3.3.0`) para switches reales cuando se activa el modo OVS (opt-in).
 - **Docker bridge networks** para cada segmento/enlace.
 - **`vtysh`** para routers y **`sh`** para hosts.
 
@@ -32,6 +33,8 @@ La emulación real usa:
 - Python 3.10 o superior (probado con Python 3.12).
 - Docker Engine 24+ o Docker Desktop con el daemon iniciado.
 - Permisos para ejecutar `docker network create`, `docker run` y `docker exec`.
+
+El instalador de Electron no incluye Docker ni el agente Python: usa el Docker Desktop instalado en el equipo y mantén el daemon iniciado. La simulación normal no requiere ninguno de los dos.
 
 Comprueba los requisitos:
 
@@ -59,6 +62,7 @@ Descarga las imágenes una sola vez:
 ```bash
 docker pull frrouting/frr:latest
 docker pull alpine:3.20
+docker pull openvswitch/ovs:3.3.0
 ```
 
 ## 4. Ejecución
@@ -96,6 +100,22 @@ npm run dev
 ```
 
 Abre `http://localhost:5173`.
+
+### Con la app de escritorio
+
+```bash
+docker info
+python -m emulator.agent --host 127.0.0.1 --port 8765
+release\win-unpacked\Network Design.exe
+```
+
+También puedes instalar `release\Network Design Setup 1.0.0.exe` y abrir **Network Design** desde el menú de Windows. El agente debe seguir ejecutándose en `127.0.0.1:8765` mientras dure la emulación; Docker Desktop debe estar iniciado.
+
+Si el agente está en otro equipo, define `VITE_EMULATOR_URL` **antes** de crear el instalador, porque Vite lo incorpora al build:
+
+```bash
+VITE_EMULATOR_URL=http://192.168.1.50:8765 npm run electron:package
+```
 
 ### Iniciar la emulación
 
@@ -141,6 +161,8 @@ El agente expone un servidor HTTP con CORS.
 | `POST` | `/api/topology/stop` | Elimina contenedores y redes con label `nd.managed=true`. |
 | `POST` | `/api/exec` | Ejecuta un comando real en un dispositivo. |
 
+Los comandos `/api/exec` se cortan a los 12 s en el agente; el terminal de la app usa `AbortController` con el mismo timeout y permite cancelarlos con `Ctrl+C`.
+
 Ejemplo de arranque manual:
 
 ```bash
@@ -162,10 +184,13 @@ curl -X POST http://127.0.0.1:8765/api/exec \
 | Tipo en la app | Contenedor | Comportamiento |
 | --- | --- | --- |
 | `router`, `mikrotik`, `load-balancer`, `firewall`, `modem-ont` | FRR | Interfaces IP, rutas estáticas, RIP, OSPF y BGP reales vía `vtysh`. |
-| `switch`, `switch-l2`, `switch-l3` | Sin contenedor | Se modelan como redes bridge de Docker compartidas por los enlaces. |
+| `switch`, `switch-l2`, `switch-l3` | Sin contenedor (default) | Se modelan como redes bridge de Docker compartidas por los enlaces. |
+| `switch`, `switch-l2`, `switch-l3` con `options.ovs=true` | Open vSwitch | Se crea contenedor OVS, `br0`, STP opcional, puertos access `tag=<vlan>` y trunks `trunks=10,20`. |
 | PCs, laptops, servidores, impresoras, cámaras, etc. | Alpine | Interfaces IP y gateway por defecto con `ip addr` / `ip route`. |
 
-Cada interfaz del lienzo se numera como `eth0`, `eth1`, etc., en el orden en que aparece en los enlaces. Cada enlace con IP genera una red Docker con la subred configurada en el extremo de origen.
+Cada interfaz del lienzo se numera como `eth0`, `eth1`, etc., en el orden en que aparece en los enlaces. Cada enlace con IP genera una red bridge gestionada. Esa red es **IPv6-interna** (`fd00:dead:<índice>::/64`) para que Docker no reserve la `.1` de la subred; las IPv4 del lienzo se asignan manualmente dentro de los contenedores con `ip addr` y se conectan al bridge con `--ip6`.
+
+> OVS es **opt-in**: sin `options.ovs=true` el comportamiento actual se mantiene. En modo OVS, los enlaces switch↔switch sin IP usan una subred sintética estable solo para crear el bridge Docker.
 
 ## 8. Configuración generada
 
@@ -197,6 +222,16 @@ Para hosts:
 ip addr add 192.168.1.10/24 dev eth0
 ip link set eth0 up
 ip route add default via 192.168.1.1
+```
+
+Para switches OVS (opt-in):
+
+```text
+/usr/share/openvswitch/scripts/ovs-ctl start --system-id=random
+ovs-vsctl --may-exist add-br br0
+ovs-vsctl set bridge br0 stp_enable=true
+ovs-vsctl --may-exist add-port br0 eth0 tag=10
+ovs-vsctl --may-exist add-port br0 eth1 trunks=10,20
 ```
 
 ## 9. Solución de problemas
@@ -302,16 +337,20 @@ Los comandos proprietary de IOS (`show ip nat translations`, `show ip dhcp bindi
 ```bash
 npm run typecheck
 npm test
+npm run test:watch
 npm run build
+npm run test:e2e:install
+npm run test:e2e
 npm run test:python
 ```
 
 Estado verificado:
 
 - TypeScript: OK.
-- Vitest: 45 tests en 12 archivos.
+- Vitest: 127 tests en 26 archivos.
 - Build de producción: OK.
-- Python `unittest`: 5 tests.
+- Playwright: 7 tests en 4 specs e2e.
+- Python `unittest`: 14 tests.
 
 ## 11. Archivos implicados
 

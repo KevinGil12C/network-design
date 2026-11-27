@@ -441,6 +441,93 @@ export function makeLease(
   };
 }
 
+function resolveDnsInRecords(
+  clean: string,
+  preferredType: DnsRecordType | undefined,
+  server: Device,
+  records: DnsRecord[],
+  steps: string[],
+  responseLabel: string,
+): DnsLookupResult | null {
+  const record = records.find(
+    (r) =>
+      r.name.toLowerCase().replace(/\.$/, '') === clean &&
+      (!preferredType || r.type === preferredType),
+  );
+  if (!record) return null;
+  steps.push(responseLabel);
+  if (record.type === 'A') {
+    if (!isValidIp(record.value)) {
+      steps.push(`Registro A inválido: ${record.value}`);
+      return null;
+    }
+    steps.push(`A ${record.name} → ${record.value} (TTL ${record.ttl})`);
+    return {
+      success: true,
+      name: clean,
+      ip: record.value,
+      record,
+      serverId: server.id,
+      serverName: server.name,
+      steps,
+      message: `${clean} resuelve a ${record.value}`,
+    };
+  }
+  if (record.type === 'MX') {
+    const mxTarget = record.value.trim().toLowerCase().replace(/\.$/, '');
+    steps.push(`MX ${record.name} → ${mxTarget}`);
+    if (isValidIp(mxTarget)) {
+      return {
+        success: true,
+        name: clean,
+        ip: mxTarget,
+        record,
+        serverId: server.id,
+        serverName: server.name,
+        steps,
+        message: `MX ${clean} resuelve a ${mxTarget}`,
+      };
+    }
+    const aRec = records.find(
+      (r) => r.type === 'A' && r.name.toLowerCase().replace(/\.$/, '') === mxTarget,
+    );
+    if (aRec && isValidIp(aRec.value)) {
+      steps.push(`A ${aRec.name} → ${aRec.value}`);
+      return {
+        success: true,
+        name: clean,
+        ip: aRec.value,
+        record: aRec,
+        serverId: server.id,
+        serverName: server.name,
+        steps,
+        message: `MX ${clean} → ${mxTarget} (${aRec.value})`,
+      };
+    }
+    steps.push(`MX ${record.name} → ${mxTarget} sin registro A resoluble`);
+    return null;
+  }
+  const alias = records.find(
+    (r) => r.name.toLowerCase().replace(/\.$/, '') === record.value.toLowerCase().replace(/\.$/, ''),
+  );
+  if (alias && alias.type === 'A' && isValidIp(alias.value)) {
+    steps.push(`CNAME ${record.name} → ${record.value}`);
+    steps.push(`A ${alias.name} → ${alias.value}`);
+    return {
+      success: true,
+      name: clean,
+      ip: alias.value,
+      record: alias,
+      serverId: server.id,
+      serverName: server.name,
+      steps,
+      message: `${clean} resuelve a ${alias.value} vía CNAME`,
+    };
+  }
+  steps.push(`CNAME ${record.name} → ${record.value} sin registro A resoluble`);
+  return null;
+}
+
 export function resolveDns(
   name: string,
   devices: Device[],
@@ -461,82 +548,30 @@ export function resolveDns(
   for (const device of devices) {
     const dns = device.config.services.dns;
     if (!dns.enabled) continue;
-    const record = dns.records.find(
-      (r) =>
-        r.name.toLowerCase().replace(/\.$/, '') === clean &&
-        (!preferredType || r.type === preferredType),
+    const result = resolveDnsInRecords(
+      clean,
+      preferredType,
+      device,
+      dns.records,
+      steps,
+      `Respuesta autoritativa de ${device.name}`,
     );
-    if (!record) continue;
-    steps.push(`Respuesta autoritativa de ${device.name}`);
-    if (record.type === 'A') {
-      if (!isValidIp(record.value)) {
-        steps.push(`Registro A inválido: ${record.value}`);
-        continue;
-      }
-      steps.push(`A ${record.name} → ${record.value} (TTL ${record.ttl})`);
-      return {
-        success: true,
-        name: clean,
-        ip: record.value,
-        record,
-        serverId: device.id,
-        serverName: device.name,
-        steps,
-        message: `${clean} resuelve a ${record.value}`,
-      };
-    }
-    if (record.type === 'MX') {
-      const mxTarget = record.value.trim().toLowerCase().replace(/\.$/, '');
-      steps.push(`MX ${record.name} → ${mxTarget}`);
-      if (isValidIp(mxTarget)) {
-        return {
-          success: true,
-          name: clean,
-          ip: mxTarget,
-          record,
-          serverId: device.id,
-          serverName: device.name,
-          steps,
-          message: `MX ${clean} resuelve a ${mxTarget}`,
-        };
-      }
-      const aRec = dns.records.find(
-        (r) => r.type === 'A' && r.name.toLowerCase().replace(/\.$/, '') === mxTarget,
-      );
-      if (aRec && isValidIp(aRec.value)) {
-        steps.push(`A ${aRec.name} → ${aRec.value}`);
-        return {
-          success: true,
-          name: clean,
-          ip: aRec.value,
-          record: aRec,
-          serverId: device.id,
-          serverName: device.name,
-          steps,
-          message: `MX ${clean} → ${mxTarget} (${aRec.value})`,
-        };
-      }
-      steps.push(`MX ${record.name} → ${mxTarget} sin registro A resoluble`);
-      continue;
-    }
-    const alias = dns.records.find(
-      (r) => r.name.toLowerCase().replace(/\.$/, '') === record.value.toLowerCase().replace(/\.$/, ''),
+    if (result) return result;
+  }
+
+  for (const device of devices) {
+    if (device.type !== 'cloud') continue;
+    const isp = device.config.services.isp;
+    if (!isp) continue;
+    const result = resolveDnsInRecords(
+      clean,
+      preferredType,
+      device,
+      isp.publicWebHosts,
+      steps,
+      `Respuesta DNS pública de ${device.name}`,
     );
-    if (alias && alias.type === 'A' && isValidIp(alias.value)) {
-      steps.push(`CNAME ${record.name} → ${record.value}`);
-      steps.push(`A ${alias.name} → ${alias.value}`);
-      return {
-        success: true,
-        name: clean,
-        ip: alias.value,
-        record: alias,
-        serverId: device.id,
-        serverName: device.name,
-        steps,
-        message: `${clean} resuelve a ${alias.value} vía CNAME`,
-      };
-    }
-    steps.push(`CNAME ${record.name} → ${record.value} sin registro A resoluble`);
+    if (result) return result;
   }
 
   steps.push('NXDOMAIN: el nombre no existe en ningún servidor DNS habilitado');

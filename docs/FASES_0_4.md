@@ -113,7 +113,29 @@ Objetivo: salir del navegador y ejecutar dispositivos reales sin depender de Pac
 
 Detalles completos de instalación, uso, API y solución de problemas: [EMULACION_REAL.md](./EMULACION_REAL.md).
 
-> Limitación actual: en el entorno donde se desarrolló no había Docker (`docker: command not found`), por lo que no se pudieron levantar contenedores en vivo. Sí se validaron la API, el parseo de topología, la generación de configuración y la integración frontend con mocks.
+> Nota: en una primera fase del entorno no había Docker (`docker: command not found`), pero después se validó la emulación real con contenedores FRR/Alpine y pings entre equipos. La documentación de instalación sigue siendo necesaria porque depende de Docker en PATH.
+
+## Trabajo posterior a la fase 5
+
+- Menús y pestañas filtradas por tipo de equipo en `DeviceDesktopModal.tsx` y `RightInspector.tsx`.
+- Copiar/pegar centralizado en `src/utils/clipboard.ts`, con fallback por textarea cuando `navigator.clipboard` no está disponible.
+- Campo `Dominio local` y cliente de correo con resolución `MX`/`A`.
+- Enlaces Wi-Fi opcionales con puntos animados en el lienzo.
+- Ping simulado a IP pública sin falsos errores de DNS y ping real limitado a cuatro ecos.
+- Timeout de 12 s en el agente Python y cancelación con `Ctrl+C` mediante `AbortController` en el cliente.
+- Modo laboratorio con 6 escenarios, validadores puros, pistas, puntaje, progreso persistido y solución de referencia.
+- Informe HTML autocontenido con tablas, resultados de ping/traza, vista previa, descarga e impresión/PDF.
+- ISP simulado con DNS público, hosts web, relay de correo y NAT hacia la plantilla “Matriz + ISP simulado”.
+- Syslog centralizado en el store y monitor con pestañas `Paquetes`, `Syslog` y `Alertas`.
+- Versiones guardadas con nombre, diff de altas/bajas/cambios y restauración confirmada.
+- Importación YAML/Mermaid con validación previa y exportación Mermaid desde `TopBar`.
+- Visor PCAP con filtros, streams y exportación CSV/JSON/PCAP.
+- Switches OVS opcionales con VLAN/trunk/STP, activados por `options.ovs` y `config.ovs`.
+- Tests de componentes con jsdom, specs Playwright, `docs_check.py` y CI en GitHub Actions.
+- Interfaz bilingüe español/inglés con preferencia persistida, conmutador en `TopBar` y traducción de textos heredados en UI.
+- Sincronización del workspace entre pestañas mediante `BroadcastChannel` y resolución por revisión.
+- Registro de plugins de dispositivos desde manifiestos JSON, con capacidades y toolbox extensible.
+- Empaquetado Electron con rutas relativas, `electron:dir` portable y `electron:package` NSIS; la emulación real usa Docker Desktop local y agente Python externo.
 
 ## Validación global
 
@@ -121,14 +143,21 @@ Detalles completos de instalación, uso, API y solución de problemas: [EMULACIO
 npm run typecheck
 npm test
 npm run build
+npm run test:e2e:install
+npm run test:e2e
 npm run test:python
+python scripts/docs_check.py --tests 127 --files 26 --python 14
+git diff --check
 ```
 
 Último resultado:
 
 - TypeScript: OK.
-- Vitest: **45 tests en 12 archivos**.
+- Vitest: **127 tests en 26 archivos**.
 - Build: OK.
-- Python unittest: **5 tests**.
+- Playwright: **7 tests en 4 specs e2e**.
+- Electron: `electron:dir` genera `release/win-unpacked` y `electron:package` genera `release\Network Design Setup 1.0.0.exe`.
+- Python unittest: **14 tests**.
+- Docs-check: OK.
 
 Sin commits realizados; todos los cambios quedaron en el árbol de trabajo.

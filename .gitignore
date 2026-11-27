@@ -4,6 +4,7 @@ node_modules/
 # Build output
 dist/
 dist-ssr/
+release/
 
 # Local env and editor files
 .env
@@ -24,3 +25,12 @@ pnpm-debug.log*
 
 # TypeScript cache
 *.tsbuildinfo
+
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+__pycache__/
+*.pyc
+
+cambios-next.md

@@ -5,6 +5,7 @@ from typing import Any
 
 from .config import (
     HOST_IMAGE,
+    OVS_IMAGE,
     Device,
     Interface,
     Topology,
@@ -13,6 +14,7 @@ from .config import (
     host_commands,
     link_network,
     network_name,
+    ovs_commands,
 )
 
 
@@ -35,6 +37,10 @@ class DockerError(RuntimeError):
     pass
 
 
+def _is_ovs_switch(device: Device | None) -> bool:
+    return bool(device and device.is_switch and device.config.get("ovs"))
+
+
 def build_plan(topology: Topology) -> tuple[list[NetworkPlan], dict[str, dict[str, str]]]:
     plans: dict[str, NetworkPlan] = {}
     for link in topology.links:
@@ -44,9 +50,11 @@ def build_plan(topology: Topology) -> tuple[list[NetworkPlan], dict[str, dict[st
         target = topology.device(link.target)
         if not source or not target:
             continue
-        if source.is_switch:
+        source_ovs = _is_ovs_switch(source)
+        target_ovs = _is_ovs_switch(target)
+        if source.is_switch and not source_ovs:
             name = network_name(f"switch-{source.id}")
-        elif target.is_switch:
+        elif target.is_switch and not target_ovs:
             name = network_name(f"switch-{target.id}")
         else:
             name = network_name(f"link-{link.id}")
@@ -59,17 +67,21 @@ def build_plan(topology: Topology) -> tuple[list[NetworkPlan], dict[str, dict[st
             (source, link.source_interface),
             (target, link.target_interface),
         ):
-            if device.is_switch:
+            if device.is_switch and not _is_ovs_switch(device):
                 continue
             iface = topology.interface(device.id, interface_id)
-            if not iface or not iface.ip:
+            if not iface:
+                continue
+            if not iface.ip and not _is_ovs_switch(device):
                 continue
             plan.attachments.append(
-                Attachment(device=device, interface=iface, ip=iface.ip)
+                Attachment(device=device, interface=iface, ip=iface.ip or "")
             )
 
     interface_maps: dict[str, dict[str, str]] = {
-        device.id: {} for device in topology.devices if not device.is_switch
+        device.id: {}
+        for device in topology.devices
+        if not device.is_switch or _is_ovs_switch(device)
     }
     for plan in plans.values():
         for attachment in plan.attachments:
@@ -114,7 +126,7 @@ class DockerBackend:
             )
 
         for device in topology.devices:
-            if device.is_switch:
+            if device.is_switch and not _is_ovs_switch(device):
                 continue
             args = [
                 "docker",
@@ -134,6 +146,8 @@ class DockerBackend:
                 self.label,
             ]
             if device.image == HOST_IMAGE:
+                args.extend(["--entrypoint", "/bin/sh", device.image, "-c", "sleep infinity"])
+            elif device.image == OVS_IMAGE:
                 args.extend(["--entrypoint", "/bin/sh", device.image, "-c", "sleep infinity"])
             else:
                 startup = (
@@ -162,7 +176,7 @@ class DockerBackend:
                 )
 
         for device in topology.devices:
-            if device.is_switch:
+            if device.is_switch and not _is_ovs_switch(device):
                 continue
             name = container_name(device)
             for container_iface in interface_maps.get(device.id, {}).values():
@@ -176,14 +190,15 @@ class DockerBackend:
             )
 
         for device in topology.devices:
-            if device.is_switch:
+            if device.is_switch and not _is_ovs_switch(device):
                 continue
             mapping = interface_maps.get(device.id, {})
-            commands = (
-                frr_commands(device, mapping)
-                if device.is_router
-                else host_commands(device, mapping)
-            )
+            if _is_ovs_switch(device):
+                commands = ovs_commands(device, mapping)
+            elif device.is_router:
+                commands = frr_commands(device, mapping)
+            else:
+                commands = host_commands(device, mapping)
             if commands:
                 self.apply_config(device, commands)
 
@@ -239,7 +254,8 @@ class DockerBackend:
 
     def exec_command(self, device: Device, command: str) -> str:
         name = container_name(device)
-        if device.is_router:
+        stripped = command.strip()
+        if device.is_router and not stripped.startswith("ovs-"):
             result = self._run(
                 ["docker", "exec", name, "vtysh", "-c", command], check=False, timeout=12
             )

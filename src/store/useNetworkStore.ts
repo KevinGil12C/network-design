@@ -11,18 +11,24 @@ import type {
   DeviceType,
   Link,
   MediaType,
+  NamedSnapshot,
   Notification,
   PacketLogEntry,
   PacketResult,
   PingBurstResult,
   SimMode,
   SimPacket,
+  SnapshotDiffEntry,
   SubnetZone,
+  SyslogEntry,
   ToolMode,
   ViewMode,
   VlsmAllocation,
 } from '../types/network';
 import type { DhcpResult as DhcpFlowResult } from '../engine/servicesEngine';
+import { detectNetworkAlerts } from '../engine/alertEngine';
+import { evaluateLab } from '../engine/labEngine';
+import { compareSnapshotJson } from '../engine/snapshotEngine';
 import {
   createDevice,
   createInterface,
@@ -48,9 +54,13 @@ import {
   requestDhcpForDevice,
 } from '../engine/servicesEngine';
 import { TUTORIALS } from '../data/tutorials';
+import { LAB_SCENARIOS } from '../data/labs';
 import { getTemplate, emptyWorkspace } from '../data/templates';
 
 const STORAGE_KEY = 'network-design:workspace:v1';
+const SNAPSHOTS_KEY = 'network-design:snapshots:v1';
+const LAB_KEY = 'network-design:labs:v1';
+const SYSLOG_KEY = 'network-design:syslog:v1';
 
 export interface Snapshot {
   devices: Device[];
@@ -85,6 +95,10 @@ export interface NetworkState {
   pingBurstCount: number;
   tutorialProgress: Record<string, string[]>;
   activeTutorialId: string | null;
+  labProgress: Record<string, string[]>;
+  activeLabId: string | null;
+  namedSnapshots: NamedSnapshot[];
+  syslogEvents: SyslogEntry[];
   desktopDeviceId: string | null;
 }
 
@@ -157,6 +171,18 @@ export interface NetworkActions {
   refreshTutorials: () => void;
   setActiveTutorial: (id: string | null) => void;
   resetTutorial: (id: string) => void;
+  refreshLabs: () => void;
+  setActiveLab: (id: string | null) => void;
+  resetLab: (id: string) => void;
+  loadLab: (id: string) => boolean;
+  loadLabSolution: () => boolean;
+  addSyslogEntry: (entry: Omit<SyslogEntry, 'id'>) => void;
+  refreshAlerts: () => void;
+  clearSyslogEvents: () => void;
+  saveNamedSnapshot: (name?: string) => boolean;
+  deleteNamedSnapshot: (id: string) => void;
+  restoreNamedSnapshot: (id: string) => boolean;
+  compareNamedSnapshot: (id: string) => SnapshotDiffEntry[];
 }
 
 export type NetworkStore = NetworkState & NetworkActions;
@@ -176,6 +202,60 @@ function snapshot(state: Snapshot): Snapshot {
 
 function historyWith(state: Snapshot & { history: Snapshot[] }): Snapshot[] {
   return [...state.history, snapshot(state)].slice(-60);
+}
+
+function readStored<T>(key: string, fallback: T): T {
+  try {
+    if (typeof localStorage === 'undefined') return fallback;
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeStored(key: string, value: unknown): void {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    return;
+  }
+}
+
+function mergeSyslog(current: SyslogEntry[], incoming: SyslogEntry[]): SyslogEntry[] {
+  const map = new Map<string, SyslogEntry>();
+  for (const entry of [...incoming, ...current]) {
+    const key = `${entry.source}\u0000${entry.message}`;
+    if (!map.has(key)) map.set(key, entry);
+  }
+  return Array.from(map.values())
+    .sort((a, b) => b.timestamp - a.timestamp)
+    .slice(0, 500);
+}
+
+function evaluateLabs(ctx: Snapshot): Record<string, string[]> {
+  const progress: Record<string, string[]> = {};
+  for (const lab of LAB_SCENARIOS) {
+    const result = evaluateLab(lab, ctx.devices, ctx.links, ctx.zones);
+    progress[lab.id] = result.completed;
+  }
+  return progress;
+}
+
+function loadLabState(): { activeLabId: string | null; labProgress: Record<string, string[]> } {
+  const stored = readStored<{ activeLabId?: string | null; labProgress?: Record<string, string[]> }>(
+    LAB_KEY,
+    {},
+  );
+  return {
+    activeLabId: stored.activeLabId ?? null,
+    labProgress: stored.labProgress ?? {},
+  };
+}
+
+function persistLabState(state: { activeLabId: string | null; labProgress: Record<string, string[]> }): void {
+  writeStored(LAB_KEY, state);
 }
 
 function normalizeDevices(devices: Device[]): Device[] {
@@ -242,11 +322,18 @@ function withDerived(
   const links = partial.links ?? state.links;
   const zones = partial.zones ?? state.zones;
   const ctx: Snapshot = { devices, links, zones };
+  const alerts = detectNetworkAlerts(devices, links, state.packetLogs ?? []);
+  const syslogEvents = mergeSyslog(state.syslogEvents ?? [], alerts);
+  const labProgress = evaluateLabs(ctx);
+  writeStored(SYSLOG_KEY, syslogEvents);
+  persistLabState({ activeLabId: state.activeLabId, labProgress });
   return {
     ...partial,
     history: recordHistory ? historyWith(state) : state.history,
     future: recordHistory ? [] : state.future,
     tutorialProgress: evaluateTutorials(ctx),
+    labProgress,
+    syslogEvents,
   };
 }
 
@@ -255,6 +342,7 @@ function makeZoneId(): string {
 }
 
 const initial = emptyWorkspace();
+const storedLabState = loadLabState();
 
 export const useNetworkStore = create<NetworkStore>((set, get) => ({
   devices: initial.devices,
@@ -282,6 +370,10 @@ export const useNetworkStore = create<NetworkStore>((set, get) => ({
   pingBurstCount: 1,
   tutorialProgress: evaluateTutorials({ devices: initial.devices, links: initial.links, zones: initial.zones }),
   activeTutorialId: 'lan-basica',
+  labProgress: storedLabState.labProgress,
+  activeLabId: storedLabState.activeLabId,
+  namedSnapshots: readStored<NamedSnapshot[]>(SNAPSHOTS_KEY, []),
+  syslogEvents: readStored<SyslogEntry[]>(SYSLOG_KEY, []),
   desktopDeviceId: null,
 
   setView: (view) => set({ view }),
@@ -894,6 +986,7 @@ export const useNetworkStore = create<NetworkStore>((set, get) => ({
       simPackets: [packet, ...s.simPackets].slice(0, 32),
       packetLogs: [logEntry, ...s.packetLogs].slice(0, 150),
     }));
+    get().refreshAlerts();
   },
 
   sendPing: async (sourceId, targetId) => {
@@ -1008,6 +1101,7 @@ export const useNetworkStore = create<NetworkStore>((set, get) => ({
       history: state.history.slice(0, -1),
       future: [current, ...state.future].slice(0, 60),
       tutorialProgress: evaluateTutorials(previous),
+      labProgress: evaluateLabs(previous),
       selectedDeviceId: null,
       selectedLinkId: null,
       selectedZoneId: null,
@@ -1033,6 +1127,7 @@ export const useNetworkStore = create<NetworkStore>((set, get) => ({
       history: [...state.history, current].slice(-60),
       future: state.future.slice(1),
       tutorialProgress: evaluateTutorials(next),
+      labProgress: evaluateLabs(next),
       selectedDeviceId: null,
       selectedLinkId: null,
       selectedZoneId: null,
@@ -1064,7 +1159,10 @@ export const useNetworkStore = create<NetworkStore>((set, get) => ({
       lastPacket: null,
       simPackets: [],
       tutorialProgress: evaluateTutorials(ctx),
+      labProgress: evaluateLabs(ctx),
+      activeLabId: null,
     });
+    persistLabState({ activeLabId: null, labProgress: evaluateLabs(ctx) });
     get().addNotification({
       type: 'success',
       title: `Plantilla "${template.name}" cargada`,
@@ -1089,7 +1187,10 @@ export const useNetworkStore = create<NetworkStore>((set, get) => ({
       lastPacket: null,
       simPackets: [],
       tutorialProgress: evaluateTutorials({ devices: [], links: [], zones: [] }),
+      labProgress: evaluateLabs({ devices: [], links: [], zones: [] }),
+      activeLabId: null,
     });
+    persistLabState({ activeLabId: null, labProgress: evaluateLabs({ devices: [], links: [], zones: [] }) });
   },
 
   exportJson: () => {
@@ -1156,7 +1257,10 @@ export const useNetworkStore = create<NetworkStore>((set, get) => ({
         lastPacket: null,
         simPackets: [],
         tutorialProgress: evaluateTutorials(ctx),
+        labProgress: evaluateLabs(ctx),
+        activeLabId: null,
       });
+      persistLabState({ activeLabId: null, labProgress: evaluateLabs(ctx) });
       if (!silent) {
         get().addNotification({ type: 'success', title: 'Proyecto importado', message: 'La topología se cargó correctamente.' });
       }
@@ -1209,6 +1313,180 @@ export const useNetworkStore = create<NetworkStore>((set, get) => ({
   resetTutorial: (id) => {
     set((state) => ({ tutorialProgress: { ...state.tutorialProgress, [id]: [] } }));
     get().refreshTutorials();
+  },
+
+  refreshLabs: () => {
+    const state = get();
+    const ctx: Snapshot = { devices: state.devices, links: state.links, zones: state.zones };
+    const labProgress = evaluateLabs(ctx);
+    set({ labProgress });
+    persistLabState({ activeLabId: state.activeLabId, labProgress });
+  },
+
+  setActiveLab: (activeLabId) => {
+    set({ activeLabId });
+    persistLabState({ activeLabId, labProgress: get().labProgress });
+  },
+
+  resetLab: (id) => {
+    set((state) => ({ labProgress: { ...state.labProgress, [id]: [] } }));
+    get().refreshLabs();
+  },
+
+  loadLab: (id) => {
+    const lab = LAB_SCENARIOS.find((item) => item.id === id);
+    if (!lab) return false;
+    const topology = clone(lab.initialTopology);
+    const devices = normalizeDevices(topology.devices);
+    const ctx: Snapshot = { devices, links: topology.links, zones: topology.zones };
+    const labProgress = evaluateLabs(ctx);
+    set((state) => ({
+      devices,
+      links: topology.links,
+      zones: topology.zones,
+      notes: topology.notes ?? [],
+      workspaceName: lab.title,
+      selectedDeviceId: null,
+      selectedLinkId: null,
+      selectedZoneId: null,
+      selectedNoteId: null,
+      desktopDeviceId: null,
+      view: 'logical',
+      history: [],
+      future: [],
+      lastPacket: null,
+      lastBurst: null,
+      simPackets: [],
+      packetLogs: [],
+      tutorialProgress: evaluateTutorials(ctx),
+      labProgress,
+      activeLabId: lab.id,
+      syslogEvents: mergeSyslog(
+        state.syslogEvents,
+        detectNetworkAlerts(devices, topology.links, []),
+      ),
+    }));
+    persistLabState({ activeLabId: lab.id, labProgress });
+    get().addNotification({
+      type: 'success',
+      title: `Laboratorio "${lab.title}" cargado`,
+      message: 'Completa los objetivos del panel para avanzar.',
+    });
+    return true;
+  },
+
+  loadLabSolution: () => {
+    const lab = LAB_SCENARIOS.find((item) => item.id === get().activeLabId);
+    if (!lab) return false;
+    const topology = clone(lab.solution);
+    const devices = normalizeDevices(topology.devices);
+    const ctx: Snapshot = { devices, links: topology.links, zones: topology.zones };
+    const labProgress = evaluateLabs(ctx);
+    set((state) => ({
+      devices,
+      links: topology.links,
+      zones: topology.zones,
+      notes: topology.notes ?? [],
+      workspaceName: `${lab.title} · Solución`,
+      selectedDeviceId: null,
+      selectedLinkId: null,
+      selectedZoneId: null,
+      selectedNoteId: null,
+      desktopDeviceId: null,
+      history: [],
+      future: [],
+      lastPacket: null,
+      lastBurst: null,
+      simPackets: [],
+      packetLogs: [],
+      tutorialProgress: evaluateTutorials(ctx),
+      labProgress,
+      syslogEvents: mergeSyslog(
+        state.syslogEvents,
+        detectNetworkAlerts(devices, topology.links, []),
+      ),
+    }));
+    persistLabState({ activeLabId: lab.id, labProgress });
+    get().addNotification({
+      type: 'info',
+      title: 'Solución cargada',
+      message: 'Puedes compararla con tu diseño antes de continuar.',
+    });
+    return true;
+  },
+
+  addSyslogEntry: (entry) => {
+    const complete: SyslogEntry = {
+      ...entry,
+      id: `syslog-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+    };
+    set((state) => ({ syslogEvents: mergeSyslog([complete], state.syslogEvents) }));
+    writeStored(SYSLOG_KEY, get().syslogEvents);
+  },
+
+  refreshAlerts: () => {
+    const state = get();
+    const alerts = detectNetworkAlerts(state.devices, state.links, state.packetLogs);
+    const syslogEvents = mergeSyslog(alerts, state.syslogEvents);
+    set({ syslogEvents });
+    writeStored(SYSLOG_KEY, syslogEvents);
+  },
+
+  clearSyslogEvents: () => {
+    set({ syslogEvents: [] });
+    writeStored(SYSLOG_KEY, []);
+  },
+
+  saveNamedSnapshot: (name) => {
+    const trimmed = name?.trim();
+    const fallback = `Versión ${new Date().toLocaleString('es-ES')}`;
+    const entry: NamedSnapshot = {
+      id: `snap-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+      name: trimmed || fallback,
+      createdAt: new Date().toISOString(),
+      json: get().exportJson(),
+    };
+    const namedSnapshots = [entry, ...get().namedSnapshots].slice(0, 20);
+    set({ namedSnapshots });
+    writeStored(SNAPSHOTS_KEY, namedSnapshots);
+    get().addNotification({
+      type: 'success',
+      title: 'Versión guardada',
+      message: `${entry.name} · ${get().devices.length} equipos`,
+    });
+    return true;
+  },
+
+  deleteNamedSnapshot: (id) => {
+    const namedSnapshots = get().namedSnapshots.filter((item) => item.id !== id);
+    set({ namedSnapshots });
+    writeStored(SNAPSHOTS_KEY, namedSnapshots);
+  },
+
+  restoreNamedSnapshot: (id) => {
+    const snapshotEntry = get().namedSnapshots.find((item) => item.id === id);
+    if (!snapshotEntry) return false;
+    const ok = get().importJson(snapshotEntry.json);
+    if (ok) {
+      get().addNotification({
+        type: 'success',
+        title: 'Versión restaurada',
+        message: snapshotEntry.name,
+      });
+    }
+    return ok;
+  },
+
+  compareNamedSnapshot: (id) => {
+    const snapshotEntry = get().namedSnapshots.find((item) => item.id === id);
+    if (!snapshotEntry) return [];
+    const state = get();
+    return compareSnapshotJson(snapshotEntry.json, {
+      devices: state.devices,
+      links: state.links,
+      zones: state.zones,
+      notes: state.notes,
+    });
   },
 }));
 

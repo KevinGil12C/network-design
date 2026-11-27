@@ -20,25 +20,10 @@ import type {
   VirtualHostRoute,
 } from '../../types/network';
 import { DB_ENGINE_META } from '../../engine/servicesEngine';
+import { copyToClipboard, pasteFromClipboard } from '../../utils/clipboard';
 import { Badge, Button, Field, Input, SmallInput, SmallSelect, Textarea, Toggle } from '../ui/primitives';
 
 type UpdateServices = (updater: (current: DeviceServices) => DeviceServices) => void;
-
-async function copyText(text: string): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(text);
-  } catch {
-    return;
-  }
-}
-
-async function pasteText(): Promise<string> {
-  try {
-    return await navigator.clipboard.readText();
-  } catch {
-    return '';
-  }
-}
 
 // ============================================================================
 // TAB: BASE DE DATOS (MySQL / PostgreSQL / SQL Server)
@@ -575,7 +560,7 @@ export function FileServiceTab({
             className="px-2"
             onClick={() => {
               setClipboardText(newFile.content);
-              void copyText(newFile.content);
+              void copyToClipboard(newFile.content);
             }}
           >
             <Copy size={11} />
@@ -585,7 +570,7 @@ export function FileServiceTab({
             variant="secondary"
             className="px-2"
             onClick={async () => {
-              const text = await pasteText();
+              const text = await pasteFromClipboard();
               if (!text) return;
               setClipboardText(text);
               setNewFile((s) => ({ ...s, content: text }));

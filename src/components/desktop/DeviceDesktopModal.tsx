@@ -34,6 +34,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import type {
+  BuiltinDeviceType,
   Device,
   DeviceServices,
   DhcpPool,
@@ -41,13 +42,13 @@ import type {
   NatRule,
   SipExtension,
 } from '../../types/network';
-import { DEVICE_META, isEndDevice, isServerLike, primaryInterface } from '../../engine/deviceFactory';
+import { isEndDevice, isServerLike, primaryInterface } from '../../engine/deviceFactory';
+import { getDeviceMeta, pluginCapabilities } from '../../plugins/devicePlugins';
 import { maskToPrefix } from '../../engine/subnetting';
 import { emulationClient } from '../../engine/emulationClient';
 import {
   ciscoPrompt,
   createCiscoSession,
-  deviceShell,
   getCompletions,
   runCiscoCommand,
   runLinuxCommand,
@@ -64,7 +65,8 @@ import {
   type WebFetchResult,
 } from '../../engine/servicesEngine';
 import { useDesktopDevice, useNetworkStore } from '../../store/useNetworkStore';
-import { DeviceIcon } from '../DeviceIcon';
+import { copyToClipboard, pasteFromClipboard } from '../../utils/clipboard';
+import { DeviceIcon } from '../canvas/DeviceIcon';
 import { DbClientApp, FileClientApp, MailClientApp } from './EnterpriseClients';
 import { OmadaControllerApp } from './OmadaControllerApp';
 import {
@@ -86,7 +88,7 @@ import {
   cn,
 } from '../ui/primitives';
 
-type DesktopApp = 'network' | 'terminal' | 'browser' | 'db' | 'mail' | 'files' | 'omada' | 'services';
+export type DesktopApp = 'network' | 'terminal' | 'browser' | 'db' | 'mail' | 'files' | 'omada' | 'services';
 
 interface AppDefinition {
   id: DesktopApp;
@@ -96,9 +98,7 @@ interface AppDefinition {
 
 type ServiceTab = 'dhcp' | 'dns' | 'http' | 'database' | 'mail' | 'files' | 'syslog' | 'pbx';
 
-const ENDPOINT_TYPES = new Set<Device['type']>(['pc', 'laptop', 'smartphone']);
-
-const SERVICE_TABS_BY_TYPE: Partial<Record<Device['type'], ServiceTab[]>> = {
+const SERVICE_TABS_BY_TYPE: Partial<Record<BuiltinDeviceType, ServiceTab[]>> = {
   'server-web': ['http', 'dns'],
   'server-db': ['database'],
   'server-mail': ['mail', 'dns'],
@@ -110,38 +110,23 @@ const SERVICE_TABS_BY_TYPE: Partial<Record<Device['type'], ServiceTab[]>> = {
   'license-server': ['http'],
 };
 
-function desktopAppsFor(device: Device, terminalKind: string): DesktopApp[] {
+export function desktopAppsFor(device: Device, terminalKind: string): DesktopApp[] {
   const apps: DesktopApp[] = ['network'];
+  const capabilities = pluginCapabilities(device.type);
   if (terminalKind !== 'none') apps.push('terminal');
-  if (ENDPOINT_TYPES.has(device.type)) {
+  if (capabilities.endpoint && !capabilities.server && terminalKind !== 'none') {
     apps.push('browser');
     apps.push('mail');
   }
   if (device.type === 'omada-controller') apps.push('omada');
-  if (isServerLike(device)) apps.push('services');
+  if (capabilities.server) apps.push('services');
   return apps;
 }
 
-function serviceTabsFor(device: Device): ServiceTab[] {
+export function serviceTabsFor(device: Device): ServiceTab[] {
   const all: ServiceTab[] = ['dhcp', 'dns', 'http', 'database', 'mail', 'files', 'syslog', 'pbx'];
-  const allowed = SERVICE_TABS_BY_TYPE[device.type];
+  const allowed = SERVICE_TABS_BY_TYPE[device.type as BuiltinDeviceType];
   return allowed ? all.filter((tab) => allowed.includes(tab)) : all;
-}
-
-async function writeClipboard(text: string): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(text);
-  } catch {
-    return;
-  }
-}
-
-async function readClipboard(): Promise<string> {
-  try {
-    return await navigator.clipboard.readText();
-  } catch {
-    return '';
-  }
 }
 
 function boundEmulatorCommand(command: string, terminalKind: string): string {
@@ -176,7 +161,7 @@ export function DeviceDesktopModal() {
 }
 
 function DesktopWindow({ device, onClose }: { device: Device; onClose: () => void }) {
-  const terminalKind = deviceShell(device);
+  const terminalKind = getDeviceMeta(device.type).terminal;
   const [app, setApp] = useState<DesktopApp>('network');
 
   const apps = useMemo<AppDefinition[]>(() => {
@@ -209,7 +194,7 @@ function DesktopWindow({ device, onClose }: { device: Device; onClose: () => voi
   }, [device, terminalKind]);
 
   const activeApp = apps.some((entry) => entry.id === app) ? app : 'network';
-  const meta = DEVICE_META[device.type];
+  const meta = getDeviceMeta(device.type);
 
   return (
     <Modal
@@ -724,7 +709,7 @@ function NetworkApp({ device }: { device: Device }) {
 }
 
 function TerminalApp({ device }: { device: Device }) {
-  const terminalKind = deviceShell(device);
+  const terminalKind = getDeviceMeta(device.type).terminal;
   const containerRef = useRef<HTMLDivElement>(null);
   const termRef = useRef<XTerm | null>(null);
   const [resetKey, setResetKey] = useState(0);
@@ -787,6 +772,9 @@ function TerminalApp({ device }: { device: Device }) {
     const history: string[] = [];
     let historyIndex = -1;
     let line = '';
+    let activeEmulatorController: AbortController | null = null;
+    let awaitingCommand = false;
+    let skipPromptOnce = false;
 
     const currentDevice = () => useNetworkStore.getState().devices.find((entry) => entry.id === deviceId);
 
@@ -828,23 +816,31 @@ function TerminalApp({ device }: { device: Device }) {
         return;
       }
       if (useNetworkStore.getState().emulatorRunning) {
+        const controller = new AbortController();
+        activeEmulatorController = controller;
         try {
           const realCommand = boundEmulatorCommand(input, terminalKind);
-          const real = await emulationClient.exec(current.id, realCommand);
+          const real = await emulationClient.exec(current.id, realCommand, {
+            signal: controller.signal,
+          });
           term.write('\x1b[90m[emulación real]\x1b[0m\r\n');
           if (realCommand !== input.trim()) {
             term.write('\x1b[90m[ping limitado a 4 ecos]\x1b[0m\r\n');
           }
-          for (const line of real.output.split('\n')) {
-            term.write(`${colorize(line)}\r\n`);
+          for (const outputLine of real.output.split('\n')) {
+            term.write(`${colorize(outputLine)}\r\n`);
           }
           if (!real.output.trim()) {
             term.write('\x1b[90m(sin salida del contenedor)\x1b[0m\r\n');
           }
         } catch (error) {
-          term.write(
-            `\x1b[31m${error instanceof Error ? error.message : String(error)}\x1b[0m\r\n`,
-          );
+          if (!controller.signal.aborted) {
+            term.write(
+              `\x1b[31m${error instanceof Error ? error.message : String(error)}\x1b[0m\r\n`,
+            );
+          }
+        } finally {
+          if (activeEmulatorController === controller) activeEmulatorController = null;
         }
         return;
       }
@@ -915,21 +911,32 @@ function TerminalApp({ device }: { device: Device }) {
       for (const char of data) {
         if (char === '\r' || char === '\n') {
           term.write('\r\n');
-          if (line.trim()) {
-            history.push(line);
+          const submitted = line;
+          if (submitted.trim()) {
+            history.push(submitted);
             if (history.length > 80) history.shift();
           }
           historyIndex = -1;
-          execute(line);
           line = '';
-          term.write(prompt());
+          awaitingCommand = true;
+          void execute(submitted).finally(() => {
+            awaitingCommand = false;
+            if (!skipPromptOnce) term.write(prompt());
+            skipPromptOnce = false;
+          });
         } else if (char === '\x7f') {
           if (line.length > 0) {
             line = line.slice(0, -1);
             term.write('\b \b');
           }
         } else if (char === '\x03') {
+          const wasRunning = awaitingCommand;
+          if (wasRunning) skipPromptOnce = true;
+          if (activeEmulatorController) activeEmulatorController.abort();
           term.write('^C\r\n');
+          if (wasRunning && activeEmulatorController) {
+            term.write('\x1b[90m[comando cancelado]\x1b[0m\r\n');
+          }
           line = '';
           historyIndex = -1;
           term.write(prompt());
@@ -1802,13 +1809,15 @@ function ServicesApp({ device }: { device: Device }) {
             <div className="flex flex-wrap gap-1.5">
               <Button
                 variant="secondary"
-                onClick={() => {
+                onClick={async () => {
                   setClipboardText(services.http.html);
-                  void writeClipboard(services.http.html);
+                  const ok = await copyToClipboard(services.http.html);
                   addNotification({
-                    type: 'success',
-                    title: 'Página copiada',
-                    message: 'El HTML quedó en el portapapeles.',
+                    type: ok ? 'success' : 'warning',
+                    title: ok ? 'Página copiada' : 'Portapapeles no disponible',
+                    message: ok
+                      ? 'El HTML quedó en el portapapeles.'
+                      : 'El HTML se guardó en el cuadro de portapapeles de esta ventana.',
                   });
                 }}
               >
@@ -1818,7 +1827,7 @@ function ServicesApp({ device }: { device: Device }) {
               <Button
                 variant="secondary"
                 onClick={async () => {
-                  const text = await readClipboard();
+                  const text = await pasteFromClipboard();
                   if (!text) {
                     addNotification({
                       type: 'warning',

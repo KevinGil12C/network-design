@@ -23,6 +23,7 @@
     "typescript"
   ],
   "type": "module",
+  "main": "electron/main.cjs",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
@@ -31,7 +32,31 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:python": "python -m unittest discover -s tests",
-    "emulator": "python -m emulator.agent"
+    "test:e2e": "playwright test",
+    "test:e2e:install": "playwright install chromium",
+    "emulator": "python -m emulator.agent",
+    "electron": "electron .",
+    "electron:dev": "concurrently -k \"npm run dev\" \"wait-on http://127.0.0.1:5173 && cross-env ELECTRON_START_URL=http://127.0.0.1:5173 electron .\"",
+    "electron:dir": "npm run build && electron-builder --dir",
+    "electron:package": "npm run build && electron-builder"
+  },
+  "build": {
+    "appId": "com.kevscl.networkdesign",
+    "productName": "Network Design",
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "target": "nsis"
+    },
+    "linux": {
+      "target": "AppImage"
+    }
   },
   "dependencies": {
     "@xterm/addon-fit": "^0.10.0",
@@ -43,14 +68,23 @@
     "zustand": "^4.5.5"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.3",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",
     "autoprefixer": "^10.4.20",
+    "concurrently": "^10.0.7",
+    "cross-env": "^10.1.0",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
+    "jsdom": "^29.1.1",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.17",
     "typescript": "^5.6.3",
     "vite": "^5.4.11",
-    "vitest": "^2.1.9"
+    "vitest": "^2.1.9",
+    "wait-on": "^9.5.1"
   }
 }

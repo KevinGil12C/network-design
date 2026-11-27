@@ -14,6 +14,7 @@ import {
   Zap,
 } from 'lucide-react';
 import type { Notification } from './types/network';
+import { useI18n } from './i18n';
 import { PROJECT } from './data/project';
 import { useNetworkStore } from './store/useNetworkStore';
 import { TopBar } from './components/layout/TopBar';
@@ -47,6 +48,15 @@ const DeviceDesktopModal = lazy(() =>
 const WelcomeModal = lazy(() =>
   import('./components/layout/WelcomeModal').then((module) => ({ default: module.WelcomeModal })),
 );
+const LabModal = lazy(() =>
+  import('./components/tools/LabModal').then((module) => ({ default: module.LabModal })),
+);
+const ReportModal = lazy(() =>
+  import('./components/tools/ReportModal').then((module) => ({ default: module.ReportModal })),
+);
+const SnapshotModal = lazy(() =>
+  import('./components/tools/SnapshotModal').then((module) => ({ default: module.SnapshotModal })),
+);
 
 const WELCOME_KEY = 'network-design:welcome:v1';
 const THEME_KEY = 'network-design:theme:v1';
@@ -72,13 +82,14 @@ const NOTIFICATION_ICON_COLOR: Record<Notification['type'], string> = {
   info: 'text-brand-500',
 };
 
-const VIEW_LABEL = {
-  logical: 'Topología',
-  rack: 'Rack 19"',
-  ipam: 'IPAM',
+const VIEW_KEY = {
+  logical: 'view.logical',
+  rack: 'view.rack',
+  ipam: 'view.ipam',
 } as const;
 
 function StatusBar() {
+  const { t } = useI18n();
   const devices = useNetworkStore((s) => s.devices);
   const links = useNetworkStore((s) => s.links);
   const zones = useNetworkStore((s) => s.zones);
@@ -91,25 +102,25 @@ function StatusBar() {
     <footer className="z-20 flex h-6 shrink-0 items-center gap-3 border-t border-ink-700 bg-ink-900 px-3 font-mono text-[10px] text-zinc-500">
       <span className="flex items-center gap-1.5 text-zinc-300">
         <span className="h-1.5 w-1.5 rounded-full bg-green-500" />
-        Listo
+        {t('status.ready')}
       </span>
       <span className="hidden h-3 w-px bg-ink-700 sm:block" />
       <span className="hidden items-center gap-1 sm:flex">
         <Network size={10} />
-        {devices.length} equipos
+        {t('status.devices', { count: devices.length })}
       </span>
       <span className="flex items-center gap-1">
         <Cable size={10} />
-        {links.length} enlaces
+        {t('status.links', { count: links.length })}
       </span>
       <span className="flex items-center gap-1">
         <Layers size={10} />
-        {zones.length} zonas
+        {t('status.zones', { count: zones.length })}
       </span>
       {issues > 0 ? (
         <span className="flex items-center gap-1 text-yellow-500">
           <AlertTriangle size={10} />
-          {issues} avisos
+          {t('status.warnings', { count: issues })}
         </span>
       ) : null}
       {lastPacket ? (
@@ -117,12 +128,12 @@ function StatusBar() {
           className={`hidden items-center gap-1 md:flex ${lastPacket.success ? 'text-green-500' : 'text-red-500'}`}
         >
           <Activity size={10} />
-          PDU {lastPacket.success ? 'OK' : 'fallida'}
+          {t(lastPacket.success ? 'status.pdu.ok' : 'status.pdu.failed')}
         </span>
       ) : null}
       <span className="ml-auto hidden items-center gap-1.5 lg:flex">
         {simMode === 'realtime' ? <Zap size={10} /> : <ListOrdered size={10} />}
-        {VIEW_LABEL[view]} · {simMode === 'realtime' ? 'Tiempo real' : 'Paso a paso'}
+        {t(VIEW_KEY[view])} · {t(simMode === 'realtime' ? 'status.realtime' : 'status.step')}
       </span>
       <span className="flex items-center gap-1">
         <ShieldCheck size={10} />
@@ -133,6 +144,7 @@ function StatusBar() {
 }
 
 function NotificationStack() {
+  const { t } = useI18n();
   const notifications = useNetworkStore((s) => s.notifications);
   const dismissNotification = useNetworkStore((s) => s.dismissNotification);
 
@@ -156,7 +168,7 @@ function NotificationStack() {
               type="button"
               className="shrink-0 rounded p-0.5 text-zinc-500 transition hover:text-white"
               onClick={() => dismissNotification(notification.id)}
-              aria-label="Cerrar notificación"
+              aria-label={t('notification.close')}
             >
               <X size={12} />
             </button>
@@ -168,6 +180,7 @@ function NotificationStack() {
 }
 
 export default function App() {
+  const { t } = useI18n();
   const view = useNetworkStore((s) => s.view);
   const desktopDeviceId = useNetworkStore((s) => s.desktopDeviceId);
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
@@ -187,7 +200,11 @@ export default function App() {
   const [creditsOpen, setCreditsOpen] = useState(false);
   const [vlsmOpen, setVlsmOpen] = useState(false);
   const [cheatsheetOpen, setCheatsheetOpen] = useState(false);
-  const modalsOpen = welcomeOpen || creditsOpen || vlsmOpen || cheatsheetOpen;
+  const [labOpen, setLabOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [snapshotOpen, setSnapshotOpen] = useState(false);
+  const modalsOpen =
+    welcomeOpen || creditsOpen || vlsmOpen || cheatsheetOpen || labOpen || reportOpen || snapshotOpen;
 
   useEffect(() => {
     const root = document.documentElement;
@@ -269,16 +286,19 @@ export default function App() {
         onOpenCredits={() => setCreditsOpen(true)}
         onOpenVlsm={() => setVlsmOpen(true)}
         onOpenCheatsheet={() => setCheatsheetOpen(true)}
+        onOpenLabs={() => setLabOpen(true)}
+        onOpenReport={() => setReportOpen(true)}
+        onOpenSnapshots={() => setSnapshotOpen(true)}
         onOpenWelcome={() => setWelcomeOpen(true)}
       />
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
-        {view === 'logical' ? <LeftToolbox /> : null}
+        {view === 'logical' ? <LeftToolbox onOpenLabs={() => setLabOpen(true)} /> : null}
         <main className="relative min-w-0 flex-1 overflow-hidden">
           <Suspense
             fallback={
               <div className="flex h-full items-center justify-center font-mono text-[11px] text-zinc-500">
-                Cargando vista…
+                {t('app.loading')}
               </div>
             }
           >
@@ -299,6 +319,9 @@ export default function App() {
         {creditsOpen ? <CreditsModal open onClose={() => setCreditsOpen(false)} /> : null}
         {vlsmOpen ? <VlsmCalculatorModal open onClose={() => setVlsmOpen(false)} /> : null}
         {cheatsheetOpen ? <CheatsheetModal open onClose={() => setCheatsheetOpen(false)} /> : null}
+        {labOpen ? <LabModal open onClose={() => setLabOpen(false)} /> : null}
+        {reportOpen ? <ReportModal open onClose={() => setReportOpen(false)} /> : null}
+        {snapshotOpen ? <SnapshotModal open onClose={() => setSnapshotOpen(false)} /> : null}
       </Suspense>
     </div>
   );

@@ -13,8 +13,11 @@ import {
   type Edge,
   type EdgeChange,
   type EdgeProps,
+  Handle,
   type Node,
   type NodeChange,
+  type NodeProps,
+  Position,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import {
@@ -38,17 +41,22 @@ import {
 } from 'lucide-react';
 import type { Device, DeviceType, Link, MediaType } from '../../types/network';
 import {
-  DEVICE_META,
   MEDIA_META,
   isEndDevice,
   isTerminalDevice,
   primaryInterface,
 } from '../../engine/deviceFactory';
+import {
+  getDeviceMeta,
+  isBuiltinDeviceType,
+  listDevicePlugins,
+  pluginCapabilities,
+} from '../../plugins/devicePlugins';
 import { maskToPrefix } from '../../engine/subnetting';
 import { useNetworkStore } from '../../store/useNetworkStore';
-import { DeviceIcon } from '../DeviceIcon';
+import { DeviceIcon } from './DeviceIcon';
 import { Button, cn } from '../ui/primitives';
-import { DeviceNode } from './DeviceNode';
+import { DeviceNode, type DeviceNodeData } from './DeviceNode';
 import { NoteNode } from './NoteNode';
 import { SubnetZoneNode } from './SubnetZoneNode';
 import { PortSelectorModal, type PendingConnection } from './PortSelectorModal';
@@ -56,6 +64,7 @@ import { PacketTracePanel } from './PacketTracePanel';
 
 const NODE_TYPES = {
   device: DeviceNode,
+  pluginDevice: PluginDeviceNode,
   subnetZone: SubnetZoneNode,
   canvasNote: NoteNode,
 };
@@ -125,6 +134,93 @@ function WirelessEdge({
         className={active ? 'packet-edge packet-dots' : undefined}
       />
     </>
+  );
+}
+
+function PluginDeviceNode({ data, selected }: NodeProps<Node<DeviceNodeData>>) {
+  const device = data.device;
+  const meta = getDeviceMeta(device.type);
+  const capabilities = pluginCapabilities(device.type);
+  const iface = primaryInterface(device);
+  const isRenaming = Boolean(data.isRenaming);
+  const [draftName, setDraftName] = useState(device.name);
+
+  useEffect(() => {
+    if (isRenaming) {
+      setDraftName(device.name);
+      requestAnimationFrame(() => {
+        const input = document.querySelector<HTMLInputElement>(`[data-plugin-rename="${device.id}"]`);
+        input?.focus();
+        input?.select();
+      });
+    }
+  }, [isRenaming, device.name, device.id]);
+
+  const commit = () => {
+    const trimmed = draftName.trim();
+    if (trimmed && trimmed !== device.name) data.onCommitRename?.(device.id, trimmed);
+    else data.onCancelRename?.();
+  };
+
+  const role = capabilities.router
+    ? 'Router'
+    : capabilities.switch
+      ? 'Switch'
+      : capabilities.server
+        ? 'Servidor'
+        : capabilities.endpoint
+          ? 'Terminal'
+          : 'Dispositivo';
+
+  return (
+    <div
+      className={cn(
+        'group relative w-auto min-w-[124px] max-w-[196px] select-none rounded-md bg-[#181b20] px-3 py-2 text-left transition-colors',
+        selected ? 'border-[1.5px] border-[#3b82f6]' : 'border border-[#2e3440] hover:border-[#3f4654]',
+      )}
+      style={{ borderLeftWidth: 3, borderLeftColor: meta.accent }}
+    >
+      <div className="flex items-center gap-2.5">
+        <DeviceIcon type={device.type} size={22} className="shrink-0 text-zinc-300" />
+        <div className="min-w-0 flex-1">
+          {isRenaming ? (
+            <input
+              data-plugin-rename={device.id}
+              value={draftName}
+              onChange={(event) => setDraftName(event.target.value)}
+              onBlur={commit}
+              onKeyDown={(event) => {
+                event.stopPropagation();
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  commit();
+                } else if (event.key === 'Escape') {
+                  event.preventDefault();
+                  data.onCancelRename?.();
+                }
+              }}
+              onMouseDown={(event) => event.stopPropagation()}
+              onClick={(event) => event.stopPropagation()}
+              className="nodrag nopan w-24 rounded border border-brand-500 bg-ink-950 px-1 py-0 text-[12px] text-white outline-none"
+            />
+          ) : (
+            <span className="truncate text-[12px] font-medium leading-tight text-zinc-100">
+              {device.name}
+            </span>
+          )}
+          <p className="truncate text-[9px] uppercase tracking-wide" style={{ color: meta.accent }}>
+            {role} · {meta.short}
+          </p>
+          {iface?.ip ? (
+            <p className="mt-0.5 truncate font-mono text-[10px] leading-tight text-zinc-400">{iface.ip}</p>
+          ) : null}
+        </div>
+      </div>
+      <Handle type="target" position={Position.Left} id="tl" className="!h-2 !w-2" />
+      <Handle type="source" position={Position.Right} id="sr" className="!h-2 !w-2" />
+      <Handle type="target" position={Position.Top} id="tt" className="!h-2 !w-2" />
+      <Handle type="source" position={Position.Bottom} id="sb" className="!h-2 !w-2" />
+    </div>
   );
 }
 
@@ -285,7 +381,7 @@ function CanvasInner() {
       }
       return {
         id: device.id,
-        type: 'device',
+        type: isBuiltinDeviceType(device.type) ? 'device' : 'pluginDevice',
         position: { x: device.x, y: device.y },
         data: {
           device,
@@ -744,7 +840,7 @@ function CanvasInner() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[11px] font-semibold text-white">{ctxDevice.name}</p>
                   <p className="truncate font-mono text-[9.5px] text-zinc-500">
-                    {primaryInterface(ctxDevice)?.ip ?? DEVICE_META[ctxDevice.type].short}
+                    {primaryInterface(ctxDevice)?.ip ?? getDeviceMeta(ctxDevice.type).short}
                   </p>
                 </div>
               </div>
@@ -937,6 +1033,9 @@ function CanvasInner() {
                   'nas',
                   'pc',
                   'laptop',
+                  ...listDevicePlugins()
+                    .filter((plugin) => !isBuiltinDeviceType(plugin.type))
+                    .map((plugin) => plugin.type),
                 ] as DeviceType[]
               ).map((type) => (
                 <button
@@ -949,7 +1048,7 @@ function CanvasInner() {
                   }}
                 >
                   <DeviceIcon type={type} size={14} className="text-zinc-400" />
-                  <span className="flex-1">{DEVICE_META[type].short}</span>
+                  <span className="flex-1">{getDeviceMeta(type).short}</span>
                 </button>
               ))}
 
@@ -1045,7 +1144,7 @@ export function NetworkCanvas() {
 export function canvasDeviceLabel(device: Device): string {
   const iface = primaryInterface(device);
   const prefix = iface?.mask ? maskToPrefix(iface.mask) : undefined;
-  return `${device.name} · ${iface?.ip ?? 'sin IP'}${prefix ? `/${prefix}` : ''} · ${DEVICE_META[device.type].short}`;
+  return `${device.name} · ${iface?.ip ?? 'sin IP'}${prefix ? `/${prefix}` : ''} · ${getDeviceMeta(device.type).short}`;
 }
 
 export function linkSummary(link: Link, devices: Device[]): string {

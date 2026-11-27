@@ -3,7 +3,7 @@
  * Autor: Kevin Jesus Coyote Gil (KevinGil12C) — MIT License 2026
  * ========================================================================== */
 
-export type DeviceType =
+export type BuiltinDeviceType =
   | 'router'
   | 'mikrotik'
   | 'load-balancer'
@@ -43,6 +43,8 @@ export type DeviceType =
   | 'cloud'
   | 'patch-panel'
   | 'wall-jack';
+
+export type DeviceType = BuiltinDeviceType | (string & Record<never, never>);
 
 export type MediaType = 'auto' | 'cat6' | 'fiber' | 'serial' | 'console';
 
@@ -352,6 +354,7 @@ export interface DeviceServices {
     enabled: boolean;
     rules: NatRule[];
   };
+  isp?: IspProfile;
 }
 
 export interface RackInfo {
@@ -627,4 +630,58 @@ export interface DeviceMeta {
   terminal: 'cisco' | 'windows' | 'linux' | 'none';
   description: string;
   typicalUse?: string;
+}
+
+export type LabDifficulty = 'Básico' | 'Intermedio' | 'Avanzado';
+
+export interface LabObjective {
+  id: string;
+  title: string;
+  description: string;
+  hint?: string;
+  validate: (ctx: TutorialContext) => boolean;
+}
+
+export interface LabScenario {
+  id: string;
+  title: string;
+  subtitle: string;
+  difficulty: LabDifficulty;
+  duration: string;
+  hints: string[];
+  initialTopology: TemplateBundle;
+  solution: TemplateBundle;
+  objectives: LabObjective[];
+}
+
+export interface LabResult {
+  completed: string[];
+  total: number;
+  score: number;
+  passed: boolean;
+}
+
+export interface IspProfile {
+  publicDns: string;
+  publicWebHosts: DnsRecord[];
+  mailRelay: string;
+  natPool: string;
+}
+
+export interface NamedSnapshot {
+  id: string;
+  name: string;
+  createdAt: string;
+  json: string;
+}
+
+export type SnapshotDiffKind = 'added' | 'removed' | 'changed';
+export type SnapshotDiffEntity = 'device' | 'link' | 'zone' | 'note';
+
+export interface SnapshotDiffEntry {
+  kind: SnapshotDiffKind;
+  entity: SnapshotDiffEntity;
+  id: string;
+  label: string;
+  detail?: string;
 }

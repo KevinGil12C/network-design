@@ -9,6 +9,7 @@ import type {
   Device,
   DeviceInterface,
   FirewallRule,
+  IspProfile,
   Link,
   NatTranslationTrace,
   PacketFailureCategory,
@@ -82,6 +83,13 @@ export interface SimulatePacketOptions {
   port?: number;
   serviceLabel?: string;
   respectPacketLoss?: boolean;
+}
+
+export interface IspPublicTarget {
+  ip: string;
+  kind: 'publicDns' | 'natPool' | 'host';
+  cloud: Device;
+  isp: IspProfile;
 }
 
 function getDevice(devices: Device[], id: string): Device | undefined {
@@ -482,6 +490,294 @@ function matchNatValue(value: string, ip: string): boolean {
   return value === ip;
 }
 
+function isPublicSimulationIp(ip: string): boolean {
+  const value = ipToInt(ip);
+  if (value === null) return false;
+  const first = value >>> 24;
+  const second = (value >>> 16) & 0xff;
+  if (first === 0 || first === 10 || first === 127 || first >= 224) return false;
+  if (first === 169 && second === 254) return false;
+  if (first === 172 && second >= 16 && second <= 31) return false;
+  if (first === 192 && second === 168) return false;
+  if (first === 100 && second >= 64 && second <= 127) return false;
+  return true;
+}
+
+export function findIspPublicTarget(ipInput: string, devices: Device[]): IspPublicTarget | null {
+  const ip = ipInput.trim();
+  if (!isPublicSimulationIp(ip)) return null;
+  for (const cloud of devices) {
+    if (cloud.type !== 'cloud') continue;
+    const isp = cloud.config.services.isp;
+    if (!isp) continue;
+    if (isp.publicDns.trim() === ip) return { ip, kind: 'publicDns', cloud, isp };
+    if (isp.natPool.trim() === ip) return { ip, kind: 'natPool', cloud, isp };
+    if (isp.publicWebHosts.some((record) => record.type === 'A' && record.value.trim() === ip)) {
+      return { ip, kind: 'host', cloud, isp };
+    }
+  }
+  return null;
+}
+
+export function isIspPublicIp(ip: string, devices: Device[]): boolean {
+  return findIspPublicTarget(ip, devices) !== null;
+}
+
+function sourceReachesGateway(
+  source: Device,
+  gateway: Device,
+  devices: Device[],
+  links: Link[],
+): boolean {
+  const sourceIface = ipOf(source)?.iface;
+  if (!sourceIface?.ip) return false;
+  if (
+    sourceIface.gateway &&
+    gateway.interfaces.some((iface) => iface.enabled && iface.ip === sourceIface.gateway)
+  ) {
+    return true;
+  }
+  if (!isRouterLike(source)) return false;
+  const gatewayIp = ipOf(gateway)?.ip;
+  if (!gatewayIp) return false;
+  return (
+    findRoute(source, gatewayIp, undefined, undefined, links).type !== 'none' &&
+    findPath(source.id, gateway.id, devices, links) !== null
+  );
+}
+
+function gatewayReachesCloud(
+  gateway: Device,
+  cloud: Device,
+  devices: Device[],
+  links: Link[],
+): boolean {
+  const cloudIp = ipOf(cloud)?.ip;
+  if (!cloudIp) return false;
+  const route = findRoute(gateway, cloudIp, undefined, undefined, links);
+  if (route.type === 'none') return false;
+  return findPath(gateway.id, cloud.id, devices, links) !== null;
+}
+
+function simulateIspPublicPacket(
+  source: Device,
+  publicTarget: IspPublicTarget,
+  devices: Device[],
+  links: Link[],
+  options: SimulatePacketOptions,
+): PacketResult {
+  const protocol = options.protocol ?? 'ICMP';
+  const port = options.port;
+  const serviceLabel = options.serviceLabel;
+  const protoDisplay =
+    protocol === 'ICMP'
+      ? serviceLabel || 'ICMP'
+      : `${protocol}${port ? `:${port}` : ''}${serviceLabel ? ` ${serviceLabel}` : ''}`;
+  const targetIp = publicTarget.ip;
+  const steps: TraceStep[] = [];
+  const sourceIface = selectSourceInterface(source, targetIp);
+
+  if (!sourceIface?.ip) {
+    steps.push(step('L3', 'Origen sin IP', `${source.name} no tiene una dirección IP válida.`, 'drop', source.id));
+    return fail(steps, `${source.name} no tiene dirección IP configurada.`, source.id, targetIp, {
+      protocol,
+      port,
+      serviceLabel,
+      targetIp,
+      targetCidr: `${targetIp}/32`,
+      dropDeviceId: source.id,
+      failureCategory: 'ip-config',
+      statusLabel: 'RECHAZADO: Origen sin IP',
+    });
+  }
+
+  const sourceIp = sourceIface.ip;
+  const sourceCidr = `${sourceIp}/${prefixOf(sourceIface)}`;
+  const baseExtra: FailExtra = {
+    protocol,
+    port,
+    serviceLabel,
+    sourceIp,
+    sourceCidr,
+    targetIp,
+    targetCidr: `${targetIp}/32`,
+  };
+
+  steps.push(
+    step(
+      'L3',
+      'Destino público simulado',
+      `${targetIp} publicado por ${publicTarget.cloud.name} (${publicTarget.kind}).`,
+      'ok',
+      publicTarget.cloud.id,
+    ),
+  );
+
+  const natGateways = devices.filter(
+    (device) =>
+      (device.type === 'router' || device.type === 'firewall') &&
+      device.config.services.nat?.enabled &&
+      device.config.services.nat.rules.some(
+        (rule) => rule.enabled && matchNatValue(rule.insideLocal, sourceIp),
+      ),
+  );
+  if (natGateways.length === 0) {
+    steps.push(
+      step(
+        'L3',
+        'Sin NAT hacia ISP',
+        `Ningún router/firewall tiene NAT habilitado para ${sourceIp}.`,
+        'drop',
+        source.id,
+      ),
+    );
+    return fail(
+      steps,
+      `No hay un router o firewall con NAT habilitado para traducir ${sourceIp} hacia ${targetIp}.`,
+      source.id,
+      targetIp,
+      { ...baseExtra, failureCategory: 'other', statusLabel: 'RECHAZADO: Sin NAT hacia ISP' },
+    );
+  }
+
+  const gateway = natGateways.find(
+    (device) =>
+      sourceReachesGateway(source, device, devices, links) &&
+      gatewayReachesCloud(device, publicTarget.cloud, devices, links),
+  );
+  if (!gateway) {
+    steps.push(
+      step(
+        'L3',
+        'Sin ruta hacia ISP',
+        `Ningún gateway con NAT tiene ruta operativa hacia ${publicTarget.cloud.name}.`,
+        'drop',
+        source.id,
+      ),
+    );
+    return fail(
+      steps,
+      `El tráfico hacia ${targetIp} no encuentra un gateway con ruta hacia ${publicTarget.cloud.name}.`,
+      source.id,
+      targetIp,
+      {
+        ...baseExtra,
+        failureCategory: 'no-route',
+        statusLabel: 'RECHAZADO: Sin Ruta hacia ISP',
+        icmpUnreachableFrom: natGateways[0]?.name,
+      },
+    );
+  }
+
+  const blockingRule = findBlockingRule(gateway, protocol, sourceIp, targetIp, port);
+  if (blockingRule) {
+    steps.push(
+      step(
+        'L4',
+        'ACL / Firewall',
+        `${gateway.name} bloquea ${protoDisplay} (${blockingRule.description || blockingRule.id}).`,
+        'drop',
+        gateway.id,
+      ),
+    );
+    return fail(steps, `Bloqueado por Firewall en ${gateway.name}.`, source.id, targetIp, {
+      ...baseExtra,
+      failureCategory: 'firewall',
+      statusLabel: 'RECHAZADO: Firewall/Puerto Cerrado',
+    });
+  }
+
+  const natRule = gateway.config.services.nat.rules.find(
+    (rule) => rule.enabled && matchNatValue(rule.insideLocal, sourceIp),
+  )!;
+  const sourcePath = findPath(source.id, gateway.id, devices, links)!;
+  const ispPath = findPath(gateway.id, publicTarget.cloud.id, devices, links)!;
+  const path: PathResult = {
+    devices: [...sourcePath.devices, ...ispPath.devices.slice(1)],
+    links: [...sourcePath.links, ...ispPath.links],
+  };
+  const cloudIp = ipOf(publicTarget.cloud)?.ip ?? targetIp;
+  const route = findRoute(gateway, cloudIp, undefined, undefined, links);
+  const routeText =
+    route.type === 'connected'
+      ? `ruta conectada a ${cloudIp}`
+      : route.type === 'default'
+        ? `ruta por defecto vía ${route.nextHop}`
+        : `ruta ${route.type} hacia ${cloudIp}`;
+  const translatedPort = protocol === 'ICMP' ? undefined : patPortFor(sourceIp, port);
+
+  steps.push(
+    step(
+      'L1',
+      'Enlaces al ISP',
+      `${path.links.length} enlace(s) operativos hasta ${publicTarget.cloud.name}.`,
+      'ok',
+      gateway.id,
+    ),
+  );
+  steps.push(
+    step(
+      'L3',
+      natRule.type === 'pat' ? 'NAT PAT (overload)' : 'NAT estático (SNAT)',
+      `${gateway.name}: ${sourceIp}${port ? `:${port}` : ''} → ${natRule.insideGlobal}${
+        translatedPort ? `:${translatedPort}` : ''
+      }`,
+      'ok',
+      gateway.id,
+    ),
+  );
+  steps.push(
+    step(
+      'L3',
+      `${gateway.name} (L3)`,
+      `LPM: ${routeText} · origen ${natRule.insideGlobal} → destino ${targetIp}`,
+      'ok',
+      gateway.id,
+    ),
+  );
+  steps.push(
+    step(
+      'L4',
+      'Respuesta',
+      protocol === 'ICMP'
+        ? `ICMP Echo Reply ${targetIp} → ${sourceIp}`
+        : `${protoDisplay} respuesta ${targetIp} → ${sourceIp}`,
+      'ok',
+      publicTarget.cloud.id,
+    ),
+  );
+
+  return {
+    success: true,
+    steps,
+    natTranslations: [
+      {
+        deviceId: gateway.id,
+        deviceName: gateway.name,
+        direction: 'snat',
+        ruleType: natRule.type,
+        originalIp: sourceIp,
+        translatedIp: natRule.insideGlobal,
+        originalPort: port,
+        translatedPort,
+      },
+    ],
+    rttMs: Number((18.5 + path.links.length * 11).toFixed(1)),
+    pathDeviceIds: path.devices,
+    pathLinkIds: path.links.map((link) => link.id),
+    protocol,
+    port,
+    serviceLabel,
+    sourceId: source.id,
+    targetId: targetIp,
+    sourceIp,
+    sourceCidr,
+    targetIp,
+    targetCidr: `${targetIp}/32`,
+    statusLabel: 'CONECTADO',
+  };
+}
+
 function patPortFor(ip: string, port?: number): number {
   const base = (ipToInt(ip) ?? 0) + (port ?? 0);
   return 40000 + (Math.abs(base) % 20000);
@@ -704,6 +1000,15 @@ export function simulatePacket(
     });
   }
   if (!target) {
+    const publicTarget = findIspPublicTarget(targetId, devices);
+    if (publicTarget) {
+      return simulateIspPublicPacket(source, publicTarget, devices, links, {
+        protocol,
+        port,
+        serviceLabel,
+        respectPacketLoss,
+      });
+    }
     return fail(steps, 'El dispositivo de destino no existe.', sourceId, targetId, {
       protocol,
       port,
@@ -1440,6 +1745,18 @@ export function simulatePacket(
     targetCidr,
     statusLabel: 'CONECTADO',
   };
+}
+
+export function simulatePublicIpPing(
+  sourceId: string,
+  targetIp: string,
+  devices: Device[],
+  links: Link[],
+): PacketResult {
+  return simulatePacket(sourceId, targetIp, devices, links, {
+    protocol: 'ICMP',
+    respectPacketLoss: false,
+  });
 }
 
 export function simulatePing(

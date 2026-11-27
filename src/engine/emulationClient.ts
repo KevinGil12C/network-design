@@ -22,6 +22,15 @@ export interface EmulatorCommandResult {
   output: string;
 }
 
+export interface ExecOptions {
+  signal?: AbortSignal;
+  timeoutMs?: number;
+}
+
+export interface StartOptions {
+  ovs?: boolean;
+}
+
 const meta = import.meta as ImportMeta & { env?: Record<string, string | undefined> };
 const DEFAULT_URL = meta.env?.VITE_EMULATOR_URL ?? 'http://localhost:8765';
 
@@ -47,10 +56,10 @@ export class EmulationClient {
     return this.request<EmulatorHealth>('/health');
   }
 
-  start(devices: Device[], links: Link[]): Promise<EmulatorStatus> {
+  start(devices: Device[], links: Link[], options?: StartOptions): Promise<EmulatorStatus> {
     return this.request<EmulatorStatus>('/api/topology/start', {
       method: 'POST',
-      body: JSON.stringify({ devices, links }),
+      body: JSON.stringify(options ? { devices, links, options } : { devices, links }),
     });
   }
 
@@ -62,11 +71,35 @@ export class EmulationClient {
     return this.request<EmulatorStatus>('/api/status');
   }
 
-  exec(deviceId: string, command: string): Promise<EmulatorCommandResult> {
-    return this.request<EmulatorCommandResult>('/api/exec', {
-      method: 'POST',
-      body: JSON.stringify({ deviceId, command }),
-    });
+  async exec(
+    deviceId: string,
+    command: string,
+    options: ExecOptions = {},
+  ): Promise<EmulatorCommandResult> {
+    const controller = new AbortController();
+    const timeoutMs = options.timeoutMs ?? 12000;
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const forwardAbort = () => controller.abort();
+    options.signal?.addEventListener('abort', forwardAbort, { once: true });
+
+    try {
+      return await this.request<EmulatorCommandResult>('/api/exec', {
+        method: 'POST',
+        body: JSON.stringify({ deviceId, command }),
+        signal: controller.signal,
+      });
+    } catch (error) {
+      if (options.signal?.aborted) {
+        throw new Error('Comando cancelado por el usuario.');
+      }
+      if (controller.signal.aborted) {
+        throw new Error(`El comando tardó más de ${timeoutMs / 1000} s y se canceló.`);
+      }
+      throw error;
+    } finally {
+      clearTimeout(timer);
+      options.signal?.removeEventListener('abort', forwardAbort);
+    }
   }
 }
 

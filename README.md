@@ -9,7 +9,8 @@ Una herramienta práctica que combina lo visual de **Cisco Packet Tracer**, la p
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3b82f6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![React](https://img.shields.io/badge/React-18-3b82f6?style=flat-square&logo=react&logoColor=white)](https://react.dev/)
 [![Vite](https://img.shields.io/badge/Vite-5-646cff?style=flat-square&logo=vite&logoColor=white)](https://vitejs.dev/)
-[![Vitest](https://img.shields.io/badge/Vitest-48%20tests-6e9f18?style=flat-square)](https://vitest.dev/)
+[![Vitest](https://img.shields.io/badge/Vitest-107%20tests-6e9f18?style=flat-square)](https://vitest.dev/)
+[![CI](https://github.com/KevinGil12C/network-design/actions/workflows/ci.yml/badge.svg)](https://github.com/KevinGil12C/network-design/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22c55e?style=flat-square)](./LICENSE)
 
 **Autor:** Kevin Jesus Coyote Gil ([@KevinGil12C](https://github.com/KevinGil12C)) · [kevscl.com](https://kevscl.com)  
@@ -26,6 +27,7 @@ Una herramienta práctica que combina lo visual de **Cisco Packet Tracer**, la p
 - [Características principales](#características-principales)
 - [Catálogo de 39 equipos reales](#catálogo-de-39-equipos-reales)
 - [Instalación y ejecución](#instalación-y-ejecución)
+- [App de escritorio (Electron)](#app-de-escritorio-electron)
 - [Guía rápida de uso](#guía-rápida-de-uso)
 - [Atajos de teclado](#atajos-de-teclado)
 - [Simulación y motores](#simulación-y-motores)
@@ -50,7 +52,7 @@ Tiene dos modos complementarios:
 | **Simulación** | Navegador + Web Worker | Calcula subredes, rutas, paquetes, NAT/PAT, DHCP, STP, RIP, OSPF, BGP, QoS, failover WAN y servicios empresariales de forma determinista. | Solo `npm install`. |
 | **Emulación real** | Agente Python + Docker | Crea bridges y contenedores reales, configura IP reales y ejecuta FRR/Alpine. | Python 3.10+, Docker CLI y permisos para crear redes. |
 
-La interfaz usa un estilo técnico inspirado en **Linear, Figma y JetBrains IDEs**, con dos temas persistentes: **Carbon** (oscuro) y **Papel Técnico** (claro). Todo el estado del proyecto puede guardarse localmente, exportarse/importarse como JSON y exportarse como CSV desde IPAM.
+La interfaz usa un estilo técnico inspirado en **Linear, Figma y JetBrains IDEs**, con dos temas persistentes: **Carbon** (oscuro) y **Papel Técnico** (claro), y preferencia de idioma español/inglés. Todo el estado del proyecto puede guardarse localmente, sincronizarse entre pestañas, exportarse/importarse como JSON, importarse desde YAML/Mermaid y exportarse como CSV o Mermaid. También puede empaquetarse como aplicación de escritorio con Electron.
 
 ---
 
@@ -63,6 +65,20 @@ La interfaz usa un estilo técnico inspirado en **Linear, Figma y JetBrains IDEs
 - **Enlaces inalámbricos como puntos:** los enlaces entre interfaces `wifi` se dibujan con puntos azules y etiqueta `Wi-Fi · ...`, no con cable. Se pueden forzar/desactivar al crear el enlace o desde el inspector.
 - **CLI más realista:** `ping <IP pública>` ya no se trata como error DNS; muestra timeouts, estadísticas o “red inalcanzable” según corresponda.
 - **Emulación Docker endurecida:** bridges IPv6 internos, IPv4 asignada manualmente dentro de los contenedores, desconexión de la red `none`, capabilities de red, daemons FRR activados y limpieza por label `nd.managed=true`.
+- **Laboratorios evaluables:** 6 escenarios con objetivos automáticos, pistas, puntaje, persistencia y carga de solución de referencia.
+- **Informes autocontenidos:** vista previa HTML, descarga y `Imprimir / Guardar PDF`, con credenciales redactadas.
+- **ISP simulado:** DNS público, host web, relay de correo y pool NAT en la plantilla “Matriz + ISP simulado”.
+- **Syslog y alertas:** monitor con pestañas `Paquetes`, `Syslog` y `Alertas`, filtros por severidad/equipo/texto y detección de incidencias.
+- **Versiones locales:** guardar, comparar y restaurar snapshots con nombre sin alterar Undo/Redo.
+- **Importación YAML/Mermaid:** topologías simples desde YAML o `flowchart`, validación antes de reemplazar el lienzo y exportación Mermaid.
+- **Visor PCAP:** captura simulada con filtros por IP/protocolo/estado, seguimiento de streams y exportación CSV/JSON/PCAP.
+- **Open vSwitch opcional:** switches como contenedores OVS con VLAN/trunk/STP cuando se activa `options.ovs`; el modo simple sigue igual por defecto.
+- **Calidad automatizada:** tests de componentes con jsdom, specs Playwright y CI con GitHub Actions.
+- **Interfaz bilingüe:** español por defecto, conmutador ES/EN en la barra superior, preferencia persistida y traducción de textos heredados en inspector, lienzo, toolbox y modales.
+- **Sincronización entre pestañas:**
+ el workspace se replica con `BroadcastChannel` y resolución last-write-win por revisión.
+- **Plugins de dispositivos:** tipos externos registrados desde manifiestos JSON, con capacidades reutilizadas por los motores.
+- **Empaquetado Electron:** build relativo y scripts para ejecutar o generar la app de escritorio.
 
 ---
 
@@ -95,7 +111,8 @@ La interfaz usa un estilo técnico inspirado en **Linear, Figma y JetBrains IDEs
 - **Calidad de enlace:** latencia, `packetLossPercent`, ancho de banda y cola QoS con marca `QoS EF` para voz/tráfico crítico.
 - **Ráfagas de ping `1x / 4x / 10x`** con `Enviados`, `Recibidos`, `Perdidos (%)`, `mín/máx/prom` y traceroute.
 - **Feedback visual:** check verde en entregas correctas y cruz roja en el nodo/enlace exacto donde falló el paquete.
-- **Monitor de paquetes y panel de traza** colapsables en la parte inferior.
+- **Monitor de paquetes y panel de traza** colapsables, con pestañas `Paquetes`, `Syslog` y `Alertas`.
+- **Visor PCAP** con captura simulada, filtros, streams y exportación CSV/JSON/PCAP.
 
 ### 4. CLI y terminal real
 
@@ -121,7 +138,7 @@ La interfaz usa un estilo técnico inspirado en **Linear, Figma y JetBrains IDEs
 ### 6. Persistencia, rendimiento y tema
 
 - **Autosave local** en `network-design:workspace:v1`.
-- **Guardado manual**, importación/exportación JSON y exportación CSV del IPAM.
+- **Guardado manual**, importación/exportación JSON, importación YAML/Mermaid, exportación Mermaid y CSV del IPAM.
 - **Undo/Redo** con 60 snapshots; los comandos de terminal también entran en el historial.
 - **Web Worker** para simulaciones iniciadas desde el store, con fallback síncrono si el worker falla.
 - **Code splitting** de modales y vistas secundarias con `React.lazy` y `manualChunks` para React, React Flow, xterm, iconos y librerías comunes.
@@ -150,7 +167,7 @@ La interfaz usa un estilo técnico inspirado en **Linear, Figma y JetBrains IDEs
 | Node.js | 18+ | Frontend, tests y build. |
 | npm | 9+ | Gestión de dependencias y scripts. |
 | Python | 3.10+ (probado con 3.12) | Solo emulación real; usa stdlib, sin dependencias pip. |
-| Docker Engine / Desktop | 24+ | Solo emulación real. |
+| Docker Engine / Desktop | 24+ | Solo emulación real; debe estar iniciado y no se empaqueta en Electron. |
 
 ### Arranque en modo simulación
 
@@ -173,10 +190,31 @@ Desde la ventana de bienvenida puedes elegir una plantilla o empezar con un lien
 | `npm run typecheck` | Verificación estricta de TypeScript (`tsc --noEmit`). |
 | `npm run build` | Typecheck + build de producción en `dist/`. |
 | `npm run preview` | Vista previa local del build de producción. |
-| `npm test` | 48 tests Vitest del motor, CLI y cliente de emulación. |
+| `npm test` | 127 tests Vitest de motores, componentes, i18n, plugins, sincronización, CLI, laboratorios, informes, ISP, alertas, PCAP y portapapeles. |
 | `npm run test:watch` | Vitest en modo watch. |
-| `npm run test:python` | 7 tests Python del generador/emulador. |
+| `npm run test:python` | 14 tests Python del generador/emulador, incluido OVS opcional. |
+| `npm run test:e2e` | 7 tests Playwright (requiere `npm run test:e2e:install` una vez). |
+| `npm run test:e2e:install` | Instala el navegador Chromium para Playwright. |
 | `npm run emulator` | Agente Python de emulación real en `127.0.0.1:8765`. |
+| `npm run electron` | Abre la app de escritorio sobre `dist/`. |
+| `npm run electron:dev` | Ejecuta Vite y Electron juntos con recarga. |
+| `npm run electron:dir` | Genera el paquete sin instalador en `release/win-unpacked`. |
+| `npm run electron:package` | Genera `release\Network Design Setup 1.0.0.exe`. |
+
+### App de escritorio (Electron)
+
+El proyecto ya puede ejecutarse y distribuirse como aplicación de escritorio usando el mismo build web.
+
+| Necesidad | Comando | Resultado |
+| --- | --- | --- |
+| Desarrollar con recarga | `npm run electron:dev` | Vite en `5173` + ventana Electron. |
+| Abrir sobre el build actual | `npm run build && npm run electron` | Usa `dist/`. |
+| Probar empaquetado sin instalador | `npm run electron:dir` | `release/win-unpacked\Network Design.exe`. |
+| Crear instalador Windows | `npm run electron:package` | `release\Network Design Setup 1.0.0.exe`. |
+
+El instalador usa NSIS en modo usuario (`perMachine=false`), no está firmado y usa el icono por defecto de Electron; por eso Windows puede mostrar una advertencia de SmartScreen la primera vez. En Windows es habitual ver avisos `EPERM` al renombrar `release\win-unpacked.tmp`; `electron-builder` continúa con copy+delete y el resultado es válido.
+
+La app de escritorio **no incluye Docker ni el agente Python**. La simulación funciona sin servicios externos; la emulación real usa el Docker Desktop instalado en la máquina y el agente Python en `127.0.0.1:8765`.
 
 ---
 
@@ -189,7 +227,7 @@ Desde la ventana de bienvenida puedes elegir una plantilla o empezar con un lien
 5. **Abre el escritorio:** doble clic en el equipo. Las apps disponibles dependen del tipo de dispositivo.
 6. **Prueba conectividad:** usa la herramienta Ping/PDU o el terminal con `ping`, `tracert`/`traceroute`, `show ip route`, etc.
 7. **Observa la traza:** el monitor inferior y `PacketTracePanel` muestran dónde se entregó o descartó cada paquete.
-8. **Guarda o exporta:** guarda en el navegador, exporta JSON del proyecto o CSV del IPAM.
+8. **Guarda o exporta:** guarda en el navegador, exporta JSON/Mermaid del proyecto, importa JSON/YAML/Mermaid o exporta CSV del IPAM.
 9. **Opcional:** pulsa **Emular** para levantar la topología en contenedores reales.
 
 ### Plantillas precargadas
@@ -272,6 +310,8 @@ En **Servicios → Web** puedes copiar el HTML, pegarlo desde el portapapeles, p
 
 ## Emulación real (Python + Docker)
 
+> La app de escritorio Electron y el instalador **no incluyen Docker**. Usa el Docker Desktop instalado en el equipo, déjalo corriendo y ejecuta el agente Python antes de pulsar **Emular**.
+
 ### Requisitos y arranque
 
 ```bash
@@ -290,6 +330,12 @@ Terminal 1:
 npm run emulator
 ```
 
+Sin npm, por ejemplo desde una terminal del equipo donde está instalada la app:
+
+```bash
+python -m emulator.agent --host 127.0.0.1 --port 8765
+```
+
 Terminal 2:
 
 ```bash
@@ -302,7 +348,7 @@ Comprueba el agente:
 curl http://127.0.0.1:8765/health
 ```
 
-Abre `http://localhost:5173`, pulsa **Emular** y luego **Detener emulación** para limpiar los recursos.
+Abre `http://localhost:5173` (o `release\win-unpacked\Network Design.exe` / el instalador), pulsa **Emular** y luego **Detener emulación** para limpiar los recursos.
 
 Si el agente corre en otro equipo:
 
@@ -369,31 +415,50 @@ src/
 │   │                  # PacketMonitorConsole, PacketTracePanel, PortSelectorModal
 │   ├── desktop/       # DeviceDesktopModal, EnterpriseClients, EnterpriseServerTabs,
 │   │                  # OmadaControllerApp y apps de escritorio por dispositivo
-│   ├── layout/        # TopBar, LeftToolbox, RightInspector, WelcomeModal
+│   ├── layout/        # TopBar, LeftToolbox, RightInspector, WelcomeModal y LanguageButton
 │   ├── rack/          # RackView (Rack 19" 42U)
-│   ├── tools/         # VlsmCalculatorModal, IpamTableView, CheatsheetModal, CreditsModal
+│   ├── tools/         # VlsmCalculatorModal, IpamTableView, CheatsheetModal, CreditsModal,
+│   │                  # LabModal, ReportModal, SnapshotModal y PcapViewer
 │   ├── ui/            # Modal, Button, Input, Toggle, Badge y primitivas
-│   └── DeviceIcon.tsx # 39 iconos técnicos SVG
-├── data/              # Plantillas, tutoriales y diccionario CLI
+│   ├── __tests__/     # 4 tests de componentes con jsdom
+│   └── DeviceIcon.tsx # Iconos técnicos con fallback para plugins
+├── data/              # Plantillas, tutoriales, laboratorios y diccionario CLI
 ├── engine/            # subnetting, packetEngine, routingEngine, bgpEngine, topologyEngine,
-│   │                  # servicesEngine, cliParser, emulationClient, simulationClient
-├── store/             # useNetworkStore.ts y autosave.ts
+│   │                  # servicesEngine, cliParser, labEngine, reportEngine, alertEngine,
+│   │                  # snapshotEngine, importEngine, pcapEngine, emulationClient
+│   │                  # y simulationClient
+│   └── __tests__/     # 100 tests Vitest
+├── i18n/              # Provider, diccionarios ES/EN, textos heredados y 8 tests Vitest
+├── plugins/           # Registro, validación, builtins y 6 tests Vitest
+├── store/             # useNetworkStore.ts, autosave.ts y tabSync.ts con 6 tests Vitest
 ├── types/             # network.ts: modelos de dominio
+├── utils/             # clipboard.ts con fallback seguro y download.ts
+│   └── __tests__/     # 3 tests Vitest
 ├── workers/           # simulation.worker.ts
-├── __tests__/         # 48 tests Vitest en 12 archivos
 ├── App.tsx            # Vistas, temas, atajos globales y carga lazy
-└── main.tsx           # Entrada React
+└── main.tsx           # Entrada React, provider i18n y sync entre pestañas
 emulator/
 ├── agent.py           # Servidor HTTP y endpoints
-├── config.py          # Parseo de topología y generación FRR/Linux
+├── config.py          # Parseo de topología y generación FRR/Linux/OVS
 ├── docker_backend.py  # Redes y contenedores Docker
 ├── __init__.py
 └── __main__.py        # python -m emulator
 tests/
-└── test_emulator.py   # 7 tests Python
+└── test_emulator.py   # 14 tests Python
+electron/
+├── main.cjs           # Ventana Electron y carga de dist/
+└── preload.cjs        # API mínima window.electronAPI
+public/plugins/
+└── router-vendor-x.json # Manifiesto de ejemplo
 docs/
 ├── EMULACION_REAL.md  # Guía completa del emulador
-└── FASES_0_4.md       # Historial de fases 0–5
+└── FASES_0_4.md       # Historial de fases 0–13
+e2e/                   # 7 tests Playwright
+scripts/
+└── docs_check.py      # Validación de enlaces, anclas y conteos
+.github/workflows/
+└── ci.yml             # Typecheck, tests, build, e2e, docs-check y diff
+playwright.config.ts
 vitest.config.ts
 vite.config.ts
 ```
@@ -406,15 +471,23 @@ vite.config.ts
 npm run typecheck
 npm test
 npm run build
+npm run test:e2e:install
+npm run test:e2e
 npm run test:python
+python scripts/docs_check.py --tests 127 --files 26 --python 14
+git diff --check
 ```
 
 Última verificación:
 
 - **TypeScript:** OK.
-- **Vitest:** 48 tests en 12 archivos.
+- **Vitest:** 127 tests en 26 archivos.
 - **Build de producción:** OK.
-- **Python unittest:** 7 tests.
+- **Playwright:** 7 tests en 4 specs e2e.
+- **Electron:** `npm run electron:dir` genera `release/win-unpacked`.
+- **Python unittest:** 14 tests.
+- **Docs-check:** OK.
+- **CI:** GitHub Actions configurada en `.github/workflows/ci.yml`.
 - **Smoke test del frontend:** HTTP 200 en el servidor de desarrollo.
 
 ---

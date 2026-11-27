@@ -1,20 +1,29 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Check,
   Circle,
+  GraduationCap,
   RotateCcw,
   Search,
 } from 'lucide-react';
-import type { DeviceType, MediaType } from '../../types/network';
-import { DEVICE_META, MEDIA_META, getDeviceTypicalUse } from '../../engine/deviceFactory';
+import type { BuiltinDeviceType, DeviceType, MediaType } from '../../types/network';
+import { MEDIA_META, getDeviceTypicalUse } from '../../engine/deviceFactory';
+import {
+  getDeviceMeta,
+  isBuiltinDeviceType,
+  listDevicePlugins,
+  loadDevicePluginsFromJson,
+} from '../../plugins/devicePlugins';
 import { TUTORIALS } from '../../data/tutorials';
+import { LAB_SCENARIOS } from '../../data/labs';
+import { evaluateLab } from '../../engine/labEngine';
 import { useNetworkStore } from '../../store/useNetworkStore';
-import { DeviceIcon } from '../DeviceIcon';
+import { DeviceIcon } from '../canvas/DeviceIcon';
 import { Badge, Button, ProgressBar, cn } from '../ui/primitives';
 
 type Tab = 'devices' | 'physical' | 'guides';
 
-const DEVICE_GROUPS: Array<{ title: string; types: DeviceType[] }> = [
+const DEVICE_GROUPS: Array<{ title: string; types: BuiltinDeviceType[] }> = [
   {
     title: 'Routing, WAN y GNS3',
     types: ['router', 'mikrotik', 'load-balancer', 'firewall', 'modem-ont', 'cloud'],
@@ -50,10 +59,11 @@ const DEVICE_GROUPS: Array<{ title: string; types: DeviceType[] }> = [
   },
 ];
 
-export function LeftToolbox() {
+export function LeftToolbox({ onOpenLabs }: { onOpenLabs: () => void }) {
   const [tab, setTab] = useState<Tab>('devices');
   const [query, setQuery] = useState('');
   const [hoveredType, setHoveredType] = useState<DeviceType | null>(null);
+  const [pluginRevision, setPluginRevision] = useState(0);
   const addDevice = useNetworkStore((s) => s.addDevice);
   const connectionMedia = useNetworkStore((s) => s.connectionMedia);
   const setConnectionMedia = useNetworkStore((s) => s.setConnectionMedia);
@@ -62,10 +72,53 @@ export function LeftToolbox() {
   const setActiveTutorial = useNetworkStore((s) => s.setActiveTutorial);
   const resetTutorial = useNetworkStore((s) => s.resetTutorial);
   const setView = useNetworkStore((s) => s.setView);
+  const devices = useNetworkStore((s) => s.devices);
+  const links = useNetworkStore((s) => s.links);
+  const zones = useNetworkStore((s) => s.zones);
+  const activeLabId = useNetworkStore((s) => s.activeLabId);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (typeof fetch !== 'function') return;
+    void (async () => {
+      try {
+        const response = await fetch('./plugins/router-vendor-x.json');
+        if (!response.ok) return;
+        const manifest: unknown = await response.json();
+        if (cancelled) return;
+        const result = loadDevicePluginsFromJson(manifest);
+        if (result.registered.length > 0) setPluginRevision((value) => value + 1);
+      } catch {
+        return;
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const deviceGroups = useMemo(() => {
+    const groups: Array<{ title: string; types: DeviceType[] }> = DEVICE_GROUPS.map((group) => ({
+      title: group.title,
+      types: [...group.types],
+    }));
+    const byTitle = new Map<string, DeviceType[]>();
+    for (const plugin of listDevicePlugins()) {
+      if (isBuiltinDeviceType(plugin.type)) continue;
+      const title = plugin.toolboxGroup || 'Plugins';
+      const entries = byTitle.get(title) ?? [];
+      entries.push(plugin.type);
+      byTitle.set(title, entries);
+    }
+    for (const [title, types] of byTitle) groups.push({ title, types });
+    return groups;
+  }, [pluginRevision]);
 
   const activeTutorial = TUTORIALS.find((t) => t.id === activeTutorialId) ?? TUTORIALS[0];
   const completed = tutorialProgress[activeTutorial.id] ?? [];
   const percent = (completed.length / activeTutorial.steps.length) * 100;
+  const activeLab = LAB_SCENARIOS.find((item) => item.id === activeLabId) ?? LAB_SCENARIOS[0];
+  const labResult = evaluateLab(activeLab, devices, links, zones);
 
   return (
     <aside className="flex w-[252px] shrink-0 flex-col border-r border-ink-700 bg-ink-900">
@@ -107,11 +160,11 @@ export function LeftToolbox() {
               />
             </div>
 
-            {DEVICE_GROUPS.map((group) => {
+            {deviceGroups.map((group) => {
               const q = query.trim().toLowerCase();
               const visibleTypes = q
                 ? group.types.filter((type) => {
-                    const m = DEVICE_META[type];
+                    const m = getDeviceMeta(type);
                     return (
                       m.short.toLowerCase().includes(q) ||
                       m.label.toLowerCase().includes(q) ||
@@ -128,7 +181,7 @@ export function LeftToolbox() {
                   </h3>
                   <div className="grid grid-cols-2 gap-1.5">
                     {visibleTypes.map((type) => {
-                      const meta = DEVICE_META[type];
+                      const meta = getDeviceMeta(type);
                       return (
                         <button
                           key={type}
@@ -202,7 +255,7 @@ export function LeftToolbox() {
               </h3>
               <div className="grid grid-cols-2 gap-1.5">
                 {(['patch-panel', 'wall-jack'] as DeviceType[]).map((type) => {
-                  const meta = DEVICE_META[type];
+                  const meta = getDeviceMeta(type);
                   return (
                     <button
                       key={type}
@@ -267,6 +320,34 @@ export function LeftToolbox() {
                   </button>
                 );
               })}
+            </div>
+
+            <div className="rounded border border-ink-700 bg-ink-950 p-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+                  <GraduationCap size={11} className="text-brand-500" />
+                  Laboratorio activo
+                </span>
+                <span className="font-mono text-[10px] text-zinc-400">{labResult.score}%</span>
+              </div>
+              <p className="mt-1 truncate text-[11px] font-medium text-zinc-100">
+                {activeLab.title}
+              </p>
+              <div className="mt-1.5">
+                <ProgressBar
+                  value={labResult.score}
+                  tone={labResult.passed ? 'ok' : 'brand'}
+                />
+              </div>
+              <div className="mt-2 flex items-center justify-between gap-2">
+                <span className="font-mono text-[9.5px] text-zinc-500">
+                  {labResult.completed.length}/{labResult.total} objetivos
+                </span>
+                <Button variant="ghost" onClick={onOpenLabs}>
+                  <GraduationCap size={11} />
+                  Abrir labs
+                </Button>
+              </div>
             </div>
 
             <div className="border-t border-ink-700 pt-3">
@@ -343,7 +424,7 @@ export function LeftToolbox() {
           {hoveredType ? (
             <>
               <p className="truncate text-[10.5px] font-semibold text-white">
-                {DEVICE_META[hoveredType].label}
+                {getDeviceMeta(hoveredType).label}
               </p>
               <p className="mt-0.5 line-clamp-3 text-[10px] leading-snug text-zinc-400">
                 <span className="font-medium text-brand-400">Dónde se usa: </span>

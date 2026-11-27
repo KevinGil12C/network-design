@@ -15,6 +15,7 @@ import {
   Wand2,
   Zap,
 } from 'lucide-react';
+import { useI18n } from '../../i18n';
 import { TEMPLATES } from '../../data/templates';
 import { TUTORIALS } from '../../data/tutorials';
 import { PROJECT } from '../../data/project';
@@ -31,6 +32,7 @@ const TUTORIAL_ICONS = {
 } as const;
 
 export function WelcomeModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { t } = useI18n();
   const devices = useNetworkStore((s) => s.devices);
   const links = useNetworkStore((s) => s.links);
   const tutorialProgress = useNetworkStore((s) => s.tutorialProgress);
@@ -63,7 +65,7 @@ export function WelcomeModal({ open, onClose }: { open: boolean; onClose: () => 
       onClose={onClose}
       size="xl"
       icon={Sparkles}
-      title="Bienvenido a Network Design"
+      title={t('welcome.title')}
       subtitle={PROJECT.tagline}
       accent="brand"
       footer={
@@ -87,10 +89,10 @@ export function WelcomeModal({ open, onClose }: { open: boolean; onClose: () => 
           </div>
           <div className="flex items-center gap-2">
             <Button variant="ghost" onClick={startBlank}>
-              Empezar en blanco
+              {t('welcome.startBlank')}
             </Button>
             <Button variant="primary" onClick={onClose}>
-              Explorar el laboratorio
+              {t('welcome.explore')}
               <ArrowRight size={14} />
             </Button>
           </div>
@@ -106,30 +108,35 @@ export function WelcomeModal({ open, onClose }: { open: boolean; onClose: () => 
             </span>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <Badge tone="brand">Open source</Badge>
-                <Badge tone="ok">Sin backend</Badge>
+                <Badge tone="brand">{t('welcome.openSource')}</Badge>
+                <Badge tone="ok">{t('welcome.noBackend')}</Badge>
                 <Badge tone="violet">v{PROJECT.version}</Badge>
               </div>
               <h3 className="mt-2 text-lg font-black tracking-tight text-white">
-                Diseña, documenta y simula redes reales en el navegador.
+                {t('welcome.headline')}
               </h3>
               <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-400">
-                Topología lógica, rack 19”, VLSM/IPAM, terminal Cisco/Linux/Windows, servicios de red y
-                trazas de paquetes con diagnóstico en español. Todo se guarda localmente en tu navegador.
+                {t('welcome.description')}
               </p>
             </div>
             <div className="grid shrink-0 grid-cols-3 gap-2 text-center sm:grid-cols-1">
               <div className="rounded-xl border border-ink-700/70 bg-ink-950/60 px-3 py-2">
                 <p className="font-mono text-lg font-bold text-brand-300">{devices.length}</p>
-                <p className="text-[9px] uppercase tracking-wide text-slate-500">Equipos</p>
+                <p className="text-[9px] uppercase tracking-wide text-slate-500">
+                  {t('welcome.label.devices')}
+                </p>
               </div>
               <div className="rounded-xl border border-ink-700/70 bg-ink-950/60 px-3 py-2">
                 <p className="font-mono text-lg font-bold text-emerald-300">{links.length}</p>
-                <p className="text-[9px] uppercase tracking-wide text-slate-500">Enlaces</p>
+                <p className="text-[9px] uppercase tracking-wide text-slate-500">
+                  {t('welcome.label.links')}
+                </p>
               </div>
               <div className="rounded-xl border border-ink-700/70 bg-ink-950/60 px-3 py-2">
                 <p className="font-mono text-lg font-bold text-violet-300">{TEMPLATES.length}</p>
-                <p className="text-[9px] uppercase tracking-wide text-slate-500">Plantillas</p>
+                <p className="text-[9px] uppercase tracking-wide text-slate-500">
+                  {t('welcome.label.templates')}
+                </p>
               </div>
             </div>
           </div>
@@ -138,12 +145,12 @@ export function WelcomeModal({ open, onClose }: { open: boolean; onClose: () => 
         <section className="space-y-2.5">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-sm font-bold text-white">Plantillas profesionales</h3>
-              <p className="text-[11px] text-slate-500">
-                Carga un escenario listo para explorar o practicar.
-              </p>
+              <h3 className="text-sm font-bold text-white">{t('welcome.templates.title')}</h3>
+              <p className="text-[11px] text-slate-500">{t('welcome.templates.subtitle')}</p>
             </div>
-            <Badge tone="neutral">{TEMPLATES.length} escenarios</Badge>
+            <Badge tone="neutral">
+              {t('welcome.templates.count', { count: TEMPLATES.length })}
+            </Badge>
           </div>
           <div className="grid gap-2.5 sm:grid-cols-2">
             {TEMPLATES.map((template, index) => {
@@ -170,13 +177,16 @@ export function WelcomeModal({ open, onClose }: { open: boolean; onClose: () => 
                   </div>
                   <div className="mt-2.5 flex items-center gap-3 text-[9.5px] text-slate-500">
                     <span className="flex items-center gap-1">
-                      <Network size={10} /> {template.devices.length} equipos
+                      <Network size={10} />{' '}
+                      {t('welcome.count.devices', { count: template.devices.length })}
                     </span>
                     <span className="flex items-center gap-1">
-                      <Cable size={10} /> {template.links.length} enlaces
+                      <Cable size={10} />{' '}
+                      {t('welcome.count.links', { count: template.links.length })}
                     </span>
                     <span className="flex items-center gap-1">
-                      <Layers size={10} /> {template.zones.length} zonas
+                      <Layers size={10} />{' '}
+                      {t('status.zones', { count: template.zones.length })}
                     </span>
                     <ArrowRight
                       size={12}
@@ -192,14 +202,12 @@ export function WelcomeModal({ open, onClose }: { open: boolean; onClose: () => 
         <section className="space-y-2.5">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-sm font-bold text-white">Modo Academia</h3>
-              <p className="text-[11px] text-slate-500">
-                Guías paso a paso validadas automáticamente contra tu topología.
-              </p>
+              <h3 className="text-sm font-bold text-white">{t('welcome.academy.title')}</h3>
+              <p className="text-[11px] text-slate-500">{t('welcome.academy.subtitle')}</p>
             </div>
             <Badge tone="violet">
               <BookOpen size={10} />
-              {TUTORIALS.length} guías
+              {t('welcome.academy.count', { count: TUTORIALS.length })}
             </Badge>
           </div>
           <div className="grid gap-2 sm:grid-cols-2">
@@ -247,26 +255,29 @@ export function WelcomeModal({ open, onClose }: { open: boolean; onClose: () => 
         <section className="grid gap-2.5 sm:grid-cols-3">
           {[
             {
+              key: 'build',
               icon: MousePointerClick,
-              title: '1. Construye',
-              text: 'Agrega equipos desde la paleta y arrastra entre nodos para conectar puertos.',
+              title: t('welcome.step1.title'),
+              text: t('welcome.step1.text'),
             },
             {
+              key: 'configure',
               icon: Zap,
-              title: '2. Configura',
-              text: 'Asigna IPs, VLANs, rutas y servicios desde el inspector o la terminal.',
+              title: t('welcome.step2.title'),
+              text: t('welcome.step2.text'),
             },
             {
+              key: 'simulate',
               icon: Wand2,
-              title: '3. Simula',
-              text: 'Envía un Ping/PDU y revisa la traza capa por capa con el diagnóstico.',
+              title: t('welcome.step3.title'),
+              text: t('welcome.step3.text'),
             },
           ].map((item) => (
             <div
-              key={item.title}
+              key={item.key}
               className={cn(
                 'rounded-xl border border-ink-700/70 bg-ink-900/50 p-3',
-                item.title === '3. Simula' && 'border-brand-500/25 bg-brand-500/5',
+                item.key === 'simulate' && 'border-brand-500/25 bg-brand-500/5',
               )}
             >
               <div className="flex items-center gap-2">
@@ -281,12 +292,12 @@ export function WelcomeModal({ open, onClose }: { open: boolean; onClose: () => 
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-ink-700/60 bg-ink-950/50 px-3 py-2 text-[10px] text-slate-500">
           <span className="flex items-center gap-1.5 font-semibold text-slate-400">
             <Play size={11} className="text-emerald-400" />
-            Atajos rápidos
+            {t('welcome.shortcuts')}
           </span>
-          <span>Ctrl+Z deshacer</span>
-          <span>Ctrl+Y rehacer</span>
-          <span>Supr eliminar</span>
-          <span>Esc cancelar herramienta</span>
+          <span>{t('welcome.shortcut.undo')}</span>
+          <span>{t('welcome.shortcut.redo')}</span>
+          <span>{t('welcome.shortcut.delete')}</span>
+          <span>{t('welcome.shortcut.cancel')}</span>
           <span className="ml-auto flex items-center gap-1.5">
             <Globe2 size={11} />
             <a

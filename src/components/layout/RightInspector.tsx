@@ -35,7 +35,6 @@ import type {
   SubnetZone,
 } from '../../types/network';
 import {
-  DEVICE_META,
   MEDIA_META,
   createInterface,
   getDeviceTypicalUse,
@@ -45,6 +44,7 @@ import {
   isSwitch,
   primaryInterface,
 } from '../../engine/deviceFactory';
+import { getDeviceMeta } from '../../plugins/devicePlugins';
 import {
   detectIpConflicts,
   findOverlappingZones,
@@ -61,7 +61,6 @@ import {
 import {
   generateCiscoPreview,
   generateLinuxPreview,
-  generatePreview,
   generateWindowsPreview,
 } from '../../engine/cliParser';
 import {
@@ -70,7 +69,7 @@ import {
   useSelectedNote,
   useSelectedZone,
 } from '../../store/useNetworkStore';
-import { DeviceIcon } from '../DeviceIcon';
+import { DeviceIcon } from '../canvas/DeviceIcon';
 import {
   Badge,
   Button,
@@ -383,14 +382,21 @@ function DeviceInspector({ device }: { device: Device }) {
   });
   const [pingTarget, setPingTarget] = useState('');
 
-  const meta = DEVICE_META[device.type];
+  const meta = getDeviceMeta(device.type);
   const conflicts = useMemo(() => detectIpConflicts(devices), [devices]);
   const conflictIps = useMemo(() => new Set(conflicts.map((c) => c.ip)), [conflicts]);
   const preview = useMemo(() => {
-    if (vendor === 'cisco') return { language: 'cisco', code: generateCiscoPreview(device) };
-    if (vendor === 'linux') return { language: 'bash', code: generateLinuxPreview(device) };
-    if (vendor === 'windows') return { language: 'cmd', code: generateWindowsPreview(device) };
-    return generatePreview(device);
+    const terminal = getDeviceMeta(device.type).terminal;
+    if (vendor === 'cisco' || (vendor === 'native' && terminal === 'cisco')) {
+      return { language: 'cisco', code: generateCiscoPreview(device) };
+    }
+    if (vendor === 'linux' || (vendor === 'native' && terminal === 'linux')) {
+      return { language: 'bash', code: generateLinuxPreview(device) };
+    }
+    if (vendor === 'windows' || (vendor === 'native' && terminal === 'windows')) {
+      return { language: 'cmd', code: generateWindowsPreview(device) };
+    }
+    return { language: 'cisco', code: generateCiscoPreview(device) };
   }, [device, vendor]);
 
   const isRouterLike = isRouterLikeDevice(device);
