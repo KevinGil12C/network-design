@@ -1,0 +1,135 @@
+{
+  "id": "A1.1",
+  "subject": "A",
+  "title": "Planificación de la administración de redes",
+  "subtitle": "Inventario inicial, direccionamiento IP y proyección de crecimiento para 40 usuarios y 10 teléfonos",
+  "support": "G",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada con evaluación",
+  "objectives": [
+    "Elaborar un inventario técnico base antes de desplegar o administrar una red.",
+    "Dimensionar subredes con holgura para crecimiento futuro (ej. 40 PCs + 10 teléfonos IP).",
+    "Integrar requisitos de capacidad, puertos PoE y direccionamiento en un plan maestro."
+  ],
+  "prerequisites": [
+    "Subredes IPv4 CIDR y cálculo básico de hosts."
+  ],
+  "theory": [
+    {
+      "title": "La fase de planificación en administración de redes",
+      "level": "basico",
+      "body": "Administrar una red empieza antes de encender el primer switch. La planificación recopila el inventario de equipos activos/pasivos, el número actual de usuarios y dispositivos especiales (teléfonos VoIP, impresoras, APs), y proyecta el crecimiento esperado a 2–3 años para evitar renumeraciones costosas.",
+      "keyPoints": [
+        "Una subred bien planificada nunca se ajusta exactamente al número actual sin reserva de crecimiento.",
+        "Documentar direcciones IP, VLANs y puertos desde el inicio acelera el soporte futuro."
+      ]
+    },
+    {
+      "title": "Dimensionamiento de hosts, puertos y subredes",
+      "level": "intermedio",
+      "body": "Para una oficina con 40 estaciones de datos y 10 teléfonos VoIP, conviene separar datos y voz en subredes distintas (ej. /25 o /26 con holgura). Un prefijo /26 ofrece 62 hosts útiles (cubre 40 usuarios + 55 % de crecimiento), mientras un /28 solo da 14 IPs para los 10 teléfonos y un /27 da 30 IPs (ideal para voz con crecimiento).",
+      "keyPoints": [
+        "2^(32 - prefijo) - 2 = hosts utilizables en IPv4."
+      ]
+    },
+    {
+      "title": "Plan de capacidad y mantenimiento preventivo",
+      "level": "avanzado",
+      "body": "La planificación administrativa también incluye calendario de respaldos, ventanas de mantenimiento, lista de repuestos críticos y umbrales de alerta temprana (por ejemplo, ampliar enlace o puertos al alcanzar 70 % de uso sostenido).",
+      "keyPoints": [
+        "Combina inventario físico (etiquetado TIA-606) con tabla IPAM viva."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Plan IP e inventario para oficina de 40 PCs + 10 teléfonos",
+    "statement": "Diseña el plan para 40 usuarios (datos, +25 % crecimiento = 50 hosts) y 10 teléfonos IP (voz, +50 % crecimiento = 15 hosts).",
+    "steps": [
+      {
+        "step": "1. Calcular subred de Datos",
+        "detail": "50 hosts requeridos -> /26 (62 hosts útiles, ej. 10.1.10.0/26).",
+        "result": "62 IPs útiles (12 libres adicionales)."
+      },
+      {
+        "step": "2. Calcular subred de Voz",
+        "detail": "15 teléfonos proyectados -> /27 (30 hosts útiles, ej. 10.1.20.0/27) porque /28 (14 útiles) quedaría corto.",
+        "result": "30 IPs útiles para teléfonos IP."
+      }
+    ],
+    "conclusion": "El inventario contempla 2 switches de acceso (48 puertos de datos + PoE para 10+ teléfonos), subred /26 para datos y /27 para voz."
+  },
+  "diagrams": [
+    {
+      "title": "Componentes del plan de administración inicial",
+      "caption": "Inventario, segmentación IP/VLAN y margen de crecimiento.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  INV[\"Inventario: 40 PCs + 10 Teléfonos\"] --> PLAN[\"Plan IP y Crecimiento\"]\n  PLAN --> D[\"VLAN Datos (/26 = 62 IPs)\"]\n  PLAN --> V[\"VLAN Voz (/27 = 30 IPs)\"]"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Resuelve el dimensionamiento de planificación para la oficina de 40 usuarios y 10 teléfonos IP.",
+    "tasks": [
+      {
+        "id": "a11-t1",
+        "prompt": "Para 40 usuarios actuales con 25 % de crecimiento proyectado (50 hosts), ¿cuál es el prefijo CIDR más ajustado que cubre >= 50 hosts útiles?",
+        "kind": "number",
+        "expectedNumber": 26,
+        "tolerance": 0,
+        "unit": "prefijo /",
+        "hint": "/27 solo da 30 hosts útiles; /26 da 62 hosts útiles.",
+        "feedbackOk": "Correcto: /26 (255.255.255.192) proporciona 62 hosts utilizables.",
+        "feedbackError": "Calcula 2^(32-p) - 2 >= 50: para p=26 son 62 hosts útiles."
+      },
+      {
+        "id": "a11-t2",
+        "prompt": "Si los 10 teléfonos IP actuales crecen un 50 % (a 15 teléfonos), ¿por qué no alcanza un prefijo /28?",
+        "kind": "choice",
+        "choices": [
+          "Porque /28 solo ofrece 14 direcciones IP utilizables (2^4 - 2 = 14 < 15)",
+          "Porque /28 es exclusivo para IPv6",
+          "Porque los teléfonos VoIP consumen 2 IPs cada uno",
+          "Porque /28 tiene 30 hosts"
+        ],
+        "expectedChoiceIndex": 0,
+        "hint": "2^(32-28) - 2 = 16 - 2 = 14.",
+        "feedbackOk": "Exacto: /28 da 14 IPs útiles, faltando 1; por eso se elige /27 (30 útiles).",
+        "feedbackError": "Un /28 solo tiene 14 direcciones útiles de host, insuficientes para 15 teléfonos."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Colocar usuarios y teléfonos en una sola /26 sin margen para impresoras, APs ni crecimiento.",
+      "why": "En pocos meses se agota el pool DHCP y obliga a reconfigurar toda la oficina.",
+      "fix": "Proyecta al menos 25–30 % de crecimiento y separa voz y datos."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Cuántas direcciones IP utilizables proporciona una subred /26?",
+      "options": [
+        "30",
+        "62",
+        "64",
+        "126"
+      ],
+      "correctIndex": 1,
+      "explanation": "2^(32-26) - 2 = 64 - 2 = 62 hosts útiles."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "IPAM",
+      "definition": "IP Address Management, disciplina y herramienta para planificar, asignar y auditar direcciones IP y subredes."
+    }
+  ],
+  "sources": [
+    {
+      "title": "RFC 1918 — Address Allocation for Private Internets",
+      "reference": "IETF RFC 1918",
+      "url": "https://datatracker.ietf.org/doc/html/rfc1918",
+      "verified": true
+    }
+  ]
+}

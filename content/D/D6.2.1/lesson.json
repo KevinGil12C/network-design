@@ -1,0 +1,138 @@
+{
+  "id": "D6.2.1",
+  "subject": "D",
+  "title": "Hardening de sistemas Windows",
+  "subtitle": "Cierre de servicios y protocolos heredados (SMBv1), cuentas con mínimo privilegio, BitLocker y firewall local",
+  "support": "G",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada con evaluación",
+  "objectives": [
+    "Identificar servicios heredados peligrosos en Windows que deben deshabilitarse (SMBv1, LLMNR/NetBIOS innecesario, WinRM abierto).",
+    "Aplicar higiene de cuentas: deshabilitar/renombrar Invitado, separar cuentas estándar de administrador (UAC) y políticas de bloqueo.",
+    "Verificar controles base: actualizaciones, firewall Windows Defender activo y cifrado de disco BitLocker."
+  ],
+  "prerequisites": [
+    "Gestión de vulnerabilidades (D2.1) y mínimo privilegio."
+  ],
+  "theory": [
+    {
+      "title": "Principios de endurecimiento (Hardening) en Windows",
+      "level": "basico",
+      "body": "Un sistema operativo recién instalado viene configurado para compatibilidad y comodidad, no para máxima seguridad. El hardening en Windows reduce la superficie de ataque cerrando servicios no requeridos, eliminando cuentas por defecto o inactivas y activando controles preventivos locales.",
+      "keyPoints": [
+        "Los usuarios cotidianos nunca deben trabajar con sesión de Administrador local permanente."
+      ]
+    },
+    {
+      "title": "Cierre de protocolos inseguros y cuentas",
+      "level": "intermedio",
+      "body": "Controles prioritarios en Windows: 1) Deshabilitar SMBv1 (vulnerable históricamente a propagación masiva tipo WannaCry), 2) Deshabilitar la cuenta Invitado (Guest) y auditar miembros del grupo Administradores, 3) Activar el Firewall de Windows en los tres perfiles (Dominio, Privado, Público) y 4) Restringir RDP detrás de VPN/NLA (Network Level Authentication).",
+      "keyPoints": [
+        "Deshabilitar LLMNR/NBT-NS previene envenenamiento de nombres locales en la LAN."
+      ]
+    },
+    {
+      "title": "Cifrado, parches y líneas base CIS/Microsoft",
+      "level": "avanzado",
+      "body": "Activa BitLocker con TPM para proteger datos ante robo físico de portátiles, habilita auditoría de eventos de seguridad (inicios de sesión, cambios de privilegios) y aplica líneas base estandarizadas como CIS Benchmarks o Microsoft Security Baselines vía GPO/Intune.",
+      "keyPoints": [
+        "Mantener Windows Update automatizado cierra vulnerabilidades conocidas con rapidez."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Auditoría de estación Windows recién instalada",
+    "statement": "Un equipo tiene cuenta Invitado activa, SMBv1 habilitado, disco sin BitLocker y usuario trabajando como Administrador.",
+    "steps": [
+      {
+        "step": "1. Cuentas y servicios",
+        "detail": "Deshabilitar cuenta Invitado, pasar usuario diario a cuenta estándar (con UAC) y desinstalar SMBv1.",
+        "result": "Superficie local e in-LAN reducida."
+      },
+      {
+        "step": "2. Cifrado y firewall",
+        "detail": "Activar BitLocker + TPM y confirmar Firewall Defender activo en todos los perfiles.",
+        "result": "Estación endurecida conforme a línea base."
+      }
+    ],
+    "conclusion": "Cerrar servicios legados y separar privilegios bloquea los vectores más comunes en Windows."
+  },
+  "diagrams": [
+    {
+      "title": "Lista de verificación de Hardening Windows",
+      "caption": "Cuatro pilares de endurecimiento en estaciones y servidores Windows.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  W[\"Hardening Windows\"] --> C[\"Cuentas: Sin Invitado + No Admin diario\"]\n  W --> S[\"Servicios: Sin SMBv1 + Sin LLMNR\"]\n  W --> F[\"Red: Firewall 3 perfiles + RDP tras VPN\"]\n  W --> D[\"Datos: BitLocker + Parches\"]"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Verifica las acciones correctas en una lista de hardening de Windows.",
+    "tasks": [
+      {
+        "id": "d621-t1",
+        "prompt": "¿Qué protocolo antiguo de compartición de archivos debe deshabilitarse obligatoriamente en Windows por graves vulnerabilidades históricas de ejecución remota?",
+        "kind": "choice",
+        "choices": [
+          "SMBv1",
+          "HTTPS (TLS 1.3)",
+          "NTP",
+          "SSHv2"
+        ],
+        "expectedChoiceIndex": 0,
+        "hint": "Fue el vector de propagación de ransomware masivo en 2017.",
+        "feedbackOk": "Correcto: SMBv1 debe deshabilitarse en favor de SMBv3 con cifrado.",
+        "feedbackError": "El protocolo legado inseguro de archivos en Windows es SMBv1."
+      },
+      {
+        "id": "d621-t2",
+        "prompt": "¿Cuál de estas acciones corresponde a un hardening adecuado de cuentas en Windows?",
+        "kind": "choice",
+        "choices": [
+          "Deshabilitar la cuenta Invitado y usar cuenta estándar (no Administrador) para tareas diarias",
+          "Dar privilegios de Administrador a todos los usuarios para evitar ventanas UAC",
+          "Desactivar el firewall en el perfil Público",
+          "Exponer RDP (3389) directamente a todo Internet sin NLA"
+        ],
+        "expectedChoiceIndex": 0,
+        "hint": "Aplica mínimo privilegio en el uso cotidiano.",
+        "feedbackOk": "Exacto: eliminar cuentas innecesarias y separar el rol administrador frena malware y escalamiento.",
+        "feedbackError": "El hardening de cuentas desactiva Invitado y evita operar diariamente como Administrador."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Exponer Escritorio Remoto (RDP TCP 3389) directamente a Internet.",
+      "why": "Es uno de los blancos principales de ataques de fuerza bruta y ransomware.",
+      "fix": "Coloca RDP detrás de una VPN con MFA y activa NLA."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué herramienta nativa de Windows cifra el volumen completo apoyándose en el chip TPM?",
+      "options": [
+        "BitLocker",
+        "Telnet",
+        "Notepad",
+        "Ping"
+      ],
+      "correctIndex": 0,
+      "explanation": "BitLocker protege la confidencialidad de los datos en reposo ante robo físico."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Hardening (Endurecimiento)",
+      "definition": "Proceso de reducir la superficie de ataque de un sistema cerrando servicios innecesarios y aplicando configuraciones seguras."
+    }
+  ],
+  "sources": [
+    {
+      "title": "NIST SP 800-123 — Guide to General Server Security (OS Hardening)",
+      "reference": "NIST SP 800-123",
+      "url": "https://csrc.nist.gov/publications/detail/sp/800-123/final",
+      "verified": true
+    }
+  ]
+}

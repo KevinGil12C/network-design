@@ -1,0 +1,135 @@
+{
+  "id": "A2.4",
+  "subject": "A",
+  "title": "FCAPS — Gestión de rendimiento (MTBF, MTTR y disponibilidad)",
+  "subtitle": "Indicadores de fiabilidad, cálculo de disponibilidad operativa y optimización de desempeño",
+  "support": "G",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada con evaluación",
+  "objectives": [
+    "Definir MTBF (Mean Time Between Failures) y MTTR (Mean Time To Repair).",
+    "Calcular la disponibilidad operativa mediante A = MTBF / (MTBF + MTTR).",
+    "Identificar cómo reducir el MTTR o aumentar el MTBF mejora el porcentaje de disponibilidad."
+  ],
+  "prerequisites": [
+    "Aritmética básica y porcentajes."
+  ],
+  "theory": [
+    {
+      "title": "Métricas de rendimiento y fiabilidad",
+      "level": "basico",
+      "body": "La gestión de rendimiento (P en FCAPS) evalúa si la red entrega la capacidad, latencia y continuidad comprometidas. Dos métricas fundamentales de disponibilidad son MTBF (tiempo promedio entre fallas de un componente o enlace) y MTTR (tiempo promedio que tarda en repararse o restaurarse desde que falla).",
+      "keyPoints": [
+        "Fórmula estándar: Disponibilidad A = MTBF / (MTBF + MTTR).",
+        "Para expresar en porcentaje, multiplica A por 100."
+      ]
+    },
+    {
+      "title": "Cómo mejorar la disponibilidad en la práctica",
+      "level": "intermedio",
+      "body": "Con un MTBF de 720 horas (30 días) y un MTTR de 4 horas, la disponibilidad es 720 / (720 + 4) = 720 / 724 ≈ 0.994475 = 99.45 %. Puedes mejorar esa cifra comprando hardware más fiable (sube MTBF) o teniendo repuestos en sitio, automatización y monitoreo (baja MTTR a minutos).",
+      "keyPoints": [
+        "Bajar el MTTR suele ser mucho más rápido y económico que duplicar el MTBF del fabricante."
+      ]
+    },
+    {
+      "title": "Rendimiento: utilización, throughput y línea base",
+      "level": "avanzado",
+      "body": "Además de disponibilidad, Performance Management mide throughput efectivo, utilización porcentual de enlaces, pérdida de paquetes y tiempo de respuesta de aplicaciones respecto a una línea base de rendimiento normal.",
+      "keyPoints": [
+        "Desviaciones sostenidas de latencia respecto a la línea base anticipan cuellos de botella."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Cálculo de disponibilidad con MTBF = 720 h y MTTR = 4 h",
+    "statement": "Un router central opera con un MTBF observado de 720 horas y un MTTR de 4 horas. Calcula su disponibilidad porcentual.",
+    "steps": [
+      {
+        "step": "1. Sumar tiempo operativo y de reparación",
+        "detail": "MTBF + MTTR = 720 + 4",
+        "result": "724 horas de ciclo total"
+      },
+      {
+        "step": "2. Dividir MTBF entre el total",
+        "detail": "720 / 724 = 0.994475...",
+        "result": "99.45 % de disponibilidad"
+      }
+    ],
+    "conclusion": "Con MTBF 720 h y MTTR 4 h se alcanza ≈ 99.45 % de disponibilidad."
+  },
+  "diagrams": [
+    {
+      "title": "Relación entre MTBF, MTTR y Disponibilidad",
+      "caption": "El ciclo de operación se divide en tiempo activo (MTBF) y tiempo de reparación (MTTR).",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  OP[\"Tiempo Operativo (MTBF = 720 h)\"] --> F[\"Falla\"]\n  F --> REP[\"Reparación (MTTR = 4 h)\"]\n  REP --> A[\"Disponibilidad = 720 / 724 ≈ 99.45 %\"]"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Resuelve los siguientes cálculos de disponibilidad operativa.",
+    "tasks": [
+      {
+        "id": "a24-t1",
+        "prompt": "Calcula la disponibilidad en porcentaje (%) de un sistema con MTBF = 720 horas y MTTR = 4 horas (redondea a dos decimales, ej. 99.45):",
+        "kind": "number",
+        "expectedNumber": 99.45,
+        "tolerance": 0.03,
+        "unit": "%",
+        "hint": "Calcula (720 / (720 + 4)) x 100.",
+        "feedbackOk": "Correcto: 720 / 724 = 99.4475 % ≈ 99.45 %.",
+        "feedbackError": "Aplica A = MTBF / (MTBF + MTTR): 720 / 724 = 0.994475 -> 99.45 %."
+      },
+      {
+        "id": "a24-t2",
+        "prompt": "Si gracias a automatización y repuesto local el MTTR baja de 4 horas a 1 hora (manteniendo MTBF = 720 h), ¿cuál es la nueva disponibilidad en porcentaje (dos decimales)?",
+        "kind": "number",
+        "expectedNumber": 99.86,
+        "tolerance": 0.03,
+        "unit": "%",
+        "hint": "Calcula (720 / 721) x 100.",
+        "feedbackOk": "Exacto: 720 / 721 ≈ 99.86 %; reducir el MTTR mejora notablemente la disponibilidad.",
+        "feedbackError": "Calcula (720 / (720 + 1)) x 100 ≈ 99.86 %."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Calcular disponibilidad dividiendo MTTR / MTBF en lugar de MTBF / (MTBF + MTTR).",
+      "why": "MTTR / MTBF da una razón de falla, no la fracción de tiempo operativo.",
+      "fix": "El denominador siempre es la suma total (MTBF + MTTR)."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué representa el indicador MTTR?",
+      "options": [
+        "Tiempo promedio entre dos fallas consecutivas",
+        "Tiempo promedio necesario para reparar y restaurar el servicio tras una falla",
+        "Número máximo de paquetes por segundo",
+        "Cantidad de puertos PoE de un switch"
+      ],
+      "correctIndex": 1,
+      "explanation": "Mean Time To Repair mide la duración promedio de la reparación hasta restablecer la operación."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "MTBF",
+      "definition": "Mean Time Between Failures, tiempo medio operativo entre fallas."
+    },
+    {
+      "term": "MTTR",
+      "definition": "Mean Time To Repair, tiempo medio de reparación y recuperación."
+    }
+  ],
+  "sources": [
+    {
+      "title": "ITU-T Recommendation E.800 — Definitions of terms related to quality of service",
+      "reference": "ITU-T E.800",
+      "url": "https://www.itu.int/rec/T-REC-E.800",
+      "verified": true
+    }
+  ]
+}

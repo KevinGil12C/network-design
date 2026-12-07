@@ -1,0 +1,138 @@
+{
+  "id": "D4.5.4",
+  "subject": "D",
+  "title": "Blockchain y cadenas de bloques con hash SHA-256",
+  "subtitle": "Encadenamiento criptográfico de bloques, inmutabilidad e invalidación inmediata ante alteraciones",
+  "support": "N",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación en cryptoLabEngine.ts",
+  "objectives": [
+    "Explicar cómo cada bloque almacena el hash SHA-256 del bloque anterior formando una cadena verificable.",
+    "Comprender por qué alterar un dato en un bloque intermedio invalida su propio hash y todos los bloques posteriores.",
+    "Verificar integridad de una cadena de bloques mediante verifyBlockchain."
+  ],
+  "prerequisites": [
+    "Funciones hash SHA-256 e integridad (D1.1, D1.2)."
+  ],
+  "theory": [
+    {
+      "title": "Estructura básica de una cadena de bloques",
+      "level": "basico",
+      "body": "Una blockchain es una lista enlazada criptográfica donde cada bloque contiene: un índice, datos o transacciones, una marca temporal, el hash del bloque anterior (`previousHash`) y su propio `hash` calculado sobre todo el contenido anterior (ej. `SHA-256(index | previousHash | data)`). El bloque inicial (génesis) tiene `previousHash = 000...0`.",
+      "keyPoints": [
+        "El enlace mediante hash hace detectable cualquier modificación histórica."
+      ]
+    },
+    {
+      "title": "Efecto cascada al alterar un bloque",
+      "level": "intermedio",
+      "body": "Si alguien modifica un solo carácter en los datos del Bloque 1, el hash recalculado del Bloque 1 deja de coincidir con el `hash` guardado en el Bloque 1 y también deja de coincidir con el campo `previousHash` almacenado dentro del Bloque 2, invalidando toda la cadena desde ese punto.",
+      "keyPoints": [
+        "En redes distribuidas con consenso (PoW/PoS), el atacante tendría que recalcular todos los bloques siguientes más rápido que toda la red."
+      ]
+    },
+    {
+      "title": "Casos de uso en seguridad y auditoría",
+      "level": "avanzado",
+      "body": "Más allá de las criptomonedas, los registros encadenados por hash (Merkle trees / hash chains) se usan en transparencia de certificados (Certificate Transparency, RFC 6962), bitácoras inmutables de auditoría y trazabilidad de cadena de suministro.",
+      "keyPoints": [
+        "No guardes datos personales en claro dentro de una blockchain pública inmutable."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Invalidación de cadena al alterar el Bloque 1",
+    "statement": "Construimos una cadena de 3 bloques (0: Génesis, 1: 'Pago $100', 2: 'Pago $200') y luego cambiamos el Bloque 1 a 'Pago $999'.",
+    "steps": [
+      {
+        "step": "1. Verificar cadena original",
+        "detail": "verifyBlockchain(chain)",
+        "result": "valid: true."
+      },
+      {
+        "step": "2. Alterar Bloque 1 y re-verificar",
+        "detail": "chain[1].data = 'Pago $999'; verifyBlockchain(chain)",
+        "result": "valid: false, brokenAtIndex: 1 (la cadena se invalida)."
+      }
+    ],
+    "conclusion": "El encadenamiento SHA-256 impide alteraciones silenciosas en el historial."
+  },
+  "diagrams": [
+    {
+      "title": "Encadenamiento de hashes SHA-256 entre bloques",
+      "caption": "Alterar el Bloque 1 rompe su propio hash y el enlace con el Bloque 2.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 150\" xmlns=\"http://www.w3.org/2000/svg\">\n  <rect x=\"8\" y=\"8\" width=\"624\" height=\"134\" rx=\"10\" fill=\"#0f172a\" stroke=\"#334155\"/>\n  <rect x=\"20\" y=\"34\" width=\"170\" height=\"82\" rx=\"8\" fill=\"#1e293b\" stroke=\"#38bdf8\"/><text x=\"36\" y=\"58\" fill=\"#38bdf8\" font-weight=\"bold\">Bloque 0 (Génesis)</text><text x=\"36\" y=\"78\" fill=\"#cbd5e1\" font-size=\"10\">prev: 0000...</text><text x=\"36\" y=\"96\" fill=\"#10b981\" font-size=\"10\">hash: H0</text>\n  <line x1=\"190\" y1=\"75\" x2=\"230\" y2=\"75\" stroke=\"#38bdf8\" stroke-width=\"2.5\"/>\n  <rect x=\"230\" y=\"34\" width=\"175\" height=\"82\" rx=\"8\" fill=\"#1e293b\" stroke=\"#ef4444\"/><text x=\"246\" y=\"58\" fill=\"#ef4444\" font-weight=\"bold\">Bloque 1 (Alterado!)</text><text x=\"246\" y=\"78\" fill=\"#cbd5e1\" font-size=\"10\">prev: H0</text><text x=\"246\" y=\"96\" fill=\"#ef4444\" font-size=\"10\">hash != SHA256(data')</text>\n  <line x1=\"405\" y1=\"75\" x2=\"445\" y2=\"75\" stroke=\"#ef4444\" stroke-width=\"2.5\" stroke-dasharray=\"4,4\"/>\n  <rect x=\"445\" y=\"34\" width=\"170\" height=\"82\" rx=\"8\" fill=\"#1e293b\" stroke=\"#f59e0b\"/><text x=\"461\" y=\"58\" fill=\"#f59e0b\" font-weight=\"bold\">Bloque 2 (Roto)</text><text x=\"461\" y=\"78\" fill=\"#cbd5e1\" font-size=\"10\">prev: H1 antiguo</text><text x=\"461\" y=\"96\" fill=\"#f59e0b\" font-size=\"10\">Cadena inválida</text>\n</svg>"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Responde sobre el funcionamiento de integridad e invalidación en cadenas de bloques.",
+    "tasks": [
+      {
+        "id": "d454-t1",
+        "prompt": "En una cadena de 5 bloques, se altera un dato del Bloque 1 sin recalcular nada más. ¿Qué detecta la función verifyBlockchain?",
+        "kind": "choice",
+        "choices": [
+          "Que la cadena sigue válida porque el Bloque 0 no cambió",
+          "Que el hash almacenado en el Bloque 1 ya no coincide con SHA-256(Bloque 1) e invalida la cadena en el índice 1",
+          "Que el Bloque 4 se borra solo",
+          "Que solo el último bloque importa"
+        ],
+        "expectedChoiceIndex": 1,
+        "hint": "El verificador recalcula el hash de cada bloque y comprueba enlaces.",
+        "feedbackOk": "Correcto: la cadena se invalida inmediatamente en el Bloque 1 (brokenAtIndex: 1).",
+        "feedbackError": "Alterar cualquier dato de un bloque cambia su hash SHA-256 e invalida la cadena."
+      },
+      {
+        "id": "d454-t2",
+        "prompt": "Si alguien recalcula también el hash del Bloque 1 alterado, ¿por qué sigue fallando la verificación con el Bloque 2?",
+        "kind": "choice",
+        "choices": [
+          "Porque el Bloque 2 conserva el previousHash antiguo del Bloque 1 original",
+          "Porque SHA-256 solo funciona una vez",
+          "Porque el Bloque 2 no tiene hash",
+          "Porque el índice 2 es par"
+        ],
+        "expectedChoiceIndex": 0,
+        "hint": "Cada bloque apunta criptográficamente al hash del bloque previo.",
+        "feedbackOk": "Exacto: el campo previousHash del Bloque 2 delata que el Bloque 1 fue reemplazado.",
+        "feedbackError": "El campo previousHash del siguiente bloque rompe la cadena si cambia el hash anterior."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Almacenar información privada en texto claro dentro de un libro mayor distribuido pensando que el hash cifra los datos.",
+      "why": "El hash solo protege integridad; los datos del bloque son legibles por todos los participantes con acceso a la cadena.",
+      "fix": "Guarda únicamente hashes/compromisos o datos cifrados fuera de la cadena (off-chain)."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué aplicación real de seguridad en Internet utiliza árboles/registros encadenados verificables para auditar certificados TLS?",
+      "options": [
+        "Certificate Transparency (RFC 6962)",
+        "Telnet",
+        "ARP",
+        "TFTP"
+      ],
+      "correctIndex": 0,
+      "explanation": "Certificate Transparency usa registros Merkle append-only para detectar certificados emitidos indebidamente."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Bloque génesis",
+      "definition": "Primer bloque (índice 0) de una cadena de bloques, cuyo previousHash es nulo o ceros."
+    }
+  ],
+  "sources": [
+    {
+      "title": "NISTIR 8202 — Blockchain Technology Overview",
+      "reference": "NISTIR 8202",
+      "url": "https://csrc.nist.gov/publications/detail/nistir/8202/final",
+      "verified": true
+    }
+  ]
+}

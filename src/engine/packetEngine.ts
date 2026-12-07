@@ -27,7 +27,9 @@ import {
   intToIp,
   ipInSubnet,
   ipToInt,
+  ipv6SamePrefix,
   isValidIp,
+  isValidIpv6,
   maskToPrefix,
   networkInt,
   parseCidr,
@@ -1888,4 +1890,83 @@ export function subnetOfInterface(iface: DeviceInterface): { network: string; pr
   const net = networkInt(iface.ip, prefix);
   if (net === null) return null;
   return { network: intToIp(net), prefix };
+}
+
+/**
+ * Simula un ping ICMPv6 determinista entre dos dispositivos con interfaces IPv6 activas.
+ */
+export function simulatePingIpv6(
+  sourceId: string,
+  targetId: string,
+  devices: Device[],
+  links: Link[],
+): { success: boolean; diagnosis: string; pathDeviceIds: string[] } {
+  const source = getDevice(devices, sourceId);
+  const target = getDevice(devices, targetId);
+  if (!source || !target) {
+    return { success: false, diagnosis: 'Origen o destino no encontrado.', pathDeviceIds: [] };
+  }
+  const srcIf = source.interfaces.find(
+    (i) => i.enabled !== false && i.ipv6 && isValidIpv6(i.ipv6),
+  );
+  const dstIf = target.interfaces.find(
+    (i) => i.enabled !== false && i.ipv6 && isValidIpv6(i.ipv6),
+  );
+  if (!srcIf?.ipv6) {
+    return {
+      success: false,
+      diagnosis: `${source.name} no tiene una dirección IPv6 válida configurada.`,
+      pathDeviceIds: [source.id],
+    };
+  }
+  if (!dstIf?.ipv6) {
+    return {
+      success: false,
+      diagnosis: `${target.name} no tiene una dirección IPv6 válida configurada.`,
+      pathDeviceIds: [source.id],
+    };
+  }
+  const path = findPath(sourceId, targetId, devices, links);
+  if (!path) {
+    return {
+      success: false,
+      diagnosis: `No hay camino físico operativo entre ${source.name} y ${target.name}.`,
+      pathDeviceIds: [source.id],
+    };
+  }
+  const srcPrefix = srcIf.ipv6Prefix ?? 64;
+  const dstPrefix = dstIf.ipv6Prefix ?? 64;
+  const sameSegment = ipv6SamePrefix(srcIf.ipv6, dstIf.ipv6, Math.min(srcPrefix, dstPrefix));
+  if (!sameSegment) {
+    const hasRouter = path.devices.slice(1, -1).some((id) => {
+      const d = getDevice(devices, id);
+      return d ? isRouterLike(d) : false;
+    });
+    if (!hasRouter) {
+      return {
+        success: false,
+        diagnosis: `Prefijos IPv6 distintos sin router en el camino.`,
+        pathDeviceIds: path.devices,
+      };
+    }
+    if (!srcIf.ipv6Gateway || !isValidIpv6(srcIf.ipv6Gateway)) {
+      return {
+        success: false,
+        diagnosis: `${source.name} no tiene gateway IPv6 válido para alcanzar otro prefijo.`,
+        pathDeviceIds: [source.id],
+      };
+    }
+    if (!dstIf.ipv6Gateway || !isValidIpv6(dstIf.ipv6Gateway)) {
+      return {
+        success: false,
+        diagnosis: `${target.name} no tiene gateway IPv6 válido para devolver la respuesta.`,
+        pathDeviceIds: path.devices,
+      };
+    }
+  }
+  return {
+    success: true,
+    diagnosis: `ICMPv6 Echo Reply recibido desde ${dstIf.ipv6}.`,
+    pathDeviceIds: path.devices,
+  };
 }

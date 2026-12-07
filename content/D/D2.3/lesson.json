@@ -1,0 +1,113 @@
+{
+  "id": "D2.3",
+  "subject": "D",
+  "title": "Análisis defensivo de ataques y detección de escaneo en registros",
+  "subtitle": "Identificación de patrones de reconocimiento en bitácoras Syslog y bloqueo perimetral en laboratorio aislado",
+  "support": "N",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en motor propio",
+  "labScenarioId": "lesson-d2-3",
+  "objectives": [
+    "Reconocer indicadores de escaneo de puertos (sondas SYN repetidas a múltiples puertos desde una IP) en registros Syslog.",
+    "Extraer con precisión dirección IP origen, destino y puertos sondeados.",
+    "Aplicar contención defensiva bloqueando la IP origen en el firewall aislado."
+  ],
+  "prerequisites": [
+    "Registros Syslog y reglas básicas de firewall."
+  ],
+  "theory": [
+    {
+      "title": "Reconocimiento y escaneo en la cadena de ataque",
+      "level": "basico",
+      "body": "Antes de intentar explotar un sistema, un actor suele realizar un reconocimiento sondeando puertos TCP/UDP para descubrir qué servicios están activos. Desde el punto de vista defensivo, detectar estos escaneos tempranos en firewall o Syslog permite bloquear el origen antes de la fase de intrusión.",
+      "keyPoints": [
+        "Todos los ejercicios de análisis y bloqueo se realizan en redes aisladas de laboratorio con fines estrictamente defensivos."
+      ]
+    },
+    {
+      "title": "Lectura de registros Syslog defensivos",
+      "level": "intermedio",
+      "body": "Una entrada típica de firewall ante un sondeo indica sello temporal, origen (`from 192.0.2.99`), destino (`dst=10.23.0.50`) y lista de puertos probados secuencialmente (`ports=22,80,443`). El analista registra estos indicadores de compromiso (IoC) y crea una regla de bloqueo.",
+      "keyPoints": [
+        "Múltiples intentos hacia puertos distintos en pocos segundos desde una misma IP es un patrón clásico de escaneo."
+      ]
+    },
+    {
+      "title": "Contención proporcional y falsos positivos",
+      "level": "avanzado",
+      "body": "Antes de bloquear permanentemente una IP en producción, conviene verificar que no corresponda a un escáner autorizado de vulnerabilidades interno o balanceador de carga.",
+      "keyPoints": [
+        "Documenta siempre los bloqueos temporales o permanentes en la bitácora del SOC."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Detección y bloqueo de sondeo en SRV-SIEM-LAB",
+    "statement": "El registro Syslog muestra: 'SYN probe from 192.0.2.99 to dst=10.23.0.50 ports=22,80,443'.",
+    "steps": [
+      {
+        "step": "1. Extraer indicadores",
+        "detail": "IP origen: 192.0.2.99; puertos sondeados: 22,80,443.",
+        "result": "Anotar scan-src=192.0.2.99;scan-ports=22,80,443 en SRV-SIEM-LAB."
+      },
+      {
+        "step": "2. Contener en FW-LAB",
+        "detail": "Habilitar firewall y añadir regla deny desde 192.0.2.99 hacia 10.23.0.0/24.",
+        "result": "Origen bloqueado defensivamente."
+      }
+    ],
+    "conclusion": "La lectura rápida de Syslog permite contener el reconocimiento antes de que escale."
+  },
+  "diagrams": [
+    {
+      "title": "Flujo de detección de escaneo y contención en FW-LAB",
+      "caption": "Registro Syslog analizado en SRV-SIEM-LAB y regla deny en FW-LAB.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  SRC[\"192.0.2.99 (Sondeo 22,80,443)\"] -.->|\"DENY\"| FW[\"FW-LAB\"]\n  FW -->|\"Syslog\"| SIEM[\"SRV-SIEM-LAB\\nscan-src=192.0.2.99\"]"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "SRV-SIEM-LAB contiene una alerta Syslog de sondeo simulado en red aislada, pero aún no se ha documentado el origen/puertos ni bloqueado la IP en FW-LAB.",
+    "challenge": "Registra scan-src=192.0.2.99;scan-ports=22,80,443 en las notas de SRV-SIEM-LAB y habilita el firewall en FW-LAB bloqueando 192.0.2.99.",
+    "hints": [
+      "Revisa la entrada Syslog de SRV-SIEM-LAB: muestra 192.0.2.99 y puertos 22,80,443.",
+      "Activa firewallEnabled en FW-LAB y agrega regla deny para source 192.0.2.99."
+    ],
+    "solutionSummary": "Documenta scan-src=192.0.2.99;scan-ports=22,80,443 en SRV-SIEM-LAB y bloquea 192.0.2.99 en FW-LAB."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Bloquear únicamente el puerto 22 cuando el mismo origen sigue sondeando 80 y 443.",
+      "why": "Deja al atacante continuar buscando vulnerabilidades web.",
+      "fix": "Bloquea la IP origen maliciosa (o rango) para todos los puertos hacia la red protegida."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué patrón en registros de firewall sugiere un escaneo de puertos?",
+      "options": [
+        "Una sola conexión HTTPS exitosa de un usuario",
+        "Múltiples intentos rápidos hacia distintos puertos TCP/UDP desde una misma IP origen",
+        "Un paquete DHCP Discover al encender un PC",
+        "Una consulta DNS estándar"
+      ],
+      "correctIndex": 1,
+      "explanation": "El sondeo secuencial o rápido de múltiples puertos desde un mismo origen caracteriza un port scan."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "IoC (Indicator of Compromise)",
+      "definition": "Evidencia técnica observable (IP, hash, dominio, puerto) que sugiere actividad sospechosa o intrusión."
+    }
+  ],
+  "sources": [
+    {
+      "title": "NIST SP 800-94 — Guide to Intrusion Detection and Prevention Systems (IDPS)",
+      "reference": "NIST SP 800-94",
+      "url": "https://csrc.nist.gov/publications/detail/sp/800-94/final",
+      "verified": true
+    }
+  ]
+}

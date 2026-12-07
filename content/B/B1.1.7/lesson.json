@@ -1,0 +1,99 @@
+{
+  "id": "B1.1.7",
+  "subject": "B",
+  "title": "Monitoreo y detección de fallas",
+  "subtitle": "Detectar una falla provocada mediante alertas/syslog y corregirla",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en navegador",
+  "labScenarioId": "lesson-b1-1-7",
+  "objectives": [
+    "Comprender el rol del monitoreo continuo (alertas, syslog, estado de enlaces).",
+    "Identificar conflictos de dirección IP y enlaces caídos desde la consola de alertas.",
+    "Resolver un conflicto IP y verificar que el monitor quede sin alertas."
+  ],
+  "prerequisites": [
+    "Implementación por fases (B1.1.6)."
+  ],
+  "theory": [
+    {
+      "title": "De operar a ciegas a monitorear proactivamente (nivel básico)",
+      "level": "basico",
+      "body": "El monitoreo continuo detecta problemas antes de que múltiples usuarios llamen a soporte. Un sistema de alertas vigila enlaces caídos, direcciones APIPA, conflictos IP y gateways inválidos.",
+      "keyPoints": [
+        "La pestaña Alertas del monitor inferior señala el equipo y el motivo exacto."
+      ]
+    },
+    {
+      "title": "Conflictos de IP y síntomas típicos (nivel intermedio)",
+      "level": "intermedio",
+      "body": "Cuando dos dispositivos reciben la misma IP (ej. 192.168.70.10), la tabla ARP oscila entre ambas MACs provocando cortes intermitentes o rechazo directo en el simulador.",
+      "keyPoints": [
+        "Separar rangos DHCP de rangos estáticos evita conflictos IP."
+      ]
+    },
+    {
+      "title": "Severidad de eventos y correlación (nivel avanzado)",
+      "level": "avanzado",
+      "body": "Clasificar eventos en info, warning y error permite priorizar: un conflicto IP o enlace troncal caído requiere atención inmediata frente a un aviso informativo.",
+      "keyPoints": [
+        "El objetivo tras atender el incidente es dejar el panel de alertas en cero."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Resolución de conflicto IP en SW-MON",
+    "statement": "El monitor reporta conflicto de la IP 192.168.70.10 entre PC-MON-1 y PC-MON-2.",
+    "steps": [
+      { "step": "1. Identificar", "detail": "Revisar pestaña Alertas / IPAM.", "result": "PC-MON-2 tiene 192.168.70.10 duplicada." },
+      { "step": "2. Corregir", "detail": "Cambiar PC-MON-2 a 192.168.70.20/24.", "result": "Alerta desaparece y el ping funciona." }
+    ],
+    "conclusion": "El monitoreo acelera el diagnóstico de la causa raíz."
+  },
+  "diagrams": [
+    {
+      "title": "Detección y atención de conflicto IP",
+      "caption": "Dos equipos con la misma IP generan alerta hasta corregir uno de ellos.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 130\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"110\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><rect x=\"24\" y=\"34\" width=\"160\" height=\"52\" rx=\"4\" fill=\"#0284c7\"/><text x=\"42\" y=\"56\" fill=\"#fff\" font-size=\"10\" font-weight=\"bold\">PC-MON-1</text><text x=\"42\" y=\"74\" fill=\"#bae6fd\" font-size=\"9\">192.168.70.10</text><rect x=\"235\" y=\"34\" width=\"170\" height=\"52\" rx=\"4\" fill=\"#dc2626\"/><text x=\"255\" y=\"56\" fill=\"#fff\" font-size=\"10\" font-weight=\"bold\">ALERTA: Conflicto IP</text><text x=\"248\" y=\"74\" fill=\"#fecaca\" font-size=\"9\">Cambiar PC-MON-2 → .20</text><rect x=\"456\" y=\"34\" width=\"160\" height=\"52\" rx=\"4\" fill=\"#78350f\"/><text x=\"474\" y=\"56\" fill=\"#fff\" font-size=\"10\" font-weight=\"bold\">PC-MON-2</text><text x=\"474\" y=\"74\" fill=\"#fde68a\" font-size=\"9\">192.168.70.10 ✗ → .20 ✓</text></svg>"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "PC-MON-1 y PC-MON-2 tienen ambos la IP 192.168.70.10, generando una alerta de conflicto IP.",
+    "challenge": "Asigna 192.168.70.20/24 a PC-MON-2 para eliminar las alertas y restablecer el ping.",
+    "hints": ["Edita la IP de PC-MON-2 a 192.168.70.20 en el inspector derecho."],
+    "solutionSummary": "Conflicto resuelto, cero alertas y conectividad completa."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Ignorar alertas de conflicto IP porque 'a veces sí responde'.",
+      "why": "El tráfico oscila de forma impredecible entre ambos equipos.",
+      "fix": "Resuelve todo conflicto IP de inmediato y reserva IPs estáticas fuera del pool DHCP."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "b117-q1",
+      "prompt": "¿Cuál es la causa más frecuente de conflictos IP en una oficina?",
+      "options": [
+        "Usar fibra óptica",
+        "Asignar una IP estática dentro del rango que reparte el servidor DHCP",
+        "Tener STP activado",
+        "Usar máscara /24"
+      ],
+      "correctIndex": 1,
+      "explanation": "Si el DHCP entrega una IP que ya está fija en otro equipo, ocurre colisión IP."
+    }
+  ],
+  "glossary": [
+    { "term": "Conflicto IP", "definition": "Condición en la que dos o más interfaces comparten la misma dirección IP en una subred." }
+  ],
+  "sources": [
+    {
+      "title": "RFC 5227 — IPv4 Address Conflict Detection",
+      "reference": "IETF RFC 5227",
+      "url": "https://datatracker.ietf.org/doc/html/rfc5227",
+      "verified": true
+    }
+  ]
+}

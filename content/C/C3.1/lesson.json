@@ -1,0 +1,113 @@
+{
+  "id": "C3.1",
+  "subject": "C",
+  "title": "Dispositivos de capa física",
+  "subtitle": "Elegir módem, repetidor, hub o convertidor de medios según el escenario",
+  "support": "S",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada interactiva",
+  "objectives": [
+    "Distinguir la función de repetidores, hubs, módems y convertidores de medios en Capa 1.",
+    "Comprender los límites físicos de atenuación del cableado UTP (100 m).",
+    "Seleccionar el equipo físico adecuado para cada necesidad de interconexión."
+  ],
+  "prerequisites": [
+    "Modelo OSI Capa 1 (C1.2)."
+  ],
+  "theory": [
+    {
+      "title": "Qué hacen los equipos de Capa 1 (nivel básico)",
+      "level": "basico",
+      "body": "Los dispositivos de Capa 1 operan directamente sobre señales eléctricas, ópticas o de radiofrecuencia sin interpretar direcciones MAC ni IP. Su tarea es regenerar señal, convertir medios o modular bits.",
+      "keyPoints": [
+        "Repetidor: regenera y amplifica la señal para extender el alcance físico.",
+        "Hub (concentrador): repetidor multipuerto que reenvía la señal a todos los puertos."
+      ]
+    },
+    {
+      "title": "Módem/ONT y convertidor de medios (nivel intermedio)",
+      "level": "intermedio",
+      "body": "Un módem modula datos digitales sobre un canal analógico/coaxial/DSL; una ONT adapta la señal óptica pasiva (GPON) hacia Ethernet. Un convertidor de medios (media converter) transforma Ethernet sobre cobre (RJ45) en fibra óptica (SFP/LC) sin cambiar la trama.",
+      "keyPoints": [
+        "El par trenzado Cat6 tiene un límite de canal de 100 m; para mayores distancias se usa fibra óptica."
+      ]
+    },
+    {
+      "title": "Por qué los hubs comparten dominio de colisión (nivel avanzado)",
+      "level": "avanzado",
+      "body": "Al ser un repetidor eléctrico puro, un hub coloca a todos sus puertos en el mismo dominio de colisión y en half-duplex. Por ello en redes modernas se reemplazan por switches de Capa 2.",
+      "keyPoints": [
+        "Capa 1 no filtra tráfico ni lee cabeceras."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Unir dos edificios separados por 350 metros",
+    "statement": "Un enlace Cat6 excede los 100 m máximos entre dos edificios con switches RJ45.",
+    "steps": [
+      { "step": "1. Problema físico", "detail": "A 350 m el cable UTP sufre atenuación severa.", "result": "Se requiere fibra óptica." },
+      { "step": "2. Equipo adecuado", "detail": "Instalar un convertidor de medios RJ45↔Fibra en cada extremo.", "result": "Enlace estable a 350 m sin pérdida de trama." }
+    ],
+    "conclusion": "El convertidor de medios resuelve el cambio físico cobre ↔ fibra en Capa 1."
+  },
+  "diagrams": [
+    {
+      "title": "Equipos de Capa 1 por función",
+      "caption": "Ninguno de estos equipos interpreta direcciones MAC ni IP.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 130\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"110\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><rect x=\"24\" y=\"36\" width=\"130\" height=\"56\" rx=\"4\" fill=\"#0284c7\"/><text x=\"46\" y=\"60\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">Repetidor</text><text x=\"34\" y=\"78\" fill=\"#bae6fd\" font-size=\"9\">Regenera señal</text><rect x=\"172\" y=\"36\" width=\"130\" height=\"56\" rx=\"4\" fill=\"#7c3aed\"/><text x=\"220\" y=\"60\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">Hub</text><text x=\"184\" y=\"78\" fill=\"#ddd6fe\" font-size=\"9\">1 dominio colisión</text><rect x=\"320\" y=\"36\" width=\"140\" height=\"56\" rx=\"4\" fill=\"#059669\"/><text x=\"342\" y=\"60\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">Módem / ONT</text><text x=\"332\" y=\"78\" fill=\"#d1fae5\" font-size=\"9\">Modula / adapta ISP</text><rect x=\"478\" y=\"36\" width=\"138\" height=\"56\" rx=\"4\" fill=\"#d97706\"/><text x=\"494\" y=\"60\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">Convertidor</text><text x=\"492\" y=\"78\" fill=\"#fef3c7\" font-size=\"9\">Cobre ↔ Fibra</text></svg>"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Selecciona el equipo de Capa 1 correcto para cada escenario físico.",
+    "tasks": [
+      {
+        "id": "c31-t1",
+        "prompt": "Necesitas enlazar dos naves industriales separadas por 400 metros usando fibra óptica desde puertos Ethernet RJ45:",
+        "kind": "choice",
+        "choices": ["Hub", "Convertidor de medios (RJ45 ↔ Fibra)", "Módem ADSL", "Switch PoE"],
+        "expectedChoiceIndex": 1,
+        "hint": "Cambia el medio físico sin alterar la trama Ethernet.",
+        "feedbackOk": "Correcto: el convertidor de medios adapta cobre a fibra óptica.",
+        "feedbackError": "Incorrecto: para pasar de RJ45 a fibra a 400 m se usa un convertidor de medios."
+      },
+      {
+        "id": "c31-t2",
+        "prompt": "Recibes fibra GPON del proveedor de Internet y necesitas entregar Ethernet en la oficina:",
+        "kind": "choice",
+        "choices": ["Repetidor Wi-Fi", "Módem/ONT de fibra", "Hub Ethernet", "Patch panel pasivo"],
+        "expectedChoiceIndex": 1,
+        "hint": "Termina la línea óptica del ISP.",
+        "feedbackOk": "Correcto: la ONT (Optical Network Terminal) termina la fibra del ISP.",
+        "feedbackError": "Incorrecto: necesitas un módem/ONT para terminar el enlace del ISP."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Superar los 100 m en cableado UTP Cat6 esperando que funcione a 1 Gbps.",
+      "why": "La atenuación y el retardo exceden la norma ANSI/TIA-568.",
+      "fix": "Usa fibra óptica con transceptores SFP o convertidores de medios."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "c31-q1",
+      "prompt": "¿Cuál es la longitud máxima recomendada de un canal Ethernet en cable de cobre UTP?",
+      "options": ["50 m", "100 m", "300 m", "1000 m"],
+      "correctIndex": 1,
+      "explanation": "El canal completo (enlace permanente + patch cords) tiene límite de 100 metros."
+    }
+  ],
+  "glossary": [
+    { "term": "ONT", "definition": "Optical Network Terminal: equipo que convierte la señal óptica FTTH/GPON en Ethernet." }
+  ],
+  "sources": [
+    {
+      "title": "IEEE 802.3 — Ethernet Physical Layer Specifications",
+      "reference": "IEEE 802.3",
+      "url": "https://standards.ieee.org/",
+      "verified": true
+    }
+  ]
+}

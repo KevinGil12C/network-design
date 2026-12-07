@@ -1,0 +1,113 @@
+{
+  "id": "A2.5",
+  "subject": "A",
+  "title": "FCAPS — Gestión de seguridad (Aislamiento de invitados)",
+  "subtitle": "Segmentación de red de invitados con bloqueo hacia servidores internos y salida controlada a Internet",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en motor propio",
+  "labScenarioId": "lesson-a2-5",
+  "objectives": [
+    "Aplicar el pilar Security (S) de FCAPS separando redes no confiables (invitados) de activos internos.",
+    "Configurar reglas de firewall que bloqueen tráfico de invitados hacia servidores corporativos.",
+    "Permitir únicamente la salida necesaria hacia Internet."
+  ],
+  "prerequisites": [
+    "Subredes IPv4 y reglas básicas de firewall/ACL."
+  ],
+  "theory": [
+    {
+      "title": "El principio de mínimo privilegio en redes de invitados",
+      "level": "basico",
+      "body": "Los visitantes y dispositivos personales (BYOD) en una red Wi-Fi de invitados no están bajo el control de seguridad de la empresa. Por ello, jamás deben tener alcance hacia servidores de archivos, bases de datos o consolas internas: solo necesitan navegar hacia Internet.",
+      "keyPoints": [
+        "La red de invitados debe vivir en su propia VLAN y subred IP aislada."
+      ]
+    },
+    {
+      "title": "Diseño de reglas ACL / Firewall para invitados",
+      "level": "intermedio",
+      "body": "En el router o firewall de borde R-SEC, se bloquea explícitamente todo tráfico desde la subred de invitados (10.25.50.0/24) hacia las subredes internas de servidores (10.25.10.0/24) y se permite tráfico hacia la interfaz WAN / Internet (203.0.113.2).",
+      "keyPoints": [
+        "En políticas de denegación por defecto, basta permitir DNS/HTTP/HTTPS hacia WAN."
+      ]
+    },
+    {
+      "title": "Aislamiento de clientes (Client Isolation)",
+      "level": "avanzado",
+      "body": "Además de filtrar en capa 3 en el router, en los puntos de acceso Wi-Fi de invitados se activa 'Client Isolation' para impedir que un invitado ataque directamente a otro invitado dentro de la misma subred.",
+      "keyPoints": [
+        "Aplica limitación de ancho de banda por usuario en invitados para no saturar el enlace corporativo."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Reglas en R-SEC para aislar invitados",
+    "statement": "PC-INVITADO (10.25.50.10/24) debe navegar en INTERNET (203.0.113.2) pero no alcanzar SRV-INTERNO (10.25.10.10/24).",
+    "steps": [
+      {
+        "step": "1. Habilitar firewall en R-SEC",
+        "detail": "firewallEnabled = true.",
+        "result": "Motor de filtrado activo."
+      },
+      {
+        "step": "2. Agregar reglas de aislamiento y salida",
+        "detail": "Regla 1: deny any de 10.25.50.0/24 a 10.25.10.0/24. Regla 2: allow any de 10.25.50.0/24 a 203.0.113.2.",
+        "result": "Servidores protegidos e Internet operativo."
+      }
+    ],
+    "conclusion": "Los invitados navegan sin riesgo lateral hacia los servidores corporativos."
+  },
+  "diagrams": [
+    {
+      "title": "Aislamiento de invitados respecto a servidores internos",
+      "caption": "Tráfico bloqueado hacia 10.25.10.0/24 y permitido hacia WAN.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  INV[\"PC-INVITADO\\n10.25.50.10/24\"] --> R[\"R-SEC (Firewall)\"]\n  R -.->|\"DENY\"| SRV[\"SRV-INTERNO\\n10.25.10.10/24\"]\n  R -->|\"ALLOW\"| INET[\"INTERNET\\n203.0.113.2\"]"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "R-SEC conecta invitados (10.25.50.0/24), servidores internos (10.25.10.0/24) e Internet (203.0.113.2), pero tiene el firewall deshabilitado.",
+    "challenge": "Activa el firewall de R-SEC, bloquea 10.25.50.0/24 -> 10.25.10.0/24 y permite la salida hacia Internet (203.0.113.2).",
+    "hints": [
+      "Activa firewallEnabled en R-SEC.",
+      "Crea regla deny any desde 10.25.50.0/24 hacia 10.25.10.0/24 y regla allow hacia 203.0.113.2."
+    ],
+    "solutionSummary": "Habilita firewall en R-SEC con deny hacia 10.25.10.0/24 y allow hacia 203.0.113.2."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Permitir acceso a Internet con una regla 'allow any any' antes de denegar las subredes privadas RFC 1918.",
+      "why": "Al evaluar de arriba hacia abajo, 'allow any any' permite también llegar a los servidores internos.",
+      "fix": "Coloca siempre primero las reglas de denegación hacia redes internas."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿En qué orden deben colocarse las reglas de firewall para una red de invitados?",
+      "options": [
+        "Primero permitir todo a Internet (any) y al final denegar servidores internos",
+        "Primero denegar el acceso a subredes internas/servidores y luego permitir la salida a Internet",
+        "El orden no afecta en las ACL",
+        "Denegar Internet y permitir servidores"
+      ],
+      "correctIndex": 1,
+      "explanation": "Por evaluación first-match, las restricciones hacia redes internas deben ir antes del permiso general a Internet."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Mínimo privilegio",
+      "definition": "Principio de seguridad que otorga únicamente los accesos estrictamente necesarios para cumplir una función."
+    }
+  ],
+  "sources": [
+    {
+      "title": "NIST SP 800-41 Rev. 1 — Guidelines on Firewalls and Firewall Policy",
+      "reference": "NIST SP 800-41",
+      "url": "https://csrc.nist.gov/publications/detail/sp/800-41/rev-1/final",
+      "verified": true
+    }
+  ]
+}

@@ -51,6 +51,9 @@ const WelcomeModal = lazy(() =>
 const LabModal = lazy(() =>
   import('./components/tools/LabModal').then((module) => ({ default: module.LabModal })),
 );
+const LessonModal = lazy(() =>
+  import('./components/tools/LessonModal').then((module) => ({ default: module.LessonModal })),
+);
 const ReportModal = lazy(() =>
   import('./components/tools/ReportModal').then((module) => ({ default: module.ReportModal })),
 );
@@ -201,10 +204,18 @@ export default function App() {
   const [vlsmOpen, setVlsmOpen] = useState(false);
   const [cheatsheetOpen, setCheatsheetOpen] = useState(false);
   const [labOpen, setLabOpen] = useState(false);
+  const [lessonsOpen, setLessonsOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [snapshotOpen, setSnapshotOpen] = useState(false);
   const modalsOpen =
-    welcomeOpen || creditsOpen || vlsmOpen || cheatsheetOpen || labOpen || reportOpen || snapshotOpen;
+    welcomeOpen ||
+    creditsOpen ||
+    vlsmOpen ||
+    cheatsheetOpen ||
+    labOpen ||
+    lessonsOpen ||
+    reportOpen ||
+    snapshotOpen;
 
   useEffect(() => {
     const root = document.documentElement;
@@ -287,6 +298,7 @@ export default function App() {
         onOpenVlsm={() => setVlsmOpen(true)}
         onOpenCheatsheet={() => setCheatsheetOpen(true)}
         onOpenLabs={() => setLabOpen(true)}
+        onOpenLessons={() => setLessonsOpen(true)}
         onOpenReport={() => setReportOpen(true)}
         onOpenSnapshots={() => setSnapshotOpen(true)}
         onOpenWelcome={() => setWelcomeOpen(true)}
@@ -320,6 +332,7 @@ export default function App() {
         {vlsmOpen ? <VlsmCalculatorModal open onClose={() => setVlsmOpen(false)} /> : null}
         {cheatsheetOpen ? <CheatsheetModal open onClose={() => setCheatsheetOpen(false)} /> : null}
         {labOpen ? <LabModal open onClose={() => setLabOpen(false)} /> : null}
+        {lessonsOpen ? <LessonModal open onClose={() => setLessonsOpen(false)} /> : null}
         {reportOpen ? <ReportModal open onClose={() => setReportOpen(false)} /> : null}
         {snapshotOpen ? <SnapshotModal open onClose={() => setSnapshotOpen(false)} /> : null}
       </Suspense>

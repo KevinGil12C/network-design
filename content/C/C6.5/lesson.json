@@ -1,0 +1,100 @@
+{
+  "id": "C6.5",
+  "subject": "C",
+  "title": "HTTP y HTTPS",
+  "subtitle": "Publicar una página web y comparar capturas en claro frente a TLS",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en navegador",
+  "labScenarioId": "lesson-c6-5",
+  "objectives": [
+    "Comprender los métodos y códigos de estado HTTP (GET, POST, 200, 403, 404, 502/503).",
+    "Explicar qué protege TLS en HTTPS (confidencialidad, integridad y autenticación del servidor).",
+    "Habilitar HTTP y HTTPS simultáneamente en un servidor web del simulador."
+  ],
+  "prerequisites": [
+    "Puertos 80 y 443 y TCP (C5.1)."
+  ],
+  "theory": [
+    {
+      "title": "HTTP: peticiones y respuestas (nivel básico)",
+      "level": "basico",
+      "body": "HTTP sigue un modelo cliente-servidor sin estado: el navegador envía una petición (GET /, POST /login) y el servidor responde con un código numérico (200 OK, 403 Forbidden, 404 Not Found, 500 Internal Error) y el contenido HTML/JSON.",
+      "keyPoints": [
+        "En HTTP plano (TCP 80), cabeceras, cookies y formularios viajan legibles en cualquier captura PCAP."
+      ]
+    },
+    {
+      "title": "HTTPS: HTTP sobre TLS (nivel intermedio)",
+      "level": "intermedio",
+      "body": "HTTPS encapsula HTTP dentro de una sesión TLS (TCP 443). Antes de enviar el GET, cliente y servidor completan el TLS Handshake: el servidor presenta su certificado X.509 y acuerdan claves simétricas de sesión.",
+      "keyPoints": [
+        "En el PCAP de HTTPS, las cabeceras HTTP y el HTML quedan cifrados como Application Data."
+      ]
+    },
+    {
+      "title": "TLS 1.3 y redirección segura (nivel avanzado)",
+      "level": "avanzado",
+      "body": "TLS 1.3 reduce el handshake a 1 RTT, elimina algoritmos débiles y garantiza Forward Secrecy (ECDHE). En producción, el puerto 80 suele redirigir (301) al puerto 443 con cabecera HSTS.",
+      "keyPoints": [
+        "Los proxies reversos suelen terminar TLS en el borde y equilibrar tráfico hacia backends."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Publicación dual HTTP/HTTPS en SRV-WEB",
+    "statement": "SRV-WEB sirve HTML por puerto 80 y debe activar puerto 443.",
+    "steps": [
+      { "step": "1. HTTP (80)", "detail": "GET / devuelve 200 OK en claro.", "result": "HTML visible en captura." },
+      { "step": "2. HTTPS (443)", "detail": "Activar httpsEnabled en SRV-WEB.", "result": "Handshake TLS + datos cifrados." }
+    ],
+    "conclusion": "HTTPS protege credenciales, sesiones y contenido frente a escucha o alteración."
+  },
+  "diagrams": [
+    {
+      "title": "HTTP (TCP 80) vs HTTPS (TCP 443 + TLS)",
+      "caption": "TLS cifra la petición GET y la respuesta HTML.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 130\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"110\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><rect x=\"24\" y=\"24\" width=\"592\" height=\"38\" rx=\"4\" fill=\"#78350f\" opacity=\"0.6\"/><text x=\"38\" y=\"47\" fill=\"#fde68a\" font-size=\"11\">HTTP (TCP 80):   GET /index.html → 200 OK &lt;h1&gt;...&lt;/h1&gt; [EN CLARO]</text><rect x=\"24\" y=\"72\" width=\"592\" height=\"38\" rx=\"4\" fill=\"#064e3b\" opacity=\"0.7\"/><text x=\"38\" y=\"95\" fill=\"#a7f3d0\" font-size=\"11\">HTTPS (TCP 443): TLS Handshake → Application Data [CIFRADO ✓]</text></svg>"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "SRV-WEB solo tiene habilitado HTTP en el puerto 80; HTTPS (443) está apagado.",
+    "challenge": "Activa HTTPS en SRV-WEB (Servicios → Web) manteniendo HTTP activo y verifica conectividad desde PC-NAVEGADOR.",
+    "hints": ["Abre SRV-WEB → Servicios → Web y activa la opción HTTPS."],
+    "solutionSummary": "SRV-WEB responde por HTTP (80) y HTTPS (443)."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Pensar que HTTPS cifra la dirección IP destino o el nombre DNS.",
+      "why": "Las IPs origen/destino siguen visibles en la cabecera IP para poder enrutar el paquete.",
+      "fix": "HTTPS cifra la capa de aplicación (URL completa, cabeceras, cookies y cuerpo)."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "c65-q1",
+      "prompt": "¿Qué código HTTP indica que la petición fue procesada con éxito?",
+      "options": ["200 OK", "302 Found", "403 Forbidden", "502 Bad Gateway"],
+      "correctIndex": 0,
+      "explanation": "200 OK indica respuesta exitosa del servidor."
+    }
+  ],
+  "glossary": [
+    { "term": "TLS", "definition": "Transport Layer Security: protocolo criptográfico que protege HTTPS." }
+  ],
+  "sources": [
+    {
+      "title": "RFC 9110 — HTTP Semantics",
+      "reference": "IETF RFC 9110",
+      "url": "https://datatracker.ietf.org/doc/html/rfc9110",
+      "verified": true
+    },
+    {
+      "title": "RFC 8446 — The Transport Layer Security (TLS) Protocol Version 1.3",
+      "reference": "IETF RFC 8446",
+      "url": "https://datatracker.ietf.org/doc/html/rfc8446",
+      "verified": true
+    }
+  ]
+}

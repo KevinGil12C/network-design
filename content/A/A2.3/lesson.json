@@ -1,0 +1,113 @@
+{
+  "id": "A2.3",
+  "subject": "A",
+  "title": "FCAPS — Gestión de configuración (Línea base y reversión)",
+  "subtitle": "Control de cambios, respaldos versionados (golden config) y rollback ante cambios fallidos",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en motor propio",
+  "labScenarioId": "lesson-a2-3",
+  "objectives": [
+    "Comprender la importancia de guardar una línea base (baseline) antes de ejecutar cambios.",
+    "Comparar configuraciones activas contra la línea base aprobada (drift detection).",
+    "Ejecutar una reversión limpia (rollback) restaurando conectividad."
+  ],
+  "prerequisites": [
+    "Configuración básica de interfaces IP y uso de snapshots/respaldos."
+  ],
+  "theory": [
+    {
+      "title": "Línea base (Baseline) y control de cambios",
+      "level": "basico",
+      "body": "La gestión de configuración (C en FCAPS) mantiene un registro exacto del hardware, versiones de firmware y archivos de configuración en producción. Antes de aplicar cualquier cambio en un router o switch, se guarda una instantánea verificada (línea base) para poder volver atrás en segundos si algo falla.",
+      "keyPoints": [
+        "Nunca apliques un cambio en producción sin respaldo previo confirmado."
+      ]
+    },
+    {
+      "title": "Detección de desviaciones (Configuration Drift)",
+      "level": "intermedio",
+      "body": "Cuando se realizan ajustes de emergencia sin documentar, la configuración real se desvía de la línea base aprobada. Herramientas automatizadas (como Oxidized, RANCID o Ansible) comparan periódicamente la configuración en ejecución contra el repositorio Git de configuraciones.",
+      "keyPoints": [
+        "Un cambio fallido de IP en la interfaz LAN del router deja incomunicada toda la subred."
+      ]
+    },
+    {
+      "title": "Plan de reversión (Rollback Plan)",
+      "level": "avanzado",
+      "body": "Todo cambio programado debe incluir pasos explícitos de verificación y criterios de rollback: si las pruebas de ping o servicios fallan tras N minutos de la ventana, se revierte inmediatamente al snapshot base.",
+      "keyPoints": [
+        "En dispositivos reales, comandos como 'configure replace' o 'commit confirmed' automatizan el rollback si se pierde gestión."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Reversión de cambio erróneo en R-BASE",
+    "statement": "Un cambio de prueba modificó la IP de Gi0/0 en R-BASE de 10.23.0.1 a 10.99.99.1 (DIRTY-CHANGE), desconectando a PC-BASE (10.23.0.10).",
+    "steps": [
+      {
+        "step": "1. Comparar con línea base BASE-V1",
+        "detail": "La línea base indica Gi0/0 = 10.23.0.1/24 y baseline-id=BASE-V1.",
+        "result": "Desviación confirmada."
+      },
+      {
+        "step": "2. Ejecutar reversión",
+        "detail": "Restaurar IP 10.23.0.1/24 y baseline-id=BASE-V1 en R-BASE.",
+        "result": "Conectividad con PC-BASE restaurada."
+      }
+    ],
+    "conclusion": "La línea base permitió recuperar el estado operativo exacto sin improvisar."
+  },
+  "diagrams": [
+    {
+      "title": "Ciclo de cambio seguro con línea base y reversión",
+      "caption": "Si la verificación falla, se revierte inmediatamente al snapshot BASE-V1.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  B[\"Línea Base (BASE-V1)\"] --> C[\"Aplicar Cambio\"]\n  C --> V{\"¿Pruebas OK?\"}\n  V -->|\"Sí\"| N[\"Nueva Línea Base\"]\n  V -->|\"No (DIRTY-CHANGE)\"| R[\"Rollback a BASE-V1\"]"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "Un cambio fallido dejó a R-BASE con la IP 10.99.99.1 y etiqueta DIRTY-CHANGE, rompiendo el enlace con PC-BASE (10.23.0.10).",
+    "challenge": "Revierte R-BASE a su línea base original: IP 10.23.0.1/24 y notas con baseline-id=BASE-V1, verificando ping con PC-BASE.",
+    "hints": [
+      "Cambia la IP de Gi0/0 en R-BASE de 10.99.99.1 a 10.23.0.1.",
+      "Actualiza las notas de R-BASE a baseline-id=BASE-V1;config-hash=verified."
+    ],
+    "solutionSummary": "Restaura IP 10.23.0.1 y notas baseline-id=BASE-V1 en R-BASE y comprueba ping hacia PC-BASE."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Guardar el cambio fallido sobre el respaldo anterior sobrescribiendo la línea base sana.",
+      "why": "Destruye el único punto de recuperación conocido.",
+      "fix": "Usa respaldos inmutables con fecha o control de versiones."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué es la 'desviación de configuración' (configuration drift)?",
+      "options": [
+        "Una falla eléctrica en la UPS",
+        "La diferencia acumulada entre la configuración real de un equipo y su línea base documentada",
+        "Un tipo de cable de fibra óptica",
+        "La velocidad de reloj de la CPU"
+      ],
+      "correctIndex": 1,
+      "explanation": "Ocurre cuando cambios manuales no registrados alejan al dispositivo de su configuración estándar."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Línea base (Baseline)",
+      "definition": "Configuración aprobada, probada y documentada que sirve como referencia oficial para operación y reversión."
+    }
+  ],
+  "sources": [
+    {
+      "title": "RFC 6241 — Network Configuration Protocol (NETCONF)",
+      "reference": "IETF RFC 6241",
+      "url": "https://datatracker.ietf.org/doc/html/rfc6241",
+      "verified": true
+    }
+  ]
+}

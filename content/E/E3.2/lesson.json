@@ -1,0 +1,139 @@
+{
+  "id": "E3.2",
+  "subject": "E",
+  "title": "Frame Relay: circuitos virtuales y mapeo DLCI",
+  "subtitle": "Identificadores locales DLCI, PVC/SVC, parámetros CIR/BC y prevención de horizonte dividido",
+  "support": "N",
+  "implementationLevel": "didactic-simulation",
+  "implementationLabel": "Simulación didáctica + actividad evaluable",
+  "objectives": [
+    "Comprender el significado local del DLCI (Data Link Connection Identifier) en la interfaz del router.",
+    "Mapear direcciones IP de sucursales remotas hacia el DLCI local correspondiente en topologías Hub-and-Spoke.",
+    "Explicar los conceptos de CIR (Committed Information Rate) y bits DE/FECN/BECN."
+  ],
+  "prerequisites": [
+    "Conmutación de paquetes y direccionamiento IP en enlaces WAN."
+  ],
+  "theory": [
+    {
+      "title": "Circuitos virtuales y significado local del DLCI",
+      "level": "basico",
+      "body": "Frame Relay es un protocolo WAN de capa 2 por paquetes que transporta tramas sobre Circuitos Virtuales Permanentes (PVC) identificados por un número DLCI de 10 bits. El DLCI tiene significado únicamente local entre el router del cliente (DTE) y el switch del proveedor (DCE): el mismo PVC puede usar DLCI 102 en la sede A y DLCI 201 en la sede B.",
+      "keyPoints": [
+        "LMI (Local Management Interface) informa qué PVC están activos.",
+        "Inverse ARP o mapeo estático asocia la IP del vecino remoto con el DLCI local."
+      ]
+    },
+    {
+      "title": "Subinterfaces y horizonte dividido (Split Horizon)",
+      "level": "intermedio",
+      "body": "En una interfaz física multipunto Frame Relay, los protocolos de vector distancia como RIP o EIGRP sufren el problema de Split Horizon: una actualización recibida por la interfaz serial desde Sucursal 1 no puede reenviarse por la misma interfaz hacia Sucursal 2. La solución estándar es crear subinterfaces punto a punto (una por DLCI).",
+      "keyPoints": [
+        "Cada subinterfaz punto a punto emula un enlace serial independiente con su propia subred /30."
+      ]
+    },
+    {
+      "title": "Control de congestión y caudal garantizado (CIR)",
+      "level": "avanzado",
+      "body": "El operador garantiza un caudal mínimo CIR (Committed Information Rate). Las tramas que exceden el CIR dentro de una ráfaga permitida se marcan con el bit DE (Discard Eligibility = 1) para ser descartadas primero si hay congestión; los bits FECN y BECN notifican congestión hacia destino y origen.",
+      "keyPoints": [
+        "Aunque Frame Relay es tecnología heredada, sus conceptos de CIR/ráfaga inspiraron el policing en MPLS y Carrier Ethernet."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Mapeo de DLCI en sede central hacia dos sucursales",
+    "statement": "R-HQ (10.32.0.1) alcanza a R-SUC1 (10.32.0.2) por el PVC con DLCI local 102 y a R-SUC2 (10.32.0.3) por DLCI local 103.",
+    "steps": [
+      {
+        "step": "1. Verificar DLCI locales en R-HQ",
+        "detail": "PVC hacia SUC1 = DLCI 102; PVC hacia SUC2 = DLCI 103.",
+        "result": "Mapeo: 10.32.0.2 -> DLCI 102; 10.32.0.3 -> DLCI 103."
+      },
+      {
+        "step": "2. Verificar extremo remoto",
+        "detail": "En R-SUC1 su DLCI local hacia HQ puede ser 201 (no tiene que coincidir con 102).",
+        "result": "Circuito virtual bidireccional establecido correctamente."
+      }
+    ],
+    "conclusion": "Cada extremo mapea la IP remota del siguiente salto hacia su propio DLCI local asignado por el operador."
+  },
+  "diagrams": [
+    {
+      "title": "Mapeo de PVC y DLCI locales en nube Frame Relay",
+      "caption": "Los números DLCI son locales a cada enlace DTE-DCE y se conmutan dentro de la nube.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  HQ[\"R-HQ\\n10.32.0.1\"] -->|\"DLCI 102 / 103\"| FR[\"Nube Frame Relay\\nSwitch PVC\"]\n  FR -->|\"DLCI 201\"| S1[\"R-SUC1\\n10.32.0.2\"]\n  FR -->|\"DLCI 301\"| S2[\"R-SUC2\\n10.32.0.3\"]"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Resuelve el mapeo de circuitos virtuales Frame Relay para la topología del ejemplo (R-HQ = 10.32.0.1 usa DLCI 102 hacia R-SUC1 = 10.32.0.2 y DLCI 103 hacia R-SUC2 = 10.32.0.3; R-SUC1 usa DLCI local 201 hacia R-HQ).",
+    "tasks": [
+      {
+        "id": "e32-t1",
+        "prompt": "En R-HQ, ¿qué número de DLCI local debe mapearse hacia la IP 10.32.0.3 (R-SUC2)?",
+        "kind": "number",
+        "expectedNumber": 103,
+        "tolerance": 0,
+        "unit": "DLCI",
+        "hint": "Revisa el DLCI asignado en R-HQ para el PVC hacia R-SUC2.",
+        "feedbackOk": "Correcto: en R-HQ, la IP 10.32.0.3 se alcanza por el DLCI local 103.",
+        "feedbackError": "En R-HQ, el PVC hacia R-SUC1 es 102 y hacia R-SUC2 es 103."
+      },
+      {
+        "id": "e32-t2",
+        "prompt": "¿Por qué R-SUC1 usa DLCI 201 aunque R-HQ usa DLCI 102 para el mismo circuito virtual?",
+        "kind": "choice",
+        "choices": [
+          "Porque el DLCI tiene únicamente significado local entre cada router y el switch del operador",
+          "Porque es un error de configuración que impide el tráfico",
+          "Porque Frame Relay suma 99 en cada salto",
+          "Porque los DLCI deben ser pares en un lado e impares en otro"
+        ],
+        "expectedChoiceIndex": 0,
+        "hint": "Recuerda el alcance del identificador DLCI en el enlace de acceso.",
+        "feedbackOk": "Exacto: el DLCI es localmente significativo en cada interfaz de acceso y la nube conmuta entre ellos.",
+        "feedbackError": "El DLCI solo identifica el PVC en el tramo local router-switch; no necesita coincidir en ambos extremos."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Intentar enviar tráfico directo entre dos spokes en Frame Relay Hub-and-Spoke sin PVC directo ni mapeo hacia el hub.",
+      "why": "Si no existe PVC entre spokes, los paquetes hacia la otra sucursal deben mapearse o enrutarse a través del hub.",
+      "fix": "Usa rutas vía el hub o despliega subinterfaces punto a punto bien segmentadas."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué parámetro de Frame Relay define la tasa de información comprometida garantizada por el proveedor?",
+      "options": [
+        "TTL",
+        "CIR (Committed Information Rate)",
+        "MTU",
+        "MAC"
+      ],
+      "correctIndex": 1,
+      "explanation": "El CIR es el caudal mínimo garantizado en el contrato del PVC."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "DLCI (Data Link Connection Identifier)",
+      "definition": "Identificador local de 10 bits que distingue un circuito virtual en una interfaz Frame Relay."
+    },
+    {
+      "term": "PVC (Permanent Virtual Circuit)",
+      "definition": "Circuito lógico preconfigurado por el operador entre dos puntos extremos."
+    }
+  ],
+  "sources": [
+    {
+      "title": "RFC 2427 — Multiprotocol Interconnect over Frame Relay",
+      "reference": "IETF RFC 2427",
+      "url": "https://datatracker.ietf.org/doc/html/rfc2427",
+      "verified": true
+    }
+  ]
+}

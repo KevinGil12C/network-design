@@ -1,0 +1,131 @@
+{
+  "id": "E4.1",
+  "subject": "E",
+  "title": "Espectro electromagnético y cálculo de longitud de onda",
+  "subtitle": "Relación λ = c / f, bandas ISM de 2.4/5/6 GHz y propagación inalámbrica",
+  "support": "G",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada con evaluación",
+  "objectives": [
+    "Calcular la longitud de onda en el vacío/aire mediante λ = c / f.",
+    "Relacionar la frecuencia de operación (2.4 GHz vs 5 GHz vs 60 GHz) con alcance y penetración de obstáculos.",
+    "Distinguir bandas de uso libre (ISM) de espectro licenciado."
+  ],
+  "prerequisites": [
+    "Notación científica básica (c ≈ 3 x 10^8 m/s, GHz = 10^9 Hz)."
+  ],
+  "theory": [
+    {
+      "title": "Frecuencia, longitud de onda y velocidad de la luz",
+      "level": "basico",
+      "body": "Toda onda electromagnética viaja en el espacio libre a la velocidad de la luz c ≈ 3 x 10^8 m/s. Su longitud de onda λ (en metros) es inversamente proporcional a la frecuencia f (en Hz): λ = c / f. A 2.4 GHz (2.4 x 10^9 Hz), λ ≈ 0.125 m = 12.5 cm.",
+      "keyPoints": [
+        "El tamaño óptimo de una antena dipolar simple es proporcional a λ/2 o λ/4 (~3.1 cm para 2.4 GHz).",
+        "A mayor frecuencia, menor longitud de onda."
+      ]
+    },
+    {
+      "title": "Compromiso alcance vs capacidad según la banda",
+      "level": "intermedio",
+      "body": "Las frecuencias más bajas (ej. 700–900 MHz o 2.4 GHz) atraviesan mejor paredes y vegetación y cubren mayor distancia, pero disponen de menos ancho de banda espectral. Las frecuencias altas (5 GHz, 6 GHz, ondas milimétricas 28/60 GHz) ofrecen canales muy anchos para Gbps, pero sufren mayor atenuación por espacio libre y obstáculos.",
+      "keyPoints": [
+        "Bandas ISM (Industrial, Scientific, Medical) como 2.4 GHz y 5 GHz no requieren licencia individual, pero sufren mayor interferencia."
+      ]
+    },
+    {
+      "title": "Regulación del espectro y potencia EIRP",
+      "level": "avanzado",
+      "body": "Los organismos reguladores nacionales (IFT en México, FCC en EE. UU., ETSI en Europa) definen qué frecuencias son licenciadas (telefonía celular, microondas punto a punto) y qué límites de potencia isotrópica radiada equivalente (EIRP) aplican a bandas exentas.",
+      "keyPoints": [
+        "EIRP (dBm) = Potencia_Tx (dBm) - Pérdidas_cable (dB) + Ganancia_antena (dBi)."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Cálculo de longitud de onda a 2.4 GHz y 5 GHz",
+    "statement": "Calcula la longitud de onda λ en centímetros para una portadora Wi-Fi de 2.4 GHz.",
+    "steps": [
+      {
+        "step": "1. Aplicar λ = c / f",
+        "detail": "c = 3 x 10^8 m/s; f = 2.4 x 10^9 Hz. λ = (3 x 10^8) / (2.4 x 10^9)",
+        "result": "0.125 metros"
+      },
+      {
+        "step": "2. Convertir a centímetros",
+        "detail": "0.125 m x 100 cm/m",
+        "result": "12.5 cm"
+      }
+    ],
+    "conclusion": "A 2.4 GHz la longitud de onda es 12.5 cm (y a 5 GHz baja a 6.0 cm)."
+  },
+  "diagrams": [
+    {
+      "title": "Relación frecuencia vs longitud de onda y penetración",
+      "caption": "Al subir la frecuencia disminuye λ y se reduce la capacidad de atravesar obstáculos.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  F900[\"900 MHz (λ ≈ 33.3 cm)\\nMayor alcance y penetración\"] --> F24[\"2.4 GHz (λ = 12.5 cm)\\nBalance alcance/capacidad\"]\n  F24 --> F5[\"5 GHz (λ = 6.0 cm)\\nMayor ancho de banda, menor penetración\"]"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Resuelve los cálculos de longitud de onda usando c = 3 x 10^8 m/s.",
+    "tasks": [
+      {
+        "id": "e41-t1",
+        "prompt": "¿Cuál es la longitud de onda en centímetros (cm) de una señal de 2.4 GHz?",
+        "kind": "number",
+        "expectedNumber": 12.5,
+        "tolerance": 0.2,
+        "unit": "cm",
+        "hint": "Divide 3 x 10^8 entre 2.4 x 10^9 para obtener metros y multiplica por 100.",
+        "feedbackOk": "Correcto: 0.125 m = 12.5 cm.",
+        "feedbackError": "λ = (3 x 10^8) / (2.4 x 10^9) = 0.125 m = 12.5 cm."
+      },
+      {
+        "id": "e41-t2",
+        "prompt": "¿Cuál es la longitud de onda en centímetros (cm) de una señal Wi-Fi de 5.0 GHz?",
+        "kind": "number",
+        "expectedNumber": 6,
+        "tolerance": 0.2,
+        "unit": "cm",
+        "hint": "Divide 3 x 10^8 entre 5.0 x 10^9 y convierte a cm.",
+        "feedbackOk": "Exacto: 0.06 m = 6.0 cm.",
+        "feedbackError": "λ = (3 x 10^8) / (5 x 10^9) = 0.06 m = 6 cm."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Olvidar convertir GHz a Hz (factor 10^9) o dar el resultado en metros cuando se pide en centímetros.",
+      "why": "Cambia el resultado por órdenes de magnitud.",
+      "fix": "Usa la regla rápida: λ(cm) = 30 / f(GHz)."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué banda penetra mejor muros interiores entre 2.4 GHz y 5 GHz a igual potencia?",
+      "options": [
+        "5 GHz",
+        "2.4 GHz",
+        "60 GHz",
+        "Ambas sufren exactamente la misma atenuación"
+      ],
+      "correctIndex": 1,
+      "explanation": "Las frecuencias más bajas (2.4 GHz) presentan menor pérdida de propagación y mejor penetración en obstáculos."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "EIRP",
+      "definition": "Potencia isotrópica radiada equivalente emitida por una antena en su dirección de máxima ganancia."
+    }
+  ],
+  "sources": [
+    {
+      "title": "ITU Radio Regulations — Allocation of Frequency Bands",
+      "reference": "ITU-R Radio Regulations",
+      "url": "https://www.itu.int/pub/R-REG-RR",
+      "verified": true
+    }
+  ]
+}

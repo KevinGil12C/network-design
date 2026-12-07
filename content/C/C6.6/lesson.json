@@ -1,0 +1,118 @@
+{
+  "id": "C6.6",
+  "subject": "C",
+  "title": "Señalización VoIP: SIP y H.323",
+  "subtitle": "Seguir el establecimiento de una llamada (INVITE, 200 OK, ACK)",
+  "support": "N",
+  "implementationLevel": "didactic-simulation",
+  "implementationLabel": "Simulación didáctica paso a paso y actividad evaluable",
+  "objectives": [
+    "Distinguir señalización de llamada (SIP/H.323) de transporte de audio (RTP).",
+    "Seguir la secuencia estándar SIP: INVITE → 100 Trying / 180 Ringing → 200 OK → ACK → RTP → BYE.",
+    "Identificar los puertos estándar de SIP (UDP/TCP 5060)."
+  ],
+  "prerequisites": [
+    "UDP y RTP (C5.2)."
+  ],
+  "theory": [
+    {
+      "title": "Señalización vs Media en VoIP (nivel básico)",
+      "level": "basico",
+      "body": "En telefonía IP hay dos planos separados: la señalización (que busca al destinatario, hace sonar el teléfono y cuelga la llamada) y el flujo de voz (media RTP). SIP (Session Initiation Protocol) es el estándar textual dominante, sucesor del protocolo binario H.323.",
+      "keyPoints": [
+        "SIP usa sintaxis textual similar a HTTP en UDP/TCP 5060 (o TLS 5061 para SIPS)."
+      ]
+    },
+    {
+      "title": "Secuencia clásica de una llamada SIP (nivel intermedio)",
+      "level": "intermedio",
+      "body": "El llamante envía INVITE con SDP (describiendo su IP, puerto RTP y códec). El servidor/destino responde 180 Ringing mientras suena, luego 200 OK al contestar, y el llamante confirma con ACK. A partir de ese instante el audio RTP fluye directamente entre ambos teléfonos. Al colgar se envía BYE.",
+      "keyPoints": [
+        "SDP (Session Description Protocol) viaja dentro del cuerpo de INVITE y 200 OK para acordar el puerto RTP y códec."
+      ]
+    },
+    {
+      "title": "H.323 y gateways PBX (nivel avanzado)",
+      "level": "avanzado",
+      "body": "H.323 (UIT-T) fue el predecesor multimedia basado en ASN.1 (Q.931/H.225/H.245) con Gatekeepers. Hoy sobrevive en sistemas heredados y videoconferencia legacy, mientras SIP domina las PBX IP modernas.",
+      "keyPoints": [
+        "Si el audio falla en una sola dirección tras contestar (200 OK), casi siempre hay un problema de NAT/firewall bloqueando los puertos RTP negociados en SDP."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Llamada entre Extensión 101 y Extensión 102",
+    "statement": "101 llama a 102 a través de una PBX SIP.",
+    "steps": [
+      { "step": "1. INVITE", "detail": "101 envía INVITE sip:102@pbx (con oferta SDP RTP puerto 10000).", "result": "PBX reenvía a 102." },
+      { "step": "2. 180 Ringing → 200 OK", "detail": "102 timbra (180) y el usuario contesta (200 OK con puerto RTP 10002).", "result": "Parámetros RTP acordados." },
+      { "step": "3. ACK y RTP", "detail": "101 envía ACK y comienza el flujo bidireccional RTP de voz.", "result": "Llamada establecida; al final BYE." }
+    ],
+    "conclusion": "INVITE, 200 OK y ACK forman el apretón de manos de tres pasos de SIP."
+  },
+  "diagrams": [
+    {
+      "title": "Flujo SIP INVITE → 200 OK → ACK → RTP",
+      "caption": "La señalización SIP (5060) establece los parámetros para el audio RTP.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 155\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"135\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><rect x=\"30\" y=\"24\" width=\"110\" height=\"108\" rx=\"4\" fill=\"#0284c7\"/><text x=\"54\" y=\"82\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">Ext. 101</text><rect x=\"500\" y=\"24\" width=\"110\" height=\"108\" rx=\"4\" fill=\"#059669\"/><text x=\"524\" y=\"82\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">Ext. 102</text><text x=\"190\" y=\"40\" fill=\"#38bdf8\" font-size=\"10\">1. INVITE (SDP: RTP 10000) ──────→</text><text x=\"190\" y=\"60\" fill=\"#94a3b8\" font-size=\"10\">←────── 2. 180 Ringing</text><text x=\"190\" y=\"80\" fill=\"#34d399\" font-size=\"10\">←────── 3. 200 OK (SDP: RTP 10002)</text><text x=\"190\" y=\"100\" fill=\"#fde047\" font-size=\"10\">4. ACK ──────────────────────────→</text><text x=\"190\" y=\"124\" fill=\"#f472b6\" font-size=\"10\">◄══════ Flujo de voz RTP ════════►</text></svg>"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Ordena y verifica los mensajes de señalización SIP.",
+    "tasks": [
+      {
+        "id": "c66-t1",
+        "prompt": "¿Cuál es la secuencia correcta para establecer una llamada SIP?",
+        "kind": "choice",
+        "choices": [
+          "ACK → INVITE → 200 OK",
+          "INVITE → 200 OK → ACK",
+          "BYE → INVITE → 180 Ringing",
+          "SYN → SYN-ACK → ACK"
+        ],
+        "expectedChoiceIndex": 1,
+        "hint": "Primero se invita, el destino acepta con 200 OK y el origen confirma con ACK.",
+        "feedbackOk": "Correcto: INVITE → 200 OK → ACK.",
+        "feedbackError": "Incorrecto: el establecimiento SIP es INVITE → (180 Ringing) → 200 OK → ACK."
+      },
+      {
+        "id": "c66-t2",
+        "prompt": "¿Qué puerto estándar usa SIP sin TLS?",
+        "kind": "number",
+        "expectedNumber": 5060,
+        "tolerance": 0,
+        "hint": "Puerto bien conocido de SIP.",
+        "feedbackOk": "Correcto: SIP usa el puerto 5060.",
+        "feedbackError": "Incorrecto: SIP utiliza el puerto 5060."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Abrir solo el puerto 5060 en el firewall olvidando el rango de puertos RTP.",
+      "why": "El teléfono timbrará y contestará, pero no habrá audio porque RTP viaja por puertos UDP dinámicos.",
+      "fix": "Permite también el rango RTP configurado (ej. UDP 10000–20000)."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "c66-q1",
+      "prompt": "¿Qué mensaje SIP se envía al colgar una llamada activa?",
+      "options": ["CANCEL", "BYE", "RESET", "FIN"],
+      "correctIndex": 1,
+      "explanation": "BYE termina una llamada ya establecida; CANCEL cancela una llamada que aún está timbrando."
+    }
+  ],
+  "glossary": [
+    { "term": "SIP", "definition": "Session Initiation Protocol: protocolo de señalización para iniciar, modificar y cerrar sesiones VoIP." }
+  ],
+  "sources": [
+    {
+      "title": "RFC 3261 — SIP: Session Initiation Protocol",
+      "reference": "IETF RFC 3261",
+      "url": "https://datatracker.ietf.org/doc/html/rfc3261",
+      "verified": true
+    }
+  ]
+}

@@ -1,0 +1,118 @@
+{
+  "id": "C4.2c",
+  "subject": "C",
+  "title": "IGMP y multidifusión (Multicast)",
+  "subtitle": "Unir hosts a un grupo multicast para que solo los miembros reciban el flujo",
+  "support": "N",
+  "implementationLevel": "didactic-simulation",
+  "implementationLabel": "Simulación didáctica paso a paso y actividad evaluable",
+  "objectives": [
+    "Diferenciar unidifusión (unicast), difusión (broadcast) y multidifusión (multicast).",
+    "Comprender el rango IPv4 multicast 224.0.0.0/4 y el rol de IGMP.",
+    "Explicar cómo IGMP Snooping evita inundar puertos no suscritos en un switch."
+  ],
+  "prerequisites": [
+    "Capa 2 y Capa 3 (C2.1, C3.3)."
+  ],
+  "theory": [
+    {
+      "title": "Por qué usar multicast (nivel básico)",
+      "level": "basico",
+      "body": "Si un servidor envía video a 100 usuarios por unicast, transmite 100 copias; si usa broadcast, molesta a toda la LAN. Con multicast envía 1 sola copia al grupo (ej. 239.1.1.1) y la red la replica únicamente hacia quienes se unieron.",
+      "keyPoints": [
+        "Rango multicast IPv4: 224.0.0.0 a 239.255.255.255 (Clase D / 224.0.0.0/4)."
+      ]
+    },
+    {
+      "title": "IGMP: Membership Report y Leave (nivel intermedio)",
+      "level": "intermedio",
+      "body": "IGMP (Internet Group Management Protocol) opera entre los hosts y el router local. El host envía un IGMP Membership Report (Join) para suscribirse a un grupo y un Leave cuando abandona la sesión. El router envía Queries periódicas para confirmar miembros activos.",
+      "keyPoints": [
+        "IGMPv2 introdujo Leave Group explícito para cortar rápido el flujo.",
+        "IGMPv3 añadió filtrado por origen (SSM: Source-Specific Multicast)."
+      ]
+    },
+    {
+      "title": "IGMP Snooping en switches L2 (nivel avanzado)",
+      "level": "avanzado",
+      "body": "Sin IGMP Snooping, un switch L2 trataría las MAC multicast (01:00:5E:xx:xx:xx) como inundación hacia todos los puertos. Con IGMP Snooping, el switch escucha los mensajes IGMP y reenvía el flujo solo a los puertos que solicitaron el grupo.",
+      "keyPoints": [
+        "Mapeo IPv4 multicast → MAC: los últimos 23 bits de la IP se copian en 01:00:5E:00:00:00."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Transmisión IPTV al grupo 239.10.10.10",
+    "statement": "En un switch hay PC-1 (suscrita), PC-2 (no suscrita) y PC-3 (suscrita).",
+    "steps": [
+      { "step": "1. Join", "detail": "PC-1 y PC-3 envían IGMP Report para 239.10.10.10.", "result": "El switch registra puertos 1 y 3 en su tabla multicast." },
+      { "step": "2. Envío", "detail": "El servidor envía 1 flujo a 239.10.10.10.", "result": "Solo PC-1 y PC-3 reciben; PC-2 no recibe tráfico." }
+    ],
+    "conclusion": "IGMP + IGMP Snooping entregan el flujo exactamente a los suscriptores."
+  },
+  "diagrams": [
+    {
+      "title": "Entrega selectiva Multicast con IGMP Snooping",
+      "caption": "Solo los puertos con IGMP Join activo reciben el flujo de 239.10.10.10.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 150\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"130\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><rect x=\"24\" y=\"52\" width=\"120\" height=\"44\" rx=\"4\" fill=\"#0284c7\"/><text x=\"36\" y=\"72\" fill=\"#fff\" font-size=\"10\" font-weight=\"bold\">SRV-STREAM</text><text x=\"36\" y=\"86\" fill=\"#bae6fd\" font-size=\"9\">239.10.10.10</text><line x1=\"144\" y1=\"74\" x2=\"240\" y2=\"74\" stroke=\"#22c55e\" stroke-width=\"3\"/><rect x=\"240\" y=\"48\" width=\"140\" height=\"52\" rx=\"4\" fill=\"#334155\"/><text x=\"258\" y=\"70\" fill=\"#fff\" font-size=\"10\" font-weight=\"bold\">SW + Snooping</text><text x=\"260\" y=\"86\" fill=\"#94a3b8\" font-size=\"9\">Puertos: 1 y 3</text><line x1=\"380\" y1=\"60\" x2=\"480\" y2=\"35\" stroke=\"#22c55e\" stroke-width=\"2\"/><line x1=\"380\" y1=\"74\" x2=\"480\" y2=\"74\" stroke=\"#475569\" stroke-width=\"1\" stroke-dasharray=\"4 4\"/><line x1=\"380\" y1=\"88\" x2=\"480\" y2=\"114\" stroke=\"#22c55e\" stroke-width=\"2\"/><rect x=\"480\" y=\"20\" width=\"130\" height=\"28\" rx=\"4\" fill=\"#059669\"/><text x=\"492\" y=\"38\" fill=\"#fff\" font-size=\"10\">PC-1 (Miembro ✓)</text><rect x=\"480\" y=\"60\" width=\"130\" height=\"28\" rx=\"4\" fill=\"#1e293b\" stroke=\"#475569\"/><text x=\"490\" y=\"78\" fill=\"#94a3b8\" font-size=\"10\">PC-2 (Sin Join ✗)</text><rect x=\"480\" y=\"100\" width=\"130\" height=\"28\" rx=\"4\" fill=\"#059669\"/><text x=\"492\" y=\"118\" fill=\"#fff\" font-size=\"10\">PC-3 (Miembro ✓)</text></svg>"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Verifica tus conocimientos sobre IGMP y direccionamiento multicast.",
+    "tasks": [
+      {
+        "id": "c42c-t1",
+        "prompt": "¿Qué bloque IPv4 está reservado para multidifusión (multicast)?",
+        "kind": "choice",
+        "choices": ["10.0.0.0/8", "172.16.0.0/12", "224.0.0.0/4", "169.254.0.0/16"],
+        "expectedChoiceIndex": 2,
+        "hint": "Corresponde a la antigua Clase D (224.0.0.0 – 239.255.255.255).",
+        "feedbackOk": "Correcto: 224.0.0.0/4 es el rango multicast IPv4.",
+        "feedbackError": "Incorrecto: el rango multicast IPv4 es 224.0.0.0/4."
+      },
+      {
+        "id": "c42c-t2",
+        "prompt": "¿Qué función cumple IGMP Snooping en un switch Capa 2?",
+        "kind": "choice",
+        "choices": [
+          "Asigna IPs dinámicas",
+          "Evita inundar puertos que no pertenecen al grupo multicast",
+          "Cifra el tráfico de video",
+          "Reemplaza al protocolo OSPF"
+        ],
+        "expectedChoiceIndex": 1,
+        "hint": "Inspecciona los mensajes Join/Leave para filtrar puertos.",
+        "feedbackOk": "Correcto: reenvía solo hacia los puertos con miembros suscritos.",
+        "feedbackError": "Incorrecto: IGMP Snooping filtra el tráfico multicast para no inundar puertos no suscritos."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Usar direcciones multicast 224.x–239.x como IP de un host o interfaz.",
+      "why": "Las direcciones multicast identifican grupos lógicos, nunca interfaces origen individuales.",
+      "fix": "Asigna unicast al host y usa 224.0.0.0/4 solo como destino del grupo."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "c42c-q1",
+      "prompt": "¿Con qué prefijo MAC Ethernet comienzan las tramas multicast IPv4?",
+      "options": ["FF:FF:FF", "01:00:5E", "00:11:22", "33:33:00"],
+      "correctIndex": 1,
+      "explanation": "Las MAC multicast IPv4 empiezan con 01:00:5E (mientras 33:33 es para IPv6)."
+    }
+  ],
+  "glossary": [
+    { "term": "IGMP", "definition": "Internet Group Management Protocol: protocolo para gestionar membresías de grupos multicast IPv4." }
+  ],
+  "sources": [
+    {
+      "title": "RFC 3376 — Internet Group Management Protocol, Version 3",
+      "reference": "IETF RFC 3376",
+      "url": "https://datatracker.ietf.org/doc/html/rfc3376",
+      "verified": true
+    }
+  ]
+}

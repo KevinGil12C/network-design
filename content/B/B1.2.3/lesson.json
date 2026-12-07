@@ -1,0 +1,95 @@
+{
+  "id": "B1.2.3",
+  "subject": "B",
+  "title": "Diseño de capa de Distribución",
+  "subtitle": "Enrutar entre VLANs y aplicar políticas de filtrado",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en navegador",
+  "labScenarioId": "lesson-b1-2-3",
+  "objectives": [
+    "Comprender el rol de la capa de Distribución como frontera de Capa 3 y control de políticas.",
+    "Permitir tráfico administrativo hacia servidores mientras se bloquea el acceso desde invitados.",
+    "Aplicar y comprobar una regla ACL en el simulador."
+  ],
+  "prerequisites": [
+    "Capa de Acceso (B1.2.2) y filtrado básico (C3.4)."
+  ],
+  "theory": [
+    {
+      "title": "Frontera L2/L3 y políticas (nivel básico)",
+      "level": "basico",
+      "body": "La capa de Distribución concentra los enlaces de los switches de Acceso, proporciona los gateways predeterminados de cada VLAN y decide qué segmentos pueden hablar entre sí.",
+      "keyPoints": [
+        "Sin políticas en Distribución, cualquier VLAN podría alcanzar a los servidores críticos por enrutamiento inter-VLAN."
+      ]
+    },
+    {
+      "title": "Filtrado por segmento origen y destino (nivel intermedio)",
+      "level": "intermedio",
+      "body": "Al definir reglas en DIST-L3 (por ejemplo deny desde 10.20.0.0/24 Invitados hacia 10.30.0.0/24 Finanzas), bloqueas tráfico no autorizado cerca del origen antes de que alcance el servidor.",
+      "keyPoints": [
+        "Admin (10.10.0.0/24) → Finanzas (10.30.0.0/24): Permitido.",
+        "Invitados (10.20.0.0/24) → Finanzas (10.30.0.0/24): Denegado."
+      ]
+    },
+    {
+      "title": "Redundancia de gateway (nivel avanzado)",
+      "level": "avanzado",
+      "body": "En diseños empresariales, la capa de Distribución usa pares de switches L3 con protocolos FHRP (VRRP/HSRP) para que el gateway de cada VLAN sobreviva si falla un equipo.",
+      "keyPoints": [
+        "VRRP (RFC 5798) es el estándar abierto para redundancia de primer salto."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Política inter-VLAN en DIST-L3",
+    "statement": "PC-ADMIN (10.10.0.10) debe llegar a SRV-FINANZAS (10.30.0.50); PC-INVITADO (10.20.0.10) no.",
+    "steps": [
+      { "step": "1. Instalar ACL", "detail": "En DIST-L3 añadir regla deny (icmp) de 10.20.0.0/24 a 10.30.0.0/24.", "result": "Política aplicada." },
+      { "step": "2. Validar ambos casos", "detail": "Ping Admin → Finanzas OK; Ping Invitado → Finanzas bloqueado en DIST-L3.", "result": "Cumplimiento verificado." }
+    ],
+    "conclusion": "Distribución combina enrutamiento entre VLANs con control de acceso."
+  },
+  "diagrams": [
+    {
+      "title": "Enrutamiento y filtrado en Distribución",
+      "caption": "DIST-L3 permite Admin → Finanzas y bloquea Invitado → Finanzas.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 140\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"120\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><rect x=\"24\" y=\"22\" width=\"130\" height=\"36\" rx=\"4\" fill=\"#0284c7\"/><text x=\"36\" y=\"44\" fill=\"#fff\" font-size=\"10\">PC-ADMIN (.10.10)</text><rect x=\"24\" y=\"82\" width=\"130\" height=\"36\" rx=\"4\" fill=\"#d97706\"/><text x=\"32\" y=\"104\" fill=\"#fff\" font-size=\"10\">PC-INVIT (.20.10)</text><rect x=\"255\" y=\"44\" width=\"130\" height=\"50\" rx=\"6\" fill=\"#059669\"/><text x=\"288\" y=\"72\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">DIST-L3</text><rect x=\"480\" y=\"50\" width=\"135\" height=\"38\" rx=\"4\" fill=\"#7c3aed\"/><text x=\"492\" y=\"73\" fill=\"#fff\" font-size=\"10\">SRV-FIN (.30.50)</text><line x1=\"154\" y1=\"40\" x2=\"255\" y2=\"62\" stroke=\"#22c55e\" stroke-width=\"2\"/><line x1=\"154\" y1=\"100\" x2=\"255\" y2=\"78\" stroke=\"#ef4444\" stroke-width=\"2\" stroke-dasharray=\"4 3\"/><line x1=\"385\" y1=\"69\" x2=\"480\" y2=\"69\" stroke=\"#22c55e\" stroke-width=\"2\"/></svg>"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "DIST-L3 enruta todas las VLANs sin restricciones, permitiendo que PC-INVITADO alcance SRV-FINANZAS.",
+    "challenge": "Agrega en DIST-L3 una regla deny (icmp) desde 10.20.0.0/24 hacia 10.30.0.0/24 y comprueba que Admin pasa e Invitado se bloquea.",
+    "hints": ["En el inspector de DIST-L3 → Reglas de Firewall añade deny icmp 10.20.0.0/24 → 10.30.0.0/24."],
+    "solutionSummary": "Solo PC-ADMIN alcanza SRV-FINANZAS; PC-INVITADO queda bloqueado en DIST-L3."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Bloquear todo el rango 10.0.0.0/8 en lugar de solo la subred de invitados 10.20.0.0/24.",
+      "why": "Bloquearías también al segmento administrativo 10.10.0.0/24.",
+      "fix": "Usa siempre el prefijo específico de la VLAN a restringir."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "b123-q1",
+      "prompt": "¿Qué protocolo abierto (IETF) proporciona redundancia de gateway predeterminado en Distribución?",
+      "options": ["VRRP", "TFTP", "RIP", "ARP"],
+      "correctIndex": 0,
+      "explanation": "VRRP (Virtual Router Redundancy Protocol, RFC 5798) provee failover de gateway."
+    }
+  ],
+  "glossary": [
+    { "term": "VRRP", "definition": "Virtual Router Redundancy Protocol: protocolo estándar para respaldo automático de gateway." }
+  ],
+  "sources": [
+    {
+      "title": "RFC 5798 — Virtual Router Redundancy Protocol (VRRP) Version 3",
+      "reference": "IETF RFC 5798",
+      "url": "https://datatracker.ietf.org/doc/html/rfc5798",
+      "verified": true
+    }
+  ]
+}

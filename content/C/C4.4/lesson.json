@@ -1,0 +1,101 @@
+{
+  "id": "C4.4",
+  "subject": "C",
+  "title": "IPv6 y redes Dual-Stack",
+  "subtitle": "Configurar direcciones IPv4 e IPv6 en paralelo y verificar conectividad en ambas pilas",
+  "support": "N",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional Dual-Stack en navegador",
+  "labScenarioId": "lesson-c4-4",
+  "objectives": [
+    "Comprender la estructura de una dirección IPv6 de 128 bits y su abreviación.",
+    "Distinguir direcciones link-local (fe80::/10) de direcciones globales/documentación (2001:db8::/32).",
+    "Completar la configuración IPv6 de un host dual-stack y validar ping IPv4 e ICMPv6."
+  ],
+  "prerequisites": [
+    "Direccionamiento IPv4 y puerta de enlace (C3.3)."
+  ],
+  "theory": [
+    {
+      "title": "Por qué IPv6 y cómo se escribe (nivel básico)",
+      "level": "basico",
+      "body": "IPv4 usa 32 bits (~4.3 mil millones de direcciones), agotadas a nivel global. IPv6 usa 128 bits escritos en 8 grupos hexadecimales (hextetos) separados por dos puntos (:). Los ceros a la izquierda de cada grupo se omiten y una secuencia contigua de ceros puede abreviarse una sola vez con '::'.",
+      "keyPoints": [
+        "2001:0db8:0001:0000:0000:0000:0000:0010 se abrevia como 2001:db8:1::10.",
+        "El prefijo estándar de una LAN IPv6 es /64."
+      ]
+    },
+    {
+      "title": "Dual-Stack: convivencia IPv4 + IPv6 (nivel intermedio)",
+      "level": "intermedio",
+      "body": "La estrategia principal de transición es Dual-Stack: cada interfaz ejecuta simultáneamente IPv4 e IPv6. Así un equipo alcanza servicios antiguos por IPv4 y servicios modernos por IPv6 sin traducción NAT.",
+      "keyPoints": [
+        "En IPv6 no existe broadcast; se usa multicast (ff02::1) y Neighbor Discovery (NDP) reemplaza a ARP."
+      ]
+    },
+    {
+      "title": "Enrutamiento ICMPv6 y gateways (nivel avanzado)",
+      "level": "avanzado",
+      "body": "Al igual que en IPv4, para comunicar dos prefijos /64 distintos (2001:db8:1::/64 y 2001:db8:2::/64) el router debe tener interfaz en ambos prefijos y los hosts deben tener su gateway IPv6 configurado.",
+      "keyPoints": [
+        "ICMPv6 es imprescindible en IPv6: además de ping, transporta NDP y Path MTU Discovery."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Red Dual-Stack entre PC-DS-1 y PC-DS-2",
+    "statement": "R-DUALSTACK une 192.168.1.0/24 (2001:db8:1::/64) con 192.168.2.0/24 (2001:db8:2::/64).",
+    "steps": [
+      { "step": "1. Pila IPv4", "detail": "PC-DS-1 (.1.10) ↔ R-DUALSTACK ↔ PC-DS-2 (.2.10).", "result": "Ping IPv4 OK." },
+      { "step": "2. Pila IPv6", "detail": "PC-DS-1 (2001:db8:1::10/64, gw ::1) ↔ PC-DS-2 (2001:db8:2::10/64, gw 2001:db8:2::1).", "result": "Ping ICMPv6 OK." }
+    ],
+    "conclusion": "Ambas pilas operan en paralelo sobre el mismo enlace físico."
+  },
+  "diagrams": [
+    {
+      "title": "Topología Dual-Stack IPv4 + IPv6",
+      "caption": "Cada interfaz mantiene su dirección IPv4 /24 y su dirección IPv6 /64.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 140\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"120\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><rect x=\"24\" y=\"34\" width=\"160\" height=\"72\" rx=\"4\" fill=\"#0284c7\"/><text x=\"60\" y=\"54\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">PC-DS-1</text><text x=\"36\" y=\"72\" fill=\"#bae6fd\" font-size=\"9\">IPv4: 192.168.1.10/24</text><text x=\"36\" y=\"88\" fill=\"#e0f2fe\" font-size=\"9\">IPv6: 2001:db8:1::10/64</text><line x1=\"184\" y1=\"70\" x2=\"245\" y2=\"70\" stroke=\"#38bdf8\" stroke-width=\"2\"/><rect x=\"245\" y=\"34\" width=\"150\" height=\"72\" rx=\"6\" fill=\"#059669\"/><text x=\"272\" y=\"54\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">R-DUALSTACK</text><text x=\"258\" y=\"72\" fill=\"#d1fae5\" font-size=\"9\">.1.1 | .2.1</text><text x=\"255\" y=\"88\" fill=\"#a7f3d0\" font-size=\"9\">:1::1 | :2::1</text><line x1=\"395\" y1=\"70\" x2=\"456\" y2=\"70\" stroke=\"#38bdf8\" stroke-width=\"2\"/><rect x=\"456\" y=\"34\" width=\"160\" height=\"72\" rx=\"4\" fill=\"#7c3aed\"/><text x=\"492\" y=\"54\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">PC-DS-2</text><text x=\"468\" y=\"72\" fill=\"#ddd6fe\" font-size=\"9\">IPv4: 192.168.2.10/24</text><text x=\"468\" y=\"88\" fill=\"#ede9fe\" font-size=\"9\">IPv6: 2001:db8:2::10/64</text></svg>"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "PC-DS-2 tiene IPv4 configurada y responde al ping IPv4, pero carece de dirección y gateway IPv6.",
+    "challenge": "Configura en PC-DS-2 la dirección IPv6 2001:db8:2::10 (/64) con gateway 2001:db8:2::1 y verifica ambos pings.",
+    "hints": ["Usa la solución de referencia tras revisar las pistas si deseas ver la estructura dual-stack completa."],
+    "solutionSummary": "PC-DS-1 y PC-DS-2 se comunican tanto por IPv4 como por IPv6."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Escribir '::' dos veces en la misma dirección IPv6.",
+      "why": "Si aparece dos veces '::', es imposible saber cuántos grupos de ceros representa cada uno.",
+      "fix": "Usa '::' como máximo una vez por dirección."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "c44-q1",
+      "prompt": "¿Cuántos bits tiene una dirección IPv6?",
+      "options": ["32 bits", "48 bits", "64 bits", "128 bits"],
+      "correctIndex": 3,
+      "explanation": "IPv6 utiliza direcciones de 128 bits."
+    }
+  ],
+  "glossary": [
+    { "term": "Dual-Stack", "definition": "Ejecución simultánea de IPv4 e IPv6 en los mismos interfaces y dispositivos." }
+  ],
+  "sources": [
+    {
+      "title": "RFC 8200 — Internet Protocol, Version 6 (IPv6) Specification",
+      "reference": "IETF RFC 8200",
+      "url": "https://datatracker.ietf.org/doc/html/rfc8200",
+      "verified": true
+    },
+    {
+      "title": "RFC 3849 — IPv6 Address Prefix Reserved for Documentation",
+      "reference": "IETF RFC 3849",
+      "url": "https://datatracker.ietf.org/doc/html/rfc3849",
+      "verified": true
+    }
+  ]
+}

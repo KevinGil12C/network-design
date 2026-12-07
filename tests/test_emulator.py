@@ -4,12 +4,17 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from emulator.config import (
+    FRR_IMAGE,
     OVS_IMAGE,
+    cloud_nat_commands,
+    firewall_iptables_commands,
     frr_commands,
     host_commands,
     link_network,
+    netem_args,
     ovs_commands,
     parse_topology,
+    service_commands,
 )
 from emulator.docker_backend import DockerBackend, build_plan
 
@@ -349,6 +354,169 @@ class BackendTests(unittest.TestCase):
             (["docker", "exec", "nd-sw1", "sh", "-c", "ovs-vsctl show"], 12),
             calls,
         )
+
+
+class AgentAuthTests(unittest.TestCase):
+    def test_is_authorized_with_and_without_token(self):
+        from emulator.agent import is_authorized
+
+        self.assertTrue(is_authorized({}, None))
+        self.assertFalse(is_authorized({}, "mi-token"))
+        self.assertFalse(is_authorized({"Authorization": "Bearer otro"}, "mi-token"))
+        self.assertTrue(is_authorized({"Authorization": "Bearer mi-token"}, "mi-token"))
+        self.assertTrue(is_authorized({"X-ND-Token": "mi-token"}, "mi-token"))
+
+
+class NetemAndCaptureTests(unittest.TestCase):
+    def test_netem_args_and_impairment_application(self):
+        payload = sample_payload()
+        payload["links"][0]["latencyMs"] = 45
+        payload["links"][0]["packetLossPercent"] = 2.5
+        payload["links"][0]["bandwidthMbps"] = 10
+        topology = parse_topology(payload)
+
+        self.assertEqual(
+            netem_args(topology.links[0]),
+            ["delay", "45ms", "loss", "2.5%", "rate", "10mbit"],
+        )
+
+        calls: list[list[str]] = []
+
+        def fake_run(self, args, check=True, input=None, timeout=None):
+            calls.append(args)
+            return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+        with (
+            patch("emulator.docker_backend.shutil.which", return_value="docker"),
+            patch.object(DockerBackend, "_run", fake_run),
+        ):
+            backend = DockerBackend()
+            backend.start(topology)
+            res = backend.update_link_impairment(topology, "l1", latency_ms=20)
+
+        self.assertTrue(any("netem" in args and "45ms" in args for args in calls))
+        self.assertTrue(res["applied"])
+        self.assertEqual(res["args"], ["delay", "20ms"])
+
+    def test_capture_packets_parses_json_output(self):
+        topology = parse_topology(sample_payload())
+
+        def fake_run(self, args, check=True, input=None, timeout=None):
+            return SimpleNamespace(
+                returncode=0,
+                stdout='[{"timeAbsoluteMs": 1000, "source": "192.168.1.10", "destination": "10.0.0.2", "protocol": "ICMP", "length": 98, "ttl": 63, "info": "Echo (ping) request"}]',
+                stderr="",
+            )
+
+        with patch.object(DockerBackend, "_run", fake_run):
+            backend = DockerBackend()
+            backend.interface_maps = {"pc1": {"eth0": "eth0"}}
+            result = backend.capture_packets(topology.device("pc1"), duration_sec=1.0)
+
+        self.assertEqual(result["deviceId"], "pc1")
+        self.assertEqual(result["interface"], "eth0")
+        self.assertEqual(len(result["packets"]), 1)
+        self.assertEqual(result["packets"][0]["protocol"], "ICMP")
+
+    def test_websocket_helpers_and_query_token_auth(self):
+        import socket
+        from emulator.agent import is_authorized, ws_accept_key, ws_recv_frame, ws_send_frame
+
+        self.assertEqual(
+            ws_accept_key("dGhlIHNhbXBsZSBub25jZQ=="),
+            "s3pPLMBiTxaQ9kYGzzhZRbK+xOo=",
+        )
+        self.assertTrue(is_authorized({}, "mi-token", "mi-token"))
+        self.assertFalse(is_authorized({}, "mi-token", "malo"))
+
+        a, b = socket.socketpair()
+        try:
+            ws_send_frame(a, 0x1, b"show version\n")
+            frame = ws_recv_frame(b)
+            self.assertEqual(frame, (0x1, b"show version\n"))
+        finally:
+            a.close()
+            b.close()
+
+    def test_firewall_iptables_and_service_commands(self):
+        topology = parse_topology(
+            {
+                "devices": [
+                    {
+                        "id": "fw1",
+                        "name": "FW1",
+                        "type": "firewall",
+                        "interfaces": [
+                            {"id": "wan", "name": "eth0", "ip": "203.0.113.2", "mask": "255.255.255.0"}
+                        ],
+                        "config": {
+                            "firewallRules": [
+                                {"action": "allow", "protocol": "tcp", "destinationIp": "10.0.1.10", "port": 80},
+                                {"action": "deny", "protocol": "icmp", "sourceIp": "10.0.2.0/24"},
+                            ],
+                            "nat": {"enabled": True, "wanInterfaceId": "wan"},
+                        },
+                    },
+                    {
+                        "id": "srv1",
+                        "name": "WebDNS",
+                        "type": "server-web",
+                        "interfaces": [
+                            {"id": "e0", "name": "eth0", "ip": "10.0.1.10", "mask": "255.255.255.0"}
+                        ],
+                        "config": {
+                            "services": {
+                                "http": {"enabled": True, "port": 8080},
+                                "dns": {"enabled": True, "records": [{"host": "web.local", "ip": "10.0.1.10"}]},
+                            }
+                        },
+                    },
+                ],
+                "links": [],
+            }
+        )
+        fw_cmds = firewall_iptables_commands(topology.device("fw1"), {"wan": "eth0"})
+        self.assertEqual(
+            fw_cmds,
+            [
+                "iptables -A FORWARD -p tcp -d 10.0.1.10 --dport 80 -j ACCEPT",
+                "iptables -A FORWARD -p icmp -s 10.0.2.0/24 -j DROP",
+                "iptables -t nat -A POSTROUTING -o eth0 -j MASQUERADE",
+            ],
+        )
+        srv = topology.device("srv1")
+        self.assertEqual(srv.image, FRR_IMAGE)
+        srv_cmds = service_commands(srv)
+        self.assertTrue(any("http.server 8080" in cmd for cmd in srv_cmds))
+        self.assertTrue(any("web.local" in cmd for cmd in srv_cmds))
+
+    def test_cloud_nat_reserves_eth0_for_bridge(self):
+        topology = parse_topology(
+            {
+                "devices": [
+                    {
+                        "id": "c1",
+                        "name": "Cloud",
+                        "type": "cloud",
+                        "interfaces": [{"id": "lan", "name": "eth1", "ip": "10.0.99.1", "mask": "255.255.255.0"}],
+                    },
+                    {
+                        "id": "pc1",
+                        "name": "PC1",
+                        "type": "pc",
+                        "interfaces": [{"id": "e0", "name": "eth0", "ip": "10.0.99.10", "mask": "255.255.255.0", "gateway": "10.0.99.1"}],
+                    },
+                ],
+                "links": [
+                    {"id": "l1", "source": "c1", "sourceInterface": "lan", "target": "pc1", "targetInterface": "e0", "status": "up"}
+                ],
+            }
+        )
+        _, interface_maps = build_plan(topology)
+        self.assertEqual(interface_maps["c1"], {"lan": "eth1"})
+        cmds = cloud_nat_commands(topology.device("c1"), interface_maps["c1"])
+        self.assertIn("iptables -t nat -A POSTROUTING -o eth0 -j MASQUERADE", cmds)
+        self.assertIn("ip addr add 10.0.99.1/24 dev eth1", cmds)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,94 @@
+{
+  "id": "B3.1.3",
+  "subject": "B",
+  "title": "Políticas y matriz de servicios",
+  "subtitle": "Definir quién puede usar qué servicio y hacer que la red cumpla la matriz",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en navegador",
+  "labScenarioId": "lesson-b3-1-3",
+  "objectives": [
+    "Elaborar una matriz de control de acceso por rol/subred y puerto.",
+    "Aplicar el principio de mínimo privilegio en reglas de firewall.",
+    "Bloquear SSH (TCP 22) desde Ventas hacia SRV-PORTAL manteniendo el acceso web."
+  ],
+  "prerequisites": [
+    "Puertos estándar (C5.1) y firewall perimetral (B3.1.1)."
+  ],
+  "theory": [
+    {
+      "title": "Matriz de quién usa qué servicio (nivel básico)",
+      "level": "basico",
+      "body": "Antes de escribir reglas en un firewall se construye una tabla (matriz de servicios): filas = segmentos origen (Ventas, Admin, Invitados), columnas = servidores destino, celdas = protocolos/puertos permitidos.",
+      "keyPoints": [
+        "Todo puerto que no esté explícitamente justificado en la matriz debe denegarse."
+      ]
+    },
+    {
+      "title": "Principio de mínimo privilegio por puerto (nivel intermedio)",
+      "level": "intermedio",
+      "body": "El área de Ventas necesita consultar el portal HTTP/HTTPS del servidor SRV-PORTAL, pero no tiene por qué conectarse por SSH (puerto 22) para administrarlo. Bloquear TCP 22 desde Ventas reduce drásticamente el riesgo de intrusión.",
+      "keyPoints": [
+        "La administración SSH se reserva solo para la subred de TI/Admin."
+      ]
+    },
+    {
+      "title": "Revisión y auditoría de la matriz (nivel avanzado)",
+      "level": "avanzado",
+      "body": "Cada cambio en la red debe contrastarse contra la matriz aprobada mediante pruebas positivas (HTTP funciona) y negativas (SSH bloqueado).",
+      "keyPoints": [
+        "Evita reglas genéricas 'permit any any' en producción."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Matriz Ventas → SRV-PORTAL",
+    "statement": "Ventas (10.31.1.0/24) puede usar web/ping hacia SRV-PORTAL (10.31.2.20), pero no SSH (22).",
+    "steps": [
+      { "step": "1. Regla", "detail": "En FW-MATRIZ añadir deny tcp port 22 de 10.31.1.0/24 a 10.31.2.20.", "result": "SSH bloqueado." },
+      { "step": "2. Comprobar", "detail": "Ping/HTTP desde PC-VENTAS hacia SRV-PORTAL sigue activo.", "result": "Matriz cumplida." }
+    ],
+    "conclusion": "El filtrado granular por puerto protege los servicios administrativos."
+  },
+  "diagrams": [
+    {
+      "title": "Matriz de Acceso por Puerto en FW-MATRIZ",
+      "caption": "Ventas accede al portal web, pero TCP 22 (SSH) queda bloqueado.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 125\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"105\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><rect x=\"24\" y=\"38\" width=\"135\" height=\"46\" rx=\"4\" fill=\"#0284c7\"/><text x=\"36\" y=\"65\" fill=\"#fff\" font-size=\"10\" font-weight=\"bold\">PC-VENTAS</text><rect x=\"245\" y=\"32\" width=\"145\" height=\"58\" rx=\"6\" fill=\"#dc2626\"/><text x=\"272\" y=\"56\" fill=\"#fff\" font-size=\"10\" font-weight=\"bold\">FW-MATRIZ</text><text x=\"256\" y=\"74\" fill=\"#fecaca\" font-size=\"9\">Deny TCP/22 (SSH)</text><rect x=\"475\" y=\"38\" width=\"140\" height=\"46\" rx=\"4\" fill=\"#059669\"/><text x=\"492\" y=\"65\" fill=\"#fff\" font-size=\"10\" font-weight=\"bold\">SRV-PORTAL</text><line x1=\"159\" y1=\"61\" x2=\"245\" y2=\"61\" stroke=\"#fbbf24\" stroke-width=\"2\"/><line x1=\"390\" y1=\"61\" x2=\"475\" y2=\"61\" stroke=\"#22c55e\" stroke-width=\"2\"/></svg>"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "FW-MATRIZ permite actualmente todo el tráfico desde Ventas (10.31.1.0/24) hacia SRV-PORTAL, incluido SSH.",
+    "challenge": "Configura en FW-MATRIZ una regla deny para TCP puerto 22 desde 10.31.1.0/24 hacia 10.31.2.20 manteniendo la conectividad al portal.",
+    "hints": ["En FW-MATRIZ añade regla: action=deny, protocol=tcp, port=22, source=10.31.1.0/24, destination=10.31.2.20."],
+    "solutionSummary": "La red cumple la matriz de servicios: portal accesible y SSH bloqueado para Ventas."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Bloquear todo el tráfico IP hacia el servidor en vez de bloquear solo el puerto TCP 22.",
+      "why": "Deja a Ventas sin acceso al portal web.",
+      "fix": "Especifica protocol=tcp y port=22 en la regla deny."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "b313-q1",
+      "prompt": "¿Qué principio de seguridad indica otorgar únicamente los puertos estrictamente necesarios a cada área?",
+      "options": ["Acceso universal", "Mínimo privilegio", "Broadcast abierto", "NAT estático"],
+      "correctIndex": 1,
+      "explanation": "El principio de mínimo privilegio restringe el acceso a lo indispensable."
+    }
+  ],
+  "glossary": [
+    { "term": "Mínimo privilegio", "definition": "Principio de otorgar solo los permisos y puertos estrictamente necesarios." }
+  ],
+  "sources": [
+    {
+      "title": "RFC 2979 — Behavior of and Requirements for Internet Firewalls",
+      "reference": "IETF RFC 2979",
+      "url": "https://datatracker.ietf.org/doc/html/rfc2979",
+      "verified": true
+    }
+  ]
+}

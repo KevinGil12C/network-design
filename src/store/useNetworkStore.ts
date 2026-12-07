@@ -54,7 +54,7 @@ import {
   requestDhcpForDevice,
 } from '../engine/servicesEngine';
 import { TUTORIALS } from '../data/tutorials';
-import { LAB_SCENARIOS } from '../data/labs';
+import { ALL_LAB_SCENARIOS, getLabScenario } from '../data/labs';
 import { getTemplate, emptyWorkspace } from '../data/templates';
 
 const STORAGE_KEY = 'network-design:workspace:v1';
@@ -236,7 +236,7 @@ function mergeSyslog(current: SyslogEntry[], incoming: SyslogEntry[]): SyslogEnt
 
 function evaluateLabs(ctx: Snapshot): Record<string, string[]> {
   const progress: Record<string, string[]> = {};
-  for (const lab of LAB_SCENARIOS) {
+  for (const lab of ALL_LAB_SCENARIOS) {
     const result = evaluateLab(lab, ctx.devices, ctx.links, ctx.zones);
     progress[lab.id] = result.completed;
   }
@@ -256,6 +256,58 @@ function loadLabState(): { activeLabId: string | null; labProgress: Record<strin
 
 function persistLabState(state: { activeLabId: string | null; labProgress: Record<string, string[]> }): void {
   writeStored(LAB_KEY, state);
+}
+
+const TUTORIAL_KEY = 'network-design:tutorials:v1';
+const UI_PREFS_KEY = 'network-design:ui:v1';
+
+function loadTutorialState(): {
+  activeTutorialId: string | null;
+  tutorialProgress: Record<string, string[]>;
+} {
+  const stored = readStored<{
+    activeTutorialId?: string | null;
+    tutorialProgress?: Record<string, string[]>;
+  }>(TUTORIAL_KEY, {});
+  return {
+    activeTutorialId: stored.activeTutorialId ?? 'lan-basica',
+    tutorialProgress: stored.tutorialProgress ?? {},
+  };
+}
+
+function persistTutorialState(state: {
+  activeTutorialId: string | null;
+  tutorialProgress: Record<string, string[]>;
+}): void {
+  writeStored(TUTORIAL_KEY, state);
+}
+
+function mergeProgress(
+  previous: Record<string, string[]>,
+  evaluated: Record<string, string[]>,
+): Record<string, string[]> {
+  const merged: Record<string, string[]> = { ...previous };
+  for (const [key, steps] of Object.entries(evaluated)) {
+    const existing = previous[key] ?? [];
+    merged[key] = Array.from(new Set([...existing, ...steps]));
+  }
+  return merged;
+}
+
+function loadUiPrefs(): { view: ViewMode; simMode: SimMode; monitorOpen: boolean } {
+  const stored = readStored<{ view?: ViewMode; simMode?: SimMode; monitorOpen?: boolean }>(
+    UI_PREFS_KEY,
+    {},
+  );
+  return {
+    view: stored.view ?? 'logical',
+    simMode: stored.simMode ?? 'realtime',
+    monitorOpen: Boolean(stored.monitorOpen),
+  };
+}
+
+function persistUiPrefs(prefs: { view: ViewMode; simMode: SimMode; monitorOpen: boolean }): void {
+  writeStored(UI_PREFS_KEY, prefs);
 }
 
 function normalizeDevices(devices: Device[]): Device[] {
@@ -324,14 +376,16 @@ function withDerived(
   const ctx: Snapshot = { devices, links, zones };
   const alerts = detectNetworkAlerts(devices, links, state.packetLogs ?? []);
   const syslogEvents = mergeSyslog(state.syslogEvents ?? [], alerts);
-  const labProgress = evaluateLabs(ctx);
+  const labProgress = mergeProgress(state.labProgress, evaluateLabs(ctx));
+  const tutorialProgress = mergeProgress(state.tutorialProgress, evaluateTutorials(ctx));
   writeStored(SYSLOG_KEY, syslogEvents);
   persistLabState({ activeLabId: state.activeLabId, labProgress });
+  persistTutorialState({ activeTutorialId: state.activeTutorialId, tutorialProgress });
   return {
     ...partial,
     history: recordHistory ? historyWith(state) : state.history,
     future: recordHistory ? [] : state.future,
-    tutorialProgress: evaluateTutorials(ctx),
+    tutorialProgress,
     labProgress,
     syslogEvents,
   };
@@ -343,6 +397,8 @@ function makeZoneId(): string {
 
 const initial = emptyWorkspace();
 const storedLabState = loadLabState();
+const storedTutorialState = loadTutorialState();
+const storedUiPrefs = loadUiPrefs();
 
 export const useNetworkStore = create<NetworkStore>((set, get) => ({
   devices: initial.devices,
@@ -354,8 +410,8 @@ export const useNetworkStore = create<NetworkStore>((set, get) => ({
   selectedLinkId: null,
   selectedZoneId: null,
   selectedNoteId: null,
-  view: 'logical',
-  simMode: 'realtime',
+  view: storedUiPrefs.view,
+  simMode: storedUiPrefs.simMode,
   emulatorRunning: false,
   tool: 'select',
   connectionMedia: 'auto',
@@ -366,18 +422,29 @@ export const useNetworkStore = create<NetworkStore>((set, get) => ({
   lastBurst: null,
   simPackets: [],
   packetLogs: [],
-  monitorOpen: false,
+  monitorOpen: storedUiPrefs.monitorOpen,
   pingBurstCount: 1,
-  tutorialProgress: evaluateTutorials({ devices: initial.devices, links: initial.links, zones: initial.zones }),
-  activeTutorialId: 'lan-basica',
+  tutorialProgress: mergeProgress(
+    storedTutorialState.tutorialProgress,
+    evaluateTutorials({ devices: initial.devices, links: initial.links, zones: initial.zones }),
+  ),
+  activeTutorialId: storedTutorialState.activeTutorialId,
   labProgress: storedLabState.labProgress,
   activeLabId: storedLabState.activeLabId,
   namedSnapshots: readStored<NamedSnapshot[]>(SNAPSHOTS_KEY, []),
   syslogEvents: readStored<SyslogEntry[]>(SYSLOG_KEY, []),
   desktopDeviceId: null,
 
-  setView: (view) => set({ view }),
-  setSimMode: (simMode) => set({ simMode }),
+  setView: (view) => {
+    const state = get();
+    persistUiPrefs({ view, simMode: state.simMode, monitorOpen: state.monitorOpen });
+    set({ view });
+  },
+  setSimMode: (simMode) => {
+    const state = get();
+    persistUiPrefs({ view: state.view, simMode, monitorOpen: state.monitorOpen });
+    set({ simMode });
+  },
   setEmulatorRunning: (emulatorRunning) => set({ emulatorRunning }),
   setTool: (tool) => set({ tool }),
   setConnectionMedia: (connectionMedia) => set({ connectionMedia }),
@@ -1299,19 +1366,29 @@ export const useNetworkStore = create<NetworkStore>((set, get) => ({
 
   refreshTutorials: () => {
     const state = get();
-    set({
-      tutorialProgress: evaluateTutorials({
+    const tutorialProgress = mergeProgress(
+      state.tutorialProgress,
+      evaluateTutorials({
         devices: state.devices,
         links: state.links,
         zones: state.zones,
       }),
-    });
+    );
+    persistTutorialState({ activeTutorialId: state.activeTutorialId, tutorialProgress });
+    set({ tutorialProgress });
   },
 
-  setActiveTutorial: (id) => set({ activeTutorialId: id }),
+  setActiveTutorial: (id) => {
+    persistTutorialState({ activeTutorialId: id, tutorialProgress: get().tutorialProgress });
+    set({ activeTutorialId: id });
+  },
 
   resetTutorial: (id) => {
-    set((state) => ({ tutorialProgress: { ...state.tutorialProgress, [id]: [] } }));
+    set((state) => {
+      const nextProgress = { ...state.tutorialProgress, [id]: [] };
+      persistTutorialState({ activeTutorialId: state.activeTutorialId, tutorialProgress: nextProgress });
+      return { tutorialProgress: nextProgress };
+    });
     get().refreshTutorials();
   },
 
@@ -1334,7 +1411,7 @@ export const useNetworkStore = create<NetworkStore>((set, get) => ({
   },
 
   loadLab: (id) => {
-    const lab = LAB_SCENARIOS.find((item) => item.id === id);
+    const lab = getLabScenario(id);
     if (!lab) return false;
     const topology = clone(lab.initialTopology);
     const devices = normalizeDevices(topology.devices);
@@ -1376,7 +1453,7 @@ export const useNetworkStore = create<NetworkStore>((set, get) => ({
   },
 
   loadLabSolution: () => {
-    const lab = LAB_SCENARIOS.find((item) => item.id === get().activeLabId);
+    const lab = getLabScenario(get().activeLabId ?? '');
     if (!lab) return false;
     const topology = clone(lab.solution);
     const devices = normalizeDevices(topology.devices);

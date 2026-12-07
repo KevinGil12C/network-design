@@ -1,0 +1,144 @@
+{
+  "id": "E3.4",
+  "subject": "E",
+  "title": "MPLS: conmutación de etiquetas y camino LSP (Push, Swap, Pop)",
+  "subtitle": "Separación entre plano de control IP y plano de reenvío por etiquetas en el núcleo del proveedor",
+  "support": "N",
+  "implementationLevel": "didactic-simulation",
+  "implementationLabel": "Simulación didáctica + actividad evaluable",
+  "objectives": [
+    "Distinguir los roles de los routers LER (Ingress/Egress) y LSR (Core) en una red MPLS.",
+    "Trazar las tres operaciones de etiqueta a lo largo de una LSP: Push, Swap y Pop.",
+    "Explicar cómo MPLS habilita L3VPN, ingeniería de tráfico y separación de clientes."
+  ],
+  "prerequisites": [
+    "Enrutamiento IP y concepto de cabecera entre capa 2 y capa 3."
+  ],
+  "theory": [
+    {
+      "title": "Cabecera MPLS ('Capa 2.5')",
+      "level": "basico",
+      "body": "MPLS (Multiprotocol Label Switching) inserta una etiqueta de 32 bits entre la cabecera de enlace (Ethernet) y la cabecera de red (IP). Contiene 20 bits de etiqueta (Label), 3 bits TC/EXP (QoS), 1 bit S (Bottom of Stack) y 8 bits TTL. Permite que el núcleo reenvíe paquetes consultando etiquetas cortas en lugar de buscar prefijos IP completos.",
+      "keyPoints": [
+        "LSP (Label Switched Path): camino unidireccional por etiquetas desde origen a destino.",
+        "FEC (Forwarding Equivalence Class): conjunto de paquetes que reciben el mismo tratamiento y etiqueta."
+      ]
+    },
+    {
+      "title": "Operaciones Push, Swap y Pop en una LSP",
+      "level": "intermedio",
+      "body": "Al entrar en la red MPLS, el router de borde de ingreso (Ingress LER) clasifica el paquete IP y ejecuta PUSH (agrega la etiqueta inicial). Los routers internos del núcleo (LSR, Label Switch Router) ejecutan SWAP (reemplazan la etiqueta entrante por la etiqueta esperada por el siguiente salto según su tabla LFIB). Al salir, el Egress LER (o el penúltimo salto con PHP) ejecuta POP (retira la etiqueta) y entrega el paquete IP puro.",
+      "keyPoints": [
+        "PHP (Penultimate Hop Popping) retira la etiqueta externa un salto antes del Egress LER para ahorrar una búsqueda doble."
+      ]
+    },
+    {
+      "title": "Apilamiento de etiquetas y MPLS L3VPN",
+      "level": "avanzado",
+      "body": "MPLS permite apilar múltiples etiquetas (label stacking). En VPNs de capa 3 (RFC 4364), se apilan dos etiquetas: la externa (transporte LDP/RSVP) guía el paquete por el core hasta el PE remoto, y la interna (etiqueta VPN asignada por MP-BGP) identifica la VRF del cliente destino sin que el núcleo conozca rutas privadas.",
+      "keyPoints": [
+        "Los routers P (núcleo) no necesitan tabla BGP completa de clientes gracias al apilamiento de etiquetas."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Seguimiento de paquete por una LSP de 3 routers",
+    "statement": "Un paquete hacia 10.99.0.0/24 entra por LER-1 (Push etiqueta 16), cruza LSR-2 (Swap 16 -> 24) y sale por LER-3 (Pop 24).",
+    "steps": [
+      {
+        "step": "1. LER-1 (Ingreso)",
+        "detail": "Recibe paquete IP sin etiqueta; inserta etiqueta 16 (PUSH 16) hacia LSR-2.",
+        "result": "Paquete sale con etiqueta [16]."
+      },
+      {
+        "step": "2. LSR-2 (Núcleo)",
+        "detail": "Consulta LFIB para etiqueta 16; cambia 16 por 24 (SWAP 16 -> 24).",
+        "result": "Paquete sale con etiqueta [24]."
+      },
+      {
+        "step": "3. LER-3 (Egreso)",
+        "detail": "Retira etiqueta 24 (POP) y reenvía paquete IP normal hacia 10.99.0.0/24.",
+        "result": "Entrega IP pura en destino."
+      }
+    ],
+    "conclusion": "Push en el ingreso, Swap en el núcleo y Pop en el egreso completan la trayectoria LSP."
+  },
+  "diagrams": [
+    {
+      "title": "Operaciones Push, Swap y Pop en una LSP MPLS",
+      "caption": "Transformación de la etiqueta en LER de ingreso, LSR de núcleo y LER de egreso.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 160\" xmlns=\"http://www.w3.org/2000/svg\">\n  <rect x=\"8\" y=\"8\" width=\"624\" height=\"144\" rx=\"10\" fill=\"#0f172a\" stroke=\"#334155\"/>\n  <rect x=\"24\" y=\"48\" width=\"120\" height=\"56\" rx=\"8\" fill=\"#2563eb\"/>\n  <text x=\"42\" y=\"72\" fill=\"#fff\" font-size=\"12\" font-weight=\"bold\">LER-1 (Ingreso)</text>\n  <text x=\"46\" y=\"90\" fill=\"#bfdbfe\" font-size=\"11\">PUSH 16</text>\n  <line x1=\"144\" y1=\"76\" x2=\"248\" y2=\"76\" stroke=\"#38bdf8\" stroke-width=\"3\"/>\n  <text x=\"166\" y=\"65\" fill=\"#fde047\" font-size=\"11\">[16 | IP]</text>\n  <rect x=\"248\" y=\"48\" width=\"130\" height=\"56\" rx=\"8\" fill=\"#0ea5e9\"/>\n  <text x=\"272\" y=\"72\" fill=\"#0f172a\" font-size=\"12\" font-weight=\"bold\">LSR-2 (Core)</text>\n  <text x=\"268\" y=\"90\" fill=\"#0f172a\" font-size=\"11\">SWAP 16 -&gt; 24</text>\n  <line x1=\"378\" y1=\"76\" x2=\"482\" y2=\"76\" stroke=\"#38bdf8\" stroke-width=\"3\"/>\n  <text x=\"400\" y=\"65\" fill=\"#fde047\" font-size=\"11\">[24 | IP]</text>\n  <rect x=\"482\" y=\"48\" width=\"126\" height=\"56\" rx=\"8\" fill=\"#10b981\"/>\n  <text x=\"502\" y=\"72\" fill=\"#0f172a\" font-size=\"12\" font-weight=\"bold\">LER-3 (Egreso)</text>\n  <text x=\"514\" y=\"90\" fill=\"#0f172a\" font-size=\"11\">POP 24 -&gt; IP</text>\n</svg>"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Sigue el recorrido de un paquete por la LSP: LER-1 (Push 16) -> LSR-2 (Swap 16 -> 24) -> LER-3 (Pop 24).",
+    "tasks": [
+      {
+        "id": "e34-t1",
+        "prompt": "¿Qué operación de etiqueta realiza el router de ingreso (Ingress LER) al recibir un paquete IP estándar?",
+        "kind": "choice",
+        "choices": [
+          "POP (retira etiqueta)",
+          "PUSH (inserta la primera etiqueta MPLS)",
+          "SWAP (intercambia etiqueta por otra)",
+          "DROP (descarta siempre)"
+        ],
+        "expectedChoiceIndex": 1,
+        "hint": "El paquete IP entra sin etiqueta MPLS.",
+        "feedbackOk": "Correcto: el Ingress LER ejecuta PUSH para insertar la etiqueta MPLS.",
+        "feedbackError": "Al ingresar a la nube MPLS el paquete aún no tiene etiqueta, por lo que se aplica PUSH."
+      },
+      {
+        "id": "e34-t2",
+        "prompt": "En el ejemplo dado, ¿qué número de etiqueta sale desde LSR-2 hacia LER-3 tras la operación SWAP?",
+        "kind": "number",
+        "expectedNumber": 24,
+        "tolerance": 0,
+        "unit": "etiqueta",
+        "hint": "LSR-2 intercambia la etiqueta entrante 16 por la saliente hacia LER-3.",
+        "feedbackOk": "Exacto: LSR-2 hace SWAP 16 -> 24 y envía el paquete con etiqueta 24.",
+        "feedbackError": "Revisa el ejemplo: LSR-2 reemplaza la etiqueta 16 por 24."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Pensar que la etiqueta MPLS es global y mantiene el mismo número en todos los saltos.",
+      "why": "Cada enlace entre LSRs negocia sus propias etiquetas locales (LDP/RSVP), por eso ocurre SWAP en cada salto.",
+      "fix": "Recuerda que la etiqueta solo identifica el tramo hacia el siguiente LSR."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué tamaño tiene una cabecera de etiqueta MPLS estándar?",
+      "options": [
+        "16 bits (2 bytes)",
+        "32 bits (4 bytes)",
+        "128 bits (16 bytes)",
+        "53 bytes"
+      ],
+      "correctIndex": 1,
+      "explanation": "Cada entrada de la pila MPLS mide 32 bits (4 bytes): 20 bits Label, 3 bits TC, 1 bit S y 8 bits TTL."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "LSP (Label Switched Path)",
+      "definition": "Trayectoria preestablecida en una red MPLS que siguen los paquetes etiquetados."
+    },
+    {
+      "term": "LSR / LER",
+      "definition": "Label Switch Router (núcleo que hace SWAP) y Label Edge Router (borde que hace PUSH o POP)."
+    }
+  ],
+  "sources": [
+    {
+      "title": "RFC 3031 — Multiprotocol Label Switching Architecture",
+      "reference": "IETF RFC 3031",
+      "url": "https://datatracker.ietf.org/doc/html/rfc3031",
+      "verified": true
+    }
+  ]
+}

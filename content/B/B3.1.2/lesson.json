@@ -1,0 +1,94 @@
+{
+  "id": "B3.1.2",
+  "subject": "B",
+  "title": "Analizador de contenidos web",
+  "subtitle": "Bloquear una categoría web no autorizada y registrar el bloqueo",
+  "support": "N",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en navegador",
+  "labScenarioId": "lesson-b3-1-2",
+  "objectives": [
+    "Comprender cómo opera el filtrado de contenidos por categoría/URL/SNI en un firewall UTM.",
+    "Aplicar una política de bloqueo hacia sitios de streaming no autorizados.",
+    "Verificar el bloqueo y el registro en eventos del dispositivo."
+  ],
+  "prerequisites": [
+    "Firewall perimetral (B3.1.1) y HTTP/HTTPS (C6.5)."
+  ],
+  "theory": [
+    {
+      "title": "Filtrado por categoría web (nivel básico)",
+      "level": "basico",
+      "body": "Un analizador de contenidos (Content Filter) clasifica sitios web en categorías (educación, banca, streaming, malware, juegos) y aplica reglas por grupo de usuarios sin tener que escribir manualmente miles de direcciones IP.",
+      "keyPoints": [
+        "Protege ancho de banda y evita descargas de sitios riesgosos."
+      ]
+    },
+    {
+      "title": "Cómo inspecciona tráfico HTTPS (nivel intermedio)",
+      "level": "intermedio",
+      "body": "Incluso sin descifrar el cuerpo completo, el UTM puede leer el dominio solicitado en el campo SNI (Server Name Indication) del saludo TLS o en las consultas DNS para decidir si bloquea la categoría.",
+      "keyPoints": [
+        "Todo bloqueo debe quedar registrado en syslog para auditoría."
+      ]
+    },
+    {
+      "title": "Políticas diferenciadas por rol (nivel avanzado)",
+      "level": "avanzado",
+      "body": "En una universidad o empresa, un departamento de comunicación puede necesitar redes sociales o streaming mientras las aulas o cajas solo acceden a recursos académicos/corporativos.",
+      "keyPoints": [
+        "Documenta excepciones con fecha de vigencia y aprobación."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Bloqueo de streaming en PC-OFICINA",
+    "statement": "PC-OFICINA intenta conectar a SITIO-STREAMING (198.51.100.50:443).",
+    "steps": [
+      { "step": "1. Política", "detail": "En UTM-FILTRO bloquear tcp/443 hacia 198.51.100.50.", "result": "Regla activa." },
+      { "step": "2. Registro", "detail": "Cada intento queda bloqueado y registrado.", "result": "Cumplimiento verificado." }
+    ],
+    "conclusion": "El filtrado de contenidos alinea el uso de Internet con la política institucional."
+  },
+  "diagrams": [
+    {
+      "title": "Filtrado de Contenidos en UTM-FILTRO",
+      "caption": "Las categorías restringidas se bloquean en el perímetro y se registran.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 125\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"105\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><rect x=\"24\" y=\"40\" width=\"130\" height=\"44\" rx=\"4\" fill=\"#0284c7\"/><text x=\"36\" y=\"66\" fill=\"#fff\" font-size=\"10\" font-weight=\"bold\">PC-OFICINA</text><rect x=\"240\" y=\"34\" width=\"150\" height=\"56\" rx=\"6\" fill=\"#dc2626\"/><text x=\"264\" y=\"58\" fill=\"#fff\" font-size=\"10\" font-weight=\"bold\">UTM-FILTRO</text><text x=\"252\" y=\"76\" fill=\"#fecaca\" font-size=\"9\">Deny: Streaming</text><rect x=\"475\" y=\"40\" width=\"140\" height=\"44\" rx=\"4\" fill=\"#475569\"/><text x=\"484\" y=\"66\" fill=\"#cbd5e1\" font-size=\"10\">SITIO-STREAMING</text><line x1=\"154\" y1=\"62\" x2=\"240\" y2=\"62\" stroke=\"#fbbf24\" stroke-width=\"2\"/><line x1=\"390\" y1=\"62\" x2=\"475\" y2=\"62\" stroke=\"#ef4444\" stroke-width=\"2\" stroke-dasharray=\"4 4\"/></svg>"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "UTM-FILTRO tiene desactivado el filtrado hacia SITIO-STREAMING (198.51.100.50).",
+    "challenge": "Agrega en UTM-FILTRO una regla deny para bloquear el acceso hacia 198.51.100.50.",
+    "hints": ["En el inspector de UTM-FILTRO añade deny tcp puerto 443 desde 192.168.12.0/24 hacia 198.51.100.50."],
+    "solutionSummary": "SITIO-STREAMING queda bloqueado por la política de contenidos."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Bloquear por IP estática sin actualizar cuando el sitio usa CDN.",
+      "why": "Las CDNs rotan IPs frecuentemente.",
+      "fix": "Combina filtrado por dominio/SNI/DNS con reglas IP en el perímetro."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "b312-q1",
+      "prompt": "¿Qué campo del saludo TLS permite identificar el dominio destino sin descifrar el contenido HTTPS?",
+      "options": ["TTL", "SNI (Server Name Indication)", "ARP", "VLAN ID"],
+      "correctIndex": 1,
+      "explanation": "El campo SNI en ClientHello indica el nombre del host solicitado."
+    }
+  ],
+  "glossary": [
+    { "term": "SNI", "definition": "Server Name Indication: extensión TLS que anuncia el dominio al iniciar la conexión." }
+  ],
+  "sources": [
+    {
+      "title": "RFC 6066 — Transport Layer Security (TLS) Extensions (SNI)",
+      "reference": "IETF RFC 6066",
+      "url": "https://datatracker.ietf.org/doc/html/rfc6066",
+      "verified": true
+    }
+  ]
+}

@@ -1,0 +1,134 @@
+{
+  "id": "D4.5.3",
+  "subject": "D",
+  "title": "Esteganografía digital en imágenes (técnica LSB)",
+  "subtitle": "Ocultamiento de mensajes en el bit menos significativo de canales de color y diferencia frente al cifrado",
+  "support": "N",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación LSB en cryptoLabEngine.ts",
+  "objectives": [
+    "Distinguir entre criptografía (hacer ilegible el mensaje) y esteganografía (ocultar la existencia del mensaje).",
+    "Explicar cómo se inserta y extrae un texto en los bits menos significativos (LSB) de los píxeles de una imagen sin compresión.",
+    "Identificar por qué formatos con pérdida (JPEG) destruyen mensajes ocultos por LSB."
+  ],
+  "prerequisites": [
+    "Representación binaria de bytes (8 bits) y píxeles RGB."
+  ],
+  "theory": [
+    {
+      "title": "Esteganografía vs Criptografía",
+      "level": "basico",
+      "body": "La criptografía transforma un mensaje en texto cifrado ininteligible, pero cualquiera que lo intercepte sabe que existe comunicación secreta. La esteganografía oculta la existencia misma del mensaje dentro de un archivo portador aparentemente inocente (imagen, audio, video). Combinar ambos (cifrar primero y ocultar después) brinda máxima discreción.",
+      "keyPoints": [
+        "Si un atacante descubre el método esteganográfico sin cifrado previo, lee el secreto directamente."
+      ]
+    },
+    {
+      "title": "Sustitución del bit menos significativo (LSB)",
+      "level": "intermedio",
+      "body": "Cada canal de un píxel de 8 bits vale entre 0 y 255 (ej. rojo = 180 = `10110100`). Cambiar únicamente el bit más a la derecha (LSB, peso 1) a `10110101` (181) es imperceptible al ojo humano. Usando 8 bytes de píxeles consecutivos se almacena 1 byte (8 bits) de texto secreto, cerrando con un byte terminador NUL (`0x00`).",
+      "keyPoints": [
+        "Capacidad LSB (1 bit/byte): para ocultar M caracteres + terminador NUL se requieren (M + 1) x 8 bytes de canal."
+      ]
+    },
+    {
+      "title": "Fragilidad ante compresión con pérdida y estegoanálisis",
+      "level": "avanzado",
+      "body": "El método LSB espacial requiere formatos sin pérdida (PNG, BMP). Si la imagen se guarda en JPEG o se redimensiona en redes sociales, la transformada DCT y cuantización destruyen los bits LSB. Además, el estegoanálisis estadístico detecta alteraciones anómalas en la distribución de pares de valores.",
+      "keyPoints": [
+        "Para datos críticos no confíes nunca en 'seguridad por oscuridad' sin cifrado fuerte."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Inserción y recuperación de 'HOLA' con embedLsbText / extractLsbText",
+    "statement": "Ocultamos 'HOLA' (4 bytes + 1 byte NUL = 5 bytes = 40 bits) en un arreglo de 64 bytes de píxeles.",
+    "steps": [
+      {
+        "step": "1. Insertar bits en LSB",
+        "detail": "embedLsbText(pixels, 'HOLA') sustituye el bit 0 de los primeros 40 bytes.",
+        "result": "Imagen portadora visualmente idéntica (cambio máximo ±1 por canal)."
+      },
+      {
+        "step": "2. Extraer mensaje",
+        "detail": "extractLsbText(stegoPixels) lee el bit 0 de cada byte agrupando de 8 en 8 hasta 0x00.",
+        "result": "Recupera exactamente 'HOLA'."
+      }
+    ],
+    "conclusion": "La técnica LSB oculta datos con impacto visual mínimo pero requiere formato sin pérdida."
+  },
+  "diagrams": [
+    {
+      "title": "Codificación LSB de 1 byte en 8 bytes de píxel",
+      "caption": "Solo se modifica el bit menos significativo (rojo) de cada componente de color.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 140\" xmlns=\"http://www.w3.org/2000/svg\">\n  <rect x=\"8\" y=\"8\" width=\"624\" height=\"124\" rx=\"10\" fill=\"#0f172a\" stroke=\"#334155\"/>\n  <text x=\"24\" y=\"34\" fill=\"#38bdf8\" font-size=\"13\" font-weight=\"bold\">Byte de píxel original: 1011010 [0]  -&gt;  Con bit secreto '1': 1011010 [1]</text>\n  <rect x=\"24\" y=\"52\" width=\"170\" height=\"52\" rx=\"6\" fill=\"#2563eb\"/><text x=\"42\" y=\"82\" fill=\"#fff\" font-size=\"12\">Texto + 0x00 (bits)</text>\n  <line x1=\"194\" y1=\"78\" x2=\"260\" y2=\"78\" stroke=\"#38bdf8\" stroke-width=\"3\"/>\n  <rect x=\"260\" y=\"52\" width=\"170\" height=\"52\" rx=\"6\" fill=\"#10b981\"/><text x=\"272\" y=\"82\" fill=\"#0f172a\" font-size=\"12\" font-weight=\"bold\">Píxeles PNG (LSB)</text>\n  <line x1=\"430\" y1=\"78\" x2=\"496\" y2=\"78\" stroke=\"#38bdf8\" stroke-width=\"3\"/>\n  <rect x=\"496\" y=\"52\" width=\"116\" height=\"52\" rx=\"6\" fill=\"#f59e0b\"/><text x=\"512\" y=\"82\" fill=\"#0f172a\" font-size=\"12\" font-weight=\"bold\">Texto íntegro</text>\n</svg>"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Resuelve las preguntas sobre esteganografía LSB.",
+    "tasks": [
+      {
+        "id": "d453-t1",
+        "prompt": "Usando 1 bit LSB por byte de canal de color, ¿cuántos bytes de píxeles se necesitan como mínimo para ocultar un texto de 10 bytes más 1 byte terminador NUL (11 bytes totales)?",
+        "kind": "number",
+        "expectedNumber": 88,
+        "tolerance": 0,
+        "unit": "bytes de píxel",
+        "hint": "Multiplica 11 bytes x 8 bits/byte.",
+        "feedbackOk": "Correcto: 11 x 8 = 88 bytes de píxel.",
+        "feedbackError": "Cada byte de texto requiere 8 bits (8 bytes de píxel): 11 x 8 = 88."
+      },
+      {
+        "id": "d453-t2",
+        "prompt": "¿Por qué una imagen con mensaje oculto mediante LSB espacial NO debe guardarse en JPEG con pérdida?",
+        "kind": "choice",
+        "choices": [
+          "Porque la compresión con pérdida altera los valores de píxel destruyendo los bits LSB ocultos",
+          "Porque JPEG es más grande que BMP",
+          "Porque JPEG cifra automáticamente el mensaje",
+          "Porque PNG no soporta colores"
+        ],
+        "expectedChoiceIndex": 0,
+        "hint": "JPEG descarta detalles de alta frecuencia al comprimir.",
+        "feedbackOk": "Exacto: la compresión con pérdida modifica los bits menos significativos y corrompe el mensaje.",
+        "feedbackError": "La compresión con pérdida (JPEG) altera los píxeles y destruye la información LSB."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Ocultar un secreto con esteganografía sin cifrarlo previamente.",
+      "why": "Cualquiera que ejecute un extractor LSB estándar lee el texto en claro al instante.",
+      "fix": "Cifra el mensaje con AES-GCM antes de incrustarlo."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Cuál es el objetivo principal de la esteganografía?",
+      "options": [
+        "Acelerar el enrutamiento BGP",
+        "Ocultar la existencia misma de un mensaje dentro de otro medio portador",
+        "Firmar certificados X.509",
+        "Medir la pérdida de paquetes"
+      ],
+      "correctIndex": 1,
+      "explanation": "La esteganografía disimula que existe un mensaje oculto en un archivo portador."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "LSB (Least Significant Bit)",
+      "definition": "Bit de menor peso (2^0) dentro de un byte, cuya variación altera mínimamente la apariencia visual o sonora."
+    }
+  ],
+  "sources": [
+    {
+      "title": "NIST — Steganography & Digital Watermarking Overview (Information Hiding)",
+      "reference": "NIST CSRC",
+      "url": "https://csrc.nist.gov/glossary/term/steganography",
+      "verified": true
+    }
+  ]
+}

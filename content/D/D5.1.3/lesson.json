@@ -1,0 +1,113 @@
+{
+  "id": "D5.1.3",
+  "subject": "D",
+  "title": "Protección antimalware (EDR/Antivirus) y cuarentena",
+  "subtitle": "Detección con muestra ficticia inofensiva (EICAR), envío a cuarentena y aislamiento del endpoint",
+  "support": "N",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en motor propio",
+  "labScenarioId": "lesson-d5-1-3",
+  "objectives": [
+    "Comprender cómo funciona la detección antimalware por firmas y heurística/comportamiento (EDR).",
+    "Probar la respuesta defensiva usando una muestra estándar inofensiva tipo EICAR (nunca malware real).",
+    "Poner en cuarentena el archivo sospechoso y aislar el equipo de la red para frenar propagación."
+  ],
+  "prerequisites": [
+    "Conceptos de incidentes y contención (D1.2, D2.3)."
+  ],
+  "theory": [
+    {
+      "title": "Antivirus tradicional vs EDR (Endpoint Detection and Response)",
+      "level": "basico",
+      "body": "El antivirus clásico compara archivos contra bases de firmas conocidas. Las soluciones modernas EDR además vigilan procesos en memoria, árboles de ejecución y conexiones anómalas para frenar amenazas nuevas (zero-day) o ransomware.",
+      "keyPoints": [
+        "Para probar antivirus sin riesgo alguno se usa la cadena estándar EICAR, totalmente inofensiva."
+      ]
+    },
+    {
+      "title": "Cuarentena de archivos vs borrado inmediato",
+      "level": "intermedio",
+      "body": "Enviar un archivo sospechoso a cuarentena lo cifra o encapsula en una carpeta aislada sin permisos de ejecución. Es mejor que borrarlo de inmediato porque permite análisis forense posterior y restauración si se tratara de un falso positivo.",
+      "keyPoints": [
+        "La cuarentena neutraliza la ejecución manteniendo intacta la evidencia."
+      ]
+    },
+    {
+      "title": "Aislamiento de red (Network Isolation) del endpoint",
+      "level": "avanzado",
+      "body": "Si un equipo presenta infección activa sospechosa, el administrador (o el EDR automáticamente) aísla su interfaz de red (`link down` / VLAN de cuarentena), cortando comunicación con servidores y otros PCs mientras conserva el canal de gestión para limpieza.",
+      "keyPoints": [
+        "El aislamiento rápido detiene la propagación lateral tipo gusano o ransomware."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Contención de muestra eicar-test.txt en PC-ENDPOINT",
+    "statement": "Se detecta la muestra inofensiva de prueba eicar-test.txt en PC-ENDPOINT conectado a SW-AISLADO.",
+    "steps": [
+      {
+        "step": "1. Enviar muestra a cuarentena",
+        "detail": "Marcar quarantine=true;host-isolated=true en PC-ENDPOINT.",
+        "result": "Archivo neutralizado en cuarentena."
+      },
+      {
+        "step": "2. Aislar el endpoint de la red",
+        "detail": "Pasar el enlace d513-l1 a estado down.",
+        "result": "PC-ENDPOINT aislado sin riesgo de propagación."
+      }
+    ],
+    "conclusion": "La muestra ficticia queda confinada y el equipo aislado para revisión."
+  },
+  "diagrams": [
+    {
+      "title": "Contención antimalware en endpoint",
+      "caption": "Muestra en cuarentena + corte de enlace hacia switch de acceso.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  PC[\"PC-ENDPOINT\\nquarantine=true\"] -.->|\"Enlace aislado (DOWN)\"| SW[\"SW-AISLADO\"]"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "PC-ENDPOINT detectó la muestra de prueba inofensiva eicar-test.txt pero aún no está en cuarentena ni aislado.",
+    "challenge": "Marca quarantine=true;host-isolated=true en PC-ENDPOINT y cambia el enlace d513-l1 a estado down para aislar el equipo.",
+    "hints": [
+      "Edita las notas de PC-ENDPOINT a av-sample=eicar-test.txt;quarantine=true;host-isolated=true.",
+      "Cambia el estado del enlace d513-l1 a down."
+    ],
+    "solutionSummary": "Configura quarantine=true;host-isolated=true en PC-ENDPOINT y pasa d513-l1 a down."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Usar muestras de malware real para probar controles en laboratorio o clase.",
+      "why": "Pone en riesgo los equipos físicos y la red si falla el aislamiento.",
+      "fix": "Usa siempre archivos de prueba inofensivos estandarizados (como EICAR)."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Por qué se prefiere enviar un archivo sospechoso a cuarentena antes que eliminarlo permanentemente al instante?",
+      "options": [
+        "Para poder ejecutarlo después",
+        "Para neutralizarlo conservando la posibilidad de análisis forense o restauración ante falso positivo",
+        "Porque ocupa menos RAM",
+        "Para compartirlo por correo"
+      ],
+      "correctIndex": 1,
+      "explanation": "La cuarentena impide ejecución pero preserva el archivo cifrado/aislado para investigación o reversión."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "EICAR",
+      "definition": "Archivo de prueba estándar totalmente inofensivo reconocido por antivirus para verificar detección y cuarentena sin riesgo."
+    }
+  ],
+  "sources": [
+    {
+      "title": "EICAR — Standard Anti-Malware Test File",
+      "reference": "EICAR Test File",
+      "url": "https://www.eicar.org/download-anti-malware-testfile/",
+      "verified": true
+    }
+  ]
+}

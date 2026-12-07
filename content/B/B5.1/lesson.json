@@ -1,0 +1,127 @@
+{
+  "id": "B5.1",
+  "subject": "B",
+  "title": "Elaboración de la propuesta técnica del proyecto",
+  "subtitle": "Integración de requisitos, arquitectura lógica/física, direccionamiento, seguridad y verificación",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en motor propio",
+  "labScenarioId": "lesson-b5-1",
+  "objectives": [
+    "Consolidar el diseño lógico, direccionamiento IP, enrutamiento y controles de acceso en una topología verificable.",
+    "Asegurar trazabilidad entre los requisitos del cliente y la configuración implementada.",
+    "Validar conectividad permitida y bloqueo de tráfico no autorizado antes de emitir la propuesta."
+  ],
+  "prerequisites": [
+    "Subredes IPv4, enrutamiento estático o dinámico y reglas básicas de firewall.",
+    "Documentación física y lógica de redes."
+  ],
+  "theory": [
+    {
+      "title": "Estructura de una propuesta técnica",
+      "level": "basico",
+      "body": "Una propuesta técnica profesional traduce las necesidades del negocio en una arquitectura concreta: resumen ejecutivo, alcance, requerimientos funcionales y no funcionales, topología lógica y física, plan de direccionamiento, política de seguridad, lista de materiales (BOM) y plan de pruebas de aceptación.",
+      "keyPoints": [
+        "Cada componente especificado en la lista de materiales debe justificar un requisito.",
+        "Las exclusiones y supuestos deben quedar explícitos para evitar ambigüedades contractuales."
+      ]
+    },
+    {
+      "title": "Coherencia entre arquitectura, seguridad y validación",
+      "level": "intermedio",
+      "body": "No basta con dibujar un diagrama atractivo: las subredes declaradas en el documento deben coincidir con las interfaces configuradas, las rutas entre segmentos deben ser simétricas y los controles de seguridad (como permitir únicamente puertos aprobados y bloquear administración externa) deben ser verificables.",
+      "keyPoints": [
+        "Documenta una matriz de tráfico permitido/denegado.",
+        "Define criterios objetivos de aceptación (ej. latencia < X ms, ping exitoso a servidores autorizados)."
+      ]
+    },
+    {
+      "title": "Entrega y trazabilidad técnica",
+      "level": "avanzado",
+      "body": "En licitaciones y proyectos reales, la propuesta técnica se evalúa frente a una rúbrica ponderada. Omitir la redundancia solicitada, dejar puertos de administración abiertos sin control o presentar tablas IP inconsistentes penaliza el puntaje o invalida la oferta.",
+      "keyPoints": [
+        "Incluye plan de contingencia y ventana de migración para minimizar impacto operativo.",
+        "Acompaña la propuesta con pruebas reproducibles de la arquitectura propuesta."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Validación de propuesta técnica para sede corporativa",
+    "statement": "La propuesta especifica un router R-PROP con LAN de usuarios 10.51.1.0/24 y red de servidores 10.51.2.0/24, acceso HTTP (80) permitido hacia SRV-WEB (10.51.2.10) y bloqueo de SSH (22) desde la LAN de usuarios.",
+    "steps": [
+      {
+        "step": "1. Configurar interfaces y gateways",
+        "detail": "R-PROP tiene 10.51.1.1/24 hacia usuarios y 10.51.2.1/24 hacia servidores.",
+        "result": "Enrutamiento directo habilitado en R-PROP."
+      },
+      {
+        "step": "2. Aplicar política de seguridad en R-PROP",
+        "detail": "Habilitar firewall en R-PROP y agregar regla deny TCP puerto 22 desde 10.51.1.0/24 hacia 10.51.2.10.",
+        "result": "Acceso HTTP permitido y SSH bloqueado."
+      },
+      {
+        "step": "3. Verificar pruebas de aceptación",
+        "detail": "Comprobar ping/HTTP de PC-USR (10.51.1.10) a 10.51.2.10 y verificar rechazo en puerto 22.",
+        "result": "Propuesta verificada técnicamente."
+      }
+    ],
+    "conclusion": "La propuesta queda respaldada por una topología operativa con políticas de acceso comprobadas."
+  },
+  "diagrams": [
+    {
+      "title": "Arquitectura verificable de propuesta técnica",
+      "caption": "Segmentación usuarios-servidores con control de acceso en el router central.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  USR[\"PC-USR\\n10.51.1.10/24\"] --> R[\"R-PROP\\nFirewall activo\"]\n  R -->|\"HTTP 80 OK / SSH 22 Deny\"| SRV[\"SRV-WEB\\n10.51.2.10/24\"]"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "El cliente exige separar la red de usuarios (10.51.1.0/24) de los servidores (10.51.2.0/24) a través de R-PROP, permitiendo comunicación IP hacia SRV-WEB pero bloqueando SSH (puerto 22) desde usuarios.",
+    "challenge": "Verifica el direccionamiento de PC-USR y SRV-WEB, activa el firewall de R-PROP con la regla de bloqueo TCP puerto 22 hacia SRV-WEB y comprueba conectividad base entre PC-USR y SRV-WEB.",
+    "hints": [
+      "En R-PROP activa el firewall (firewallEnabled) y añade una regla deny para protocolo tcp, puerto 22 hacia 10.51.2.10.",
+      "Asegura que PC-USR tenga IP 10.51.1.10/24 con gateway 10.51.1.1 y SRV-WEB tenga 10.51.2.10/24 con gateway 10.51.2.1.",
+      "Ejecuta ping desde PC-USR hacia 10.51.2.10."
+    ],
+    "solutionSummary": "Configura gateways y direccionamiento en 10.51.1.0/24 y 10.51.2.0/24, habilita el firewall en R-PROP bloqueando TCP 22 y verifica conectividad IP hacia SRV-WEB."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Documentar reglas de seguridad en el informe sin activarlas en el equipo de borde.",
+      "why": "Deja los servicios de administración expuestos ante cualquier estación de la LAN.",
+      "fix": "Verifica siempre las reglas activas y realiza pruebas negativas (intentar acceder al puerto bloqueado)."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué elemento asegura que una propuesta técnica pueda verificarse objetivamente al entregar el proyecto?",
+      "options": [
+        "El logotipo del proveedor",
+        "Un plan de pruebas de aceptación con criterios medibles y trazables",
+        "Usar únicamente direcciones IP públicas en la LAN",
+        "Omitir las exclusiones del alcance"
+      ],
+      "correctIndex": 1,
+      "explanation": "El plan de pruebas de aceptación traduce cada requisito en comprobaciones objetivas de conectividad, rendimiento y seguridad."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "BOM (Bill of Materials)",
+      "definition": "Lista detallada de equipos, licencias, cableado y accesorios necesarios para ejecutar la propuesta."
+    },
+    {
+      "term": "Pruebas de aceptación",
+      "definition": "Conjunto de verificaciones acordadas con el cliente para dar por recibido el proyecto."
+    }
+  ],
+  "sources": [
+    {
+      "title": "ISO/IEC/IEEE 29148 — Systems and software engineering — Requirements engineering",
+      "reference": "ISO/IEC/IEEE 29148",
+      "url": "https://www.iso.org/standard/72089.html",
+      "verified": true
+    }
+  ]
+}

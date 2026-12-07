@@ -1,0 +1,135 @@
+{
+  "id": "C5.1",
+  "subject": "C",
+  "title": "Puertos de transporte",
+  "subtitle": "Relacionar servicios de red con sus puertos estándar (HTTP 80, HTTPS 443, DNS 53, SSH 22)",
+  "support": "S",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada interactiva",
+  "objectives": [
+    "Comprender el rol de los puertos (0–65535) para multiplexar aplicaciones en un mismo host.",
+    "Distinguir puertos bien conocidos (0–1023), registrados (1024–49151) y efímeros (49152–65535).",
+    "Memorizar y aplicar los puertos estándar de los principales servicios de red."
+  ],
+  "prerequisites": [
+    "Capa 4 Transporte (C1.2)."
+  ],
+  "theory": [
+    {
+      "title": "Qué es un puerto TCP/UDP (nivel básico)",
+      "level": "basico",
+      "body": "La dirección IP identifica al equipo, pero un servidor puede ofrecer web, correo y DNS al mismo tiempo. El número de puerto (16 bits, 0 a 65535) identifica la aplicación exacta que debe recibir cada paquete.",
+      "keyPoints": [
+        "HTTP: TCP 80 · HTTPS: TCP 443 · SSH: TCP 22 · DNS: UDP/TCP 53."
+      ]
+    },
+    {
+      "title": "Rangos IANA y puertos efímeros (nivel intermedio)",
+      "level": "intermedio",
+      "body": "El servidor escucha en un puerto bien conocido fijo (ej. 443), mientras el navegador del cliente abre un puerto efímero temporal (ej. 54321) para recibir la respuesta.",
+      "keyPoints": [
+        "0–1023: Puertos bien conocidos (Well-Known).",
+        "1024–49151: Puertos registrados.",
+        "49152–65535: Puertos dinámicos o efímeros."
+      ]
+    },
+    {
+      "title": "Puertos en reglas de firewall y NAT/PAT (nivel avanzado)",
+      "level": "avanzado",
+      "body": "Los firewalls permiten o bloquean por puerto destino, y PAT (NAT de sobrecarga) traduce miles de sesiones internas usando puertos origen distintos en una sola IP pública.",
+      "keyPoints": [
+        "SMTP: 25 · IMAP: 143 · POP3: 110 · FTP control: 21 · SNMP: 161."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Múltiples servicios en un mismo servidor 192.168.10.20",
+    "statement": "Un servidor corre DNS, SSH y HTTPS en la misma IP.",
+    "steps": [
+      { "step": "1. Consulta de nombre", "detail": "Llega paquete a 192.168.10.20 puerto UDP 53.", "result": "Atiende el demonio DNS." },
+      { "step": "2. Administración", "detail": "Llega paquete a 192.168.10.20 puerto TCP 22.", "result": "Atiende el servidor SSH." },
+      { "step": "3. Web cifrada", "detail": "Llega paquete a 192.168.10.20 puerto TCP 443.", "result": "Atiende el servidor HTTPS." }
+    ],
+    "conclusion": "La tupla (IP, protocolo, puerto) dirige cada flujo a su proceso correcto."
+  },
+  "diagrams": [
+    {
+      "title": "Multiplexación por puertos en un servidor",
+      "caption": "Una sola IP atiende múltiples servicios simultáneamente gracias a los puertos.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 135\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"115\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><rect x=\"30\" y=\"42\" width=\"150\" height=\"46\" rx=\"4\" fill=\"#0284c7\"/><text x=\"46\" y=\"68\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">IP 192.168.10.20</text><rect x=\"260\" y=\"20\" width=\"340\" height=\"22\" rx=\"3\" fill=\"#1e293b\"/><text x=\"272\" y=\"35\" fill=\"#38bdf8\" font-size=\"10\">TCP 22  → SSH (Administración cifrada)</text><rect x=\"260\" y=\"46\" width=\"340\" height=\"22\" rx=\"3\" fill=\"#1e293b\"/><text x=\"272\" y=\"61\" fill=\"#a78bfa\" font-size=\"10\">UDP 53  → DNS (Resolución de nombres)</text><rect x=\"260\" y=\"72\" width=\"340\" height=\"22\" rx=\"3\" fill=\"#1e293b\"/><text x=\"272\" y=\"87\" fill=\"#fbbf24\" font-size=\"10\">TCP 80  → HTTP (Web sin cifrar)</text><rect x=\"260\" y=\"98\" width=\"340\" height=\"22\" rx=\"3\" fill=\"#1e293b\"/><text x=\"272\" y=\"113\" fill=\"#34d399\" font-size=\"10\">TCP 443 → HTTPS (Web con TLS)</text></svg>"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Asigna el número de puerto estándar a cada servicio.",
+    "tasks": [
+      {
+        "id": "c51-t1",
+        "prompt": "Puerto estándar de SSH:",
+        "kind": "number",
+        "expectedNumber": 22,
+        "tolerance": 0,
+        "hint": "Acceso remoto cifrado.",
+        "feedbackOk": "Correcto: SSH usa TCP 22.",
+        "feedbackError": "Incorrecto: SSH utiliza el puerto 22."
+      },
+      {
+        "id": "c51-t2",
+        "prompt": "Puerto estándar de DNS:",
+        "kind": "number",
+        "expectedNumber": 53,
+        "tolerance": 0,
+        "hint": "Resolución de nombres.",
+        "feedbackOk": "Correcto: DNS usa el puerto 53.",
+        "feedbackError": "Incorrecto: DNS utiliza el puerto 53."
+      },
+      {
+        "id": "c51-t3",
+        "prompt": "Puerto estándar de HTTP:",
+        "kind": "number",
+        "expectedNumber": 80,
+        "tolerance": 0,
+        "hint": "Web sin cifrar.",
+        "feedbackOk": "Correcto: HTTP usa TCP 80.",
+        "feedbackError": "Incorrecto: HTTP utiliza el puerto 80."
+      },
+      {
+        "id": "c51-t4",
+        "prompt": "Puerto estándar de HTTPS:",
+        "kind": "number",
+        "expectedNumber": 443,
+        "tolerance": 0,
+        "hint": "Web sobre TLS.",
+        "feedbackOk": "Correcto: HTTPS usa TCP 443.",
+        "feedbackError": "Incorrecto: HTTPS utiliza el puerto 443."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Bloquear TCP 53 al permitir solo UDP 53 en un firewall DNS.",
+      "why": "Las respuestas grandes (DNSSEC) y transferencias de zona usan TCP 53.",
+      "fix": "Permite UDP 53 y TCP 53 hacia el servidor DNS."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "c51-q1",
+      "prompt": "¿Hasta qué número llegan los puertos bien conocidos (Well-Known)?",
+      "options": ["255", "1023", "4096", "65535"],
+      "correctIndex": 1,
+      "explanation": "Los puertos bien conocidos van del 0 al 1023."
+    }
+  ],
+  "glossary": [
+    { "term": "Puerto efímero", "definition": "Puerto temporal asignado al cliente para identificar una sesión saliente." }
+  ],
+  "sources": [
+    {
+      "title": "RFC 6335 — Internet Assigned Numbers Authority (IANA) Procedures for Port Numbers",
+      "reference": "IETF RFC 6335",
+      "url": "https://datatracker.ietf.org/doc/html/rfc6335",
+      "verified": true
+    }
+  ]
+}

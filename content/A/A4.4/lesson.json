@@ -1,0 +1,113 @@
+{
+  "id": "A4.4",
+  "subject": "A",
+  "title": "Interrupciones SNMP: Traps e Informs (linkDown)",
+  "subtitle": "Notificaciones asíncronas inmediatas desde el agente hacia el gestor ante eventos críticos",
+  "support": "N",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en motor snmpEngine.ts",
+  "labScenarioId": "lesson-a4-4",
+  "objectives": [
+    "Contrastar el enfoque por interrupción (Traps/Informs) frente al sondeo periódico (Polling).",
+    "Identificar la estructura de un trap linkDown (OID 1.3.6.1.6.3.1.1.5.3, origen e interfaz).",
+    "Configurar envío de traps SNMP hacia el servidor colector NMS-TRAPS."
+  ],
+  "prerequisites": [
+    "Polling SNMP y MIB-II (A4.2, A4.3)."
+  ],
+  "theory": [
+    {
+      "title": "Polling vs Interrupciones (Traps)",
+      "level": "basico",
+      "body": "Mientras en polling el gestor pregunta cada N segundos '¿sigues bien?', en el mecanismo por interrupción es el propio agente del router/switch quien envía inmediatamente un mensaje SNMP Trap al puerto UDP 162 del gestor en el instante en que ocurre un evento (como la caída de un enlace: linkDown).",
+      "keyPoints": [
+        "Detección casi instantánea (milisegundos/segundos) sin esperar al siguiente ciclo de polling.",
+        "Menor tráfico de red en estado normal."
+      ]
+    },
+    {
+      "title": "Traps genéricos estándar (linkDown / linkUp / coldStart)",
+      "level": "intermedio",
+      "body": "RFC 3418 define notificaciones estándar con OIDs fijos: coldStart (.1.3.6.1.6.3.1.1.5.1), linkDown (.1.3.6.1.6.3.1.1.5.3) y linkUp (.1.3.6.1.6.3.1.1.5.4). Un trap linkDown incluye la IP origen del equipo, marca de tiempo (sysUpTime) y los varbinds de la interfaz afectada (ifIndex, ifDescr, ifOperStatus).",
+      "keyPoints": [
+        "Sin una dirección destino (trapTarget) configurada, el agente no sabe a qué NMS enviar los traps."
+      ]
+    },
+    {
+      "title": "SNMP Trap vs SNMP Inform",
+      "level": "avanzado",
+      "body": "Un Trap clásico viaja sobre UDP sin confirmación de entrega: si se pierde por congestión, el gestor nunca se entera. Un InformRequest (SNMPv2c/v3) exige acuse de recibo (Response) del gestor y reintenta si no hay respuesta.",
+      "keyPoints": [
+        "La mejor práctica es arquitectura híbrida: Traps/Informs para reacción inmediata + Polling para verificación periódica."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Emisión de trap linkDown en R-TRAP",
+    "statement": "Cae la interfaz Gi0/1 (índice 2) en R-TRAP, cuyo gestor de traps es NMS-TRAPS (10.44.0.50).",
+    "steps": [
+      {
+        "step": "1. Habilitar traps hacia el gestor",
+        "detail": "Configurar trapsEnabled = true y trapTarget = '10.44.0.50' en R-TRAP.",
+        "result": "Destino de notificaciones registrado."
+      },
+      {
+        "step": "2. Registrar evento linkDown",
+        "detail": "Al caer Gi0/1 se emite OID 1.3.6.1.6.3.1.1.5.3 con origen R-TRAP e interfaz Gi0/1 hacia 10.44.0.50.",
+        "result": "Alerta inmediata en NMS-TRAPS."
+      }
+    ],
+    "conclusion": "El trap linkDown entrega origen e interfaz exacta en el instante de la falla."
+  },
+  "diagrams": [
+    {
+      "title": "Flujo asíncrono de un Trap SNMP linkDown",
+      "caption": "El agente notifica de inmediato al caer Gi0/1 sin esperar sondeo.",
+      "kind": "mermaid",
+      "code": "sequenceDiagram\n  participant A as R-TRAP (Gi0/1 cae)\n  participant N as NMS-TRAPS (10.44.0.50 UDP 162)\n  A->>N: Trap linkDown (1.3.6.1.6.3.1.1.5.3, ifIndex=2, Gi0/1)"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "R-TRAP tiene SNMP habilitado pero los traps están desactivados y sin servidor destino.",
+    "challenge": "Activa el envío de traps en R-TRAP apuntando a NMS-TRAPS (10.44.0.50) para registrar eventos linkDown con origen e interfaz.",
+    "hints": [
+      "Configura trapsEnabled = true y trapTarget = '10.44.0.50' en R-TRAP."
+    ],
+    "solutionSummary": "Habilita trapsEnabled y trapTarget='10.44.0.50' en R-TRAP."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Depender únicamente de traps UDP sin polling periódico.",
+      "why": "Si el enlace hacia el NMS cae al mismo tiempo o un trap se pierde, el gestor nunca recibirá la notificación.",
+      "fix": "Combina Traps/Informs con polling cada 60 s."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Cuál es la ventaja de SNMP InformRequest frente a un SNMP Trap clásico?",
+      "options": [
+        "No usa dirección IP",
+        "Solicita confirmación (ACK/Response) del gestor y reintenta si se pierde",
+        "Funciona en capa 1 sin Ethernet",
+        "Desactiva los OIDs"
+      ],
+      "correctIndex": 1,
+      "explanation": "InformRequest añade confiabilidad mediante acuse de recibo del gestor."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "SNMP Trap",
+      "definition": "Mensaje asíncrono no solicitado enviado por un agente SNMP al gestor (UDP 162) ante un evento."
+    }
+  ],
+  "sources": [
+    {
+      "title": "RFC 3418 — Management Information Base (MIB) for SNMP (linkDown/linkUp)",
+      "reference": "IETF RFC 3418",
+      "url": "https://datatracker.ietf.org/doc/html/rfc3418",
+      "verified": true
+    }
+  ]
+}

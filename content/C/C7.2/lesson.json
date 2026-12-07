@@ -1,0 +1,122 @@
+{
+  "id": "C7.2",
+  "subject": "C",
+  "title": "Internet móvil y movilidad IP",
+  "subtitle": "Pasar de Wi-Fi a red celular y explicar el cambio de dirección IP y NAT de operador",
+  "support": "N",
+  "implementationLevel": "didactic-simulation",
+  "implementationLabel": "Simulación didáctica paso a paso y actividad evaluable",
+  "objectives": [
+    "Explicar qué ocurre a nivel de red cuando un teléfono pasa de Wi-Fi a datos celulares (4G/5G).",
+    "Comprender por qué cambia la dirección IP local y pública al cambiar de punto de acceso.",
+    "Identificar el rol de CGNAT (Carrier-Grade NAT) y cómo aplicaciones modernas mantienen sesiones."
+  ],
+  "prerequisites": [
+    "Wi-Fi (C2.2) y NAT/DHCP (C4.2a)."
+  ],
+  "theory": [
+    {
+      "title": "Dos redes de acceso distintas (nivel básico)",
+      "level": "basico",
+      "body": "Cuando tu teléfono está en Wi-Fi recibe una IP privada (ej. 192.168.1.45) del router local y sale por la IP pública de tu hogar/campus. Al salir de cobertura Wi-Fi y pasar a red celular (LTE/5G), el equipo se conecta a una torre (eNodeB/gNodeB) y al núcleo del operador móvil (EPC/5GC), recibiendo una nueva IP asignada por el operador.",
+      "keyPoints": [
+        "Cambiar de red física implica cambiar de subred y de dirección IP."
+      ]
+    },
+    {
+      "title": "Por qué se cortan conexiones TCP clásicas y qué es CGNAT (nivel intermedio)",
+      "level": "intermedio",
+      "body": "Una conexión TCP está atada a la tupla (IP origen, puerto origen, IP destino, puerto destino). Si cambia la IP origen al pasar de Wi-Fi a 4G/5G, la sesión TCP anterior se rompe y la app debe reconectar. Además, los operadores suelen usar CGNAT (100.64.0.0/10) compartiendo IPs públicas entre miles de usuarios móviles.",
+      "keyPoints": [
+        "Rango compartido CGNAT: 100.64.0.0/10 (RFC 6598)."
+      ]
+    },
+    {
+      "title": "Continuidad de sesión: QUIC y Multipath (nivel avanzado)",
+      "level": "avanzado",
+      "body": "Protocolos modernos como QUIC (HTTP/3, RFC 9000) identifican la conexión mediante un Connection ID independiente de la IP, permitiendo migrar del Wi-Fi a la red celular sin reiniciar descargas ni llamadas.",
+      "keyPoints": [
+        "VoWiFi y llamadas WebRTC/QUIC aprovechan esta migración de conexión."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Tránsito de un estudiante saliendo del edificio",
+    "statement": "El móvil pasa de Wi-Fi del campus (192.168.40.25) a red 5G del operador.",
+    "steps": [
+      { "step": "1. En Wi-Fi", "detail": "IP local 192.168.40.25, salida por ISP del campus.", "result": "Sesiones ligadas a IP del campus." },
+      { "step": "2. Handover a 5G", "detail": "La interfaz Wi-Fi cae; el módem celular activa sesión PDP/PDU con IP 100.64.12.8.", "result": "Cambia la IP local y pública; TCP reconecta o QUIC migra con Connection ID." }
+    ],
+    "conclusion": "El cambio de red de acceso provoca un cambio de IP y ruta hacia Internet."
+  },
+  "diagrams": [
+    {
+      "title": "Cambio de Wi-Fi a Red Celular (4G/5G)",
+      "caption": "Al cambiar de interfaz cambia la subred, la IP y la puerta de enlace hacia Internet.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 140\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"120\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><rect x=\"24\" y=\"26\" width=\"260\" height=\"42\" rx=\"4\" fill=\"#0284c7\"/><text x=\"36\" y=\"44\" fill=\"#fff\" font-size=\"10\" font-weight=\"bold\">1. Wi-Fi Campus: 192.168.40.25</text><text x=\"36\" y=\"60\" fill=\"#bae6fd\" font-size=\"9\">Salida: ISP Campus</text><rect x=\"24\" y=\"78\" width=\"260\" height=\"42\" rx=\"4\" fill=\"#7c3aed\"/><text x=\"36\" y=\"96\" fill=\"#fff\" font-size=\"10\" font-weight=\"bold\">2. Red 5G (CGNAT): 100.64.12.8</text><text x=\"36\" y=\"112\" fill=\"#ddd6fe\" font-size=\"9\">Salida: Núcleo Operador Móvil</text><line x1=\"284\" y1=\"47\" x2=\"440\" y2=\"70\" stroke=\"#38bdf8\" stroke-width=\"2\"/><line x1=\"284\" y1=\"99\" x2=\"440\" y2=\"70\" stroke=\"#a78bfa\" stroke-width=\"2\" stroke-dasharray=\"4 3\"/><rect x=\"440\" y=\"46\" width=\"170\" height=\"48\" rx=\"6\" fill=\"#059669\"/><text x=\"468\" y=\"74\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">Internet / Nube</text></svg>"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Analiza qué sucede con el direccionamiento y las sesiones al pasar de Wi-Fi a red móvil.",
+    "tasks": [
+      {
+        "id": "c72-t1",
+        "prompt": "¿Por qué cambia la IP de tu móvil al pasar de Wi-Fi a datos celulares 4G/5G?",
+        "kind": "choice",
+        "choices": [
+          "Porque la dirección MAC física cambia cada minuto",
+          "Porque cambia de red de acceso y el operador móvil asigna una IP de su propio bloque",
+          "Porque DNS borra la IP anterior",
+          "Porque HTTP prohíbe mantener la misma IP"
+        ],
+        "expectedChoiceIndex": 1,
+        "hint": "Cada proveedor asigna direcciones desde su propio rango y núcleo de red.",
+        "feedbackOk": "Correcto: el móvil deja la LAN Wi-Fi y recibe una IP nueva en la red del operador.",
+        "feedbackError": "Incorrecto: el cambio de IP ocurre porque te conectas a una red de acceso distinta (operador móvil)."
+      },
+      {
+        "id": "c72-t2",
+        "prompt": "¿Qué bloque IPv4 está reservado por RFC 6598 para Carrier-Grade NAT (CGNAT)?",
+        "kind": "text",
+        "expectedText": "100.64.0.0/10",
+        "hint": "Empieza en 100.64...",
+        "feedbackOk": "Correcto: 100.64.0.0/10 es el bloque compartido para CGNAT.",
+        "feedbackError": "Incorrecto: el bloque reservado para CGNAT es 100.64.0.0/10."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Asumir que una IP asignada por un operador móvil es pública y accesible desde Internet.",
+      "why": "La mayoría de los operadores móviles IPv4 usan CGNAT, bloqueando conexiones entrantes no iniciadas desde el móvil.",
+      "fix": "Para conexiones entrantes usa un servidor intermedio o IPv6 directo si el operador lo provee."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "c72-q1",
+      "prompt": "¿Qué protocolo moderno permite migrar una conexión entre Wi-Fi y 5G sin romper la sesión gracias a un Connection ID?",
+      "options": ["Telnet", "QUIC (HTTP/3)", "ARP", "TFTP"],
+      "correctIndex": 1,
+      "explanation": "QUIC desacopla la identidad de la conexión de la dirección IP usando Connection IDs."
+    }
+  ],
+  "glossary": [
+    { "term": "CGNAT", "definition": "Carrier-Grade NAT: traducción de direcciones a gran escala usada por ISPs y operadores móviles." }
+  ],
+  "sources": [
+    {
+      "title": "RFC 6598 — IANA-Reserved IPv4 Prefix for Shared Address Space",
+      "reference": "IETF RFC 6598",
+      "url": "https://datatracker.ietf.org/doc/html/rfc6598",
+      "verified": true
+    },
+    {
+      "title": "RFC 9000 — QUIC: A UDP-Based Multiplexed and Secure Transport",
+      "reference": "IETF RFC 9000",
+      "url": "https://datatracker.ietf.org/doc/html/rfc9000",
+      "verified": true
+    }
+  ]
+}

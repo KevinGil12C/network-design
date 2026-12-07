@@ -1,0 +1,136 @@
+{
+  "id": "E2.2",
+  "subject": "E",
+  "title": "Acceso por cable módem (HFC y DOCSIS)",
+  "subtitle": "Arquitectura híbrida fibra-coaxial, canales compartidos y cálculo de capacidad por abonado",
+  "support": "G",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada con evaluación",
+  "objectives": [
+    "Describir la estructura de una red HFC (cabecera CMTS, nodo óptico y coaxial compartido).",
+    "Calcular la capacidad disponible por abonado en un segmento coaxial compartido bajo DOCSIS.",
+    "Identificar cuándo conviene dividir un nodo óptico (node split) para aliviar la congestión."
+  ],
+  "prerequisites": [
+    "Unidades de tasa de bits (Mbps, Gbps) y división básica."
+  ],
+  "theory": [
+    {
+      "title": "Arquitectura HFC (Hybrid Fiber-Coaxial)",
+      "level": "basico",
+      "body": "Las redes de cable combinan fibra óptica desde la cabecera (CMTS, Cable Modem Termination System) hasta un nodo óptico en el vecindario, y cable coaxial compartido en árbol/rama desde el nodo hasta decenas o cientos de hogares con cable módems.",
+      "keyPoints": [
+        "El medio coaxial entre el nodo óptico y los abonados es compartido.",
+        "La saturación en horas pico depende de cuántos usuarios activos comparten el mismo grupo de canales."
+      ]
+    },
+    {
+      "title": "Estándares DOCSIS 3.0, 3.1 y 4.0",
+      "level": "intermedio",
+      "body": "DOCSIS (Data Over Cable Service Interface Specification) agrupa canales (channel bonding) de 6 MHz u 8 MHz en bajada y subida. DOCSIS 3.0 une múltiples canales QAM (~38–50 Mbps útiles por canal de 6/8 MHz). DOCSIS 3.1 introduce OFDM alcanzando varios Gbps de bajada compartida.",
+      "keyPoints": [
+        "El cálculo de capacidad efectiva por usuario activo es Capacidad_total_nodo / Usuarios_concurrentes.",
+        "La relación de sobresuscripción aprovecha que no todos descargan al 100 % al mismo tiempo."
+      ]
+    },
+    {
+      "title": "Segmentación de nodos (Node Split)",
+      "level": "avanzado",
+      "body": "Cuando el consumo concurrente satura un nodo HFC (por ejemplo 400 hogares compartiendo 800 Mbps), el operador acerca la fibra subdividiendo el nodo en 2 o 4 nodos más pequeños para duplicar o cuadruplicar la capacidad por abonado.",
+      "keyPoints": [
+        "El ruido de retorno (ingress noise) en subida afecta a todos los cable módems del mismo nodo coaxial."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Capacidad por abonado en un nodo DOCSIS",
+    "statement": "Un nodo HFC ofrece 1,200 Mbps útiles en bajada compartidos entre 240 hogares. Si en hora pico el 25 % (60 hogares) descarga simultáneamente de forma equitativa, ¿cuántos Mbps recibe cada uno?",
+    "steps": [
+      {
+        "step": "1. Calcular hogares activos simultáneos",
+        "detail": "240 x 0.25",
+        "result": "60 abonados activos"
+      },
+      {
+        "step": "2. Dividir capacidad total del nodo",
+        "detail": "1,200 Mbps / 60",
+        "result": "20 Mbps por abonado activo"
+      }
+    ],
+    "conclusion": "Aunque el plan comercial diga 'hasta 100 Mbps', bajo concurrencia del 25 % la tasa sostenida baja a 20 Mbps."
+  },
+  "diagrams": [
+    {
+      "title": "Red HFC compartida desde CMTS hasta cable módems",
+      "caption": "Tramo troncal en fibra hasta nodo óptico y distribución coaxial compartida.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  CMTS[\"CMTS (Cabecera)\"] -->|\"Fibra Óptica\"| NODO[\"Nodo Óptico\"]\n  NODO -->|\"Coaxial Compartido\"| CM1[\"Cable Módem 1\"]\n  NODO -->|\"Coaxial Compartido\"| CM2[\"Cable Módem 2\"]\n  NODO -->|\"Coaxial Compartido\"| CMn[\"Cable Módem N\"]"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Resuelve los siguientes cálculos de capacidad compartida en una red HFC/DOCSIS.",
+    "tasks": [
+      {
+        "id": "e22-t1",
+        "prompt": "Un nodo DOCSIS tiene una capacidad total de bajada de 800 Mbps y 40 usuarios descargan simultáneamente en hora pico de manera equitativa. ¿Cuántos Mbps recibe cada usuario?",
+        "kind": "number",
+        "expectedNumber": 20,
+        "tolerance": 0.2,
+        "unit": "Mbps",
+        "hint": "Divide la capacidad total (800 Mbps) entre los 40 usuarios concurrentes.",
+        "feedbackOk": "Correcto: 800 / 40 = 20 Mbps por usuario activo.",
+        "feedbackError": "Divide 800 Mbps entre 40 usuarios simultáneos."
+      },
+      {
+        "id": "e22-t2",
+        "prompt": "Si el operador realiza un 'node split' dividiendo ese mismo nodo en 2 nodos independientes (cada uno con 800 Mbps y la mitad de usuarios activos: 20), ¿cuál será ahora la velocidad por usuario activo?",
+        "kind": "number",
+        "expectedNumber": 40,
+        "tolerance": 0.2,
+        "unit": "Mbps",
+        "hint": "800 Mbps divididos entre 20 usuarios activos.",
+        "feedbackOk": "Exacto: dividir el nodo en 2 duplica la capacidad disponible por abonado a 40 Mbps.",
+        "feedbackError": "Con 20 usuarios compartiendo 800 Mbps, cada uno recibe 800 / 20 Mbps."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Asumir que cada cliente en HFC tiene un cable dedicado hasta la central como en P2P.",
+      "why": "El tramo coaxial es un bus compartido en árbol donde compiten todos los vecinos del nodo.",
+      "fix": "Dimensiona la concurrencia y aplica node splits cuando la utilización pico supere el 70-80 %."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué equipo en la cabecera del operador gestiona los cable módems de una red HFC?",
+      "options": [
+        "DSLAM",
+        "CMTS (Cable Modem Termination System)",
+        "OLT",
+        "Repetidor Wi-Fi"
+      ],
+      "correctIndex": 1,
+      "explanation": "El CMTS termina el tráfico DOCSIS en la cabecera y asigna ranuras de transmisión a los cable módems."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "HFC (Hybrid Fiber-Coaxial)",
+      "definition": "Red de acceso que combina fibra óptica en la distribución principal y cable coaxial en la última milla."
+    },
+    {
+      "term": "CMTS",
+      "definition": "Equipo en la cabecera del operador de cable que se comunica con los cable módems mediante DOCSIS."
+    }
+  ],
+  "sources": [
+    {
+      "title": "ITU-T Recommendation J.222 (DOCSIS 3.0) / J.223 (DOCSIS 3.1)",
+      "reference": "ITU-T J.222 / J.223",
+      "url": "https://www.itu.int/rec/T-REC-J.222",
+      "verified": true
+    }
+  ]
+}

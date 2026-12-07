@@ -1,0 +1,94 @@
+{
+  "id": "C6.2",
+  "subject": "C",
+  "title": "Acceso remoto: Telnet, SSH, VNC y RDP",
+  "subtitle": "Comparar acceso en texto claro y cifrado y habilitar SSH",
+  "support": "N",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en navegador",
+  "labScenarioId": "lesson-c6-2",
+  "objectives": [
+    "Comparar protocolos de administración remota de consola (Telnet vs SSH) y gráficos (VNC vs RDP).",
+    "Explicar por qué Telnet (puerto 23) expone credenciales y comandos en texto claro.",
+    "Habilitar SSH (TCP 22) en un servidor del simulador."
+  ],
+  "prerequisites": [
+    "Puertos estándar TCP (C5.1)."
+  ],
+  "theory": [
+    {
+      "title": "Administración en claro vs cifrada (nivel básico)",
+      "level": "basico",
+      "body": "Telnet (TCP 23) transmite cada tecla, usuario y contraseña sin cifrado: cualquier captura en la red lee las credenciales al instante. SSH (Secure Shell, TCP 22) cifra toda la sesión y autentica al servidor.",
+      "keyPoints": [
+        "Regla de seguridad: nunca usar Telnet en producción; usar siempre SSHv2."
+      ]
+    },
+    {
+      "title": "Escritorio remoto: VNC vs RDP (nivel intermedio)",
+      "level": "intermedio",
+      "body": "VNC (TCP 5900) transmite framebuffer gráfico y requiere túnel SSH o TLS para proteger la sesión. RDP (TCP 3389) integra cifrado TLS por defecto y optimización de dibujo en Windows.",
+      "keyPoints": [
+        "Limitar acceso remoto por IP de origen (ACL / VPN) reduce exposición a fuerza bruta."
+      ]
+    },
+    {
+      "title": "Autenticación por llaves en SSH (nivel avanzado)",
+      "level": "avanzado",
+      "body": "Más allá de contraseñas, SSH soporta autenticación por par de llaves pública/privada (Ed25519/RSA), eliminando el envío de contraseñas reutilizables.",
+      "keyPoints": [
+        "Verifica siempre la huella (fingerprint) del servidor en la primera conexión."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Reemplazo de Telnet por SSH en SRV-LINUX",
+    "statement": "Un administrador necesita consola remota segura hacia 10.62.0.20.",
+    "steps": [
+      { "step": "1. Evaluar riesgo", "detail": "Telnet expone el usuario y clave en el PCAP.", "result": "Descartado." },
+      { "step": "2. Habilitar SSH", "detail": "Activar sshEnabled en SRV-LINUX (TCP 22).", "result": "Sesión cifrada disponible desde ADMIN-PC." }
+    ],
+    "conclusion": "SSH protege la administración remota frente a escucha pasiva."
+  },
+  "diagrams": [
+    {
+      "title": "Telnet (texto claro) vs SSH (túnel cifrado)",
+      "caption": "En captura de red, Telnet muestra comandos legibles; SSH solo muestra tráfico cifrado.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 130\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"110\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><rect x=\"24\" y=\"24\" width=\"592\" height=\"38\" rx=\"4\" fill=\"#7f1d1d\" opacity=\"0.6\"/><text x=\"38\" y=\"47\" fill=\"#fecaca\" font-size=\"11\">Telnet (TCP 23):  user=admin pass=12345  [VISIBLE EN CAPTURA ✗]</text><rect x=\"24\" y=\"72\" width=\"592\" height=\"38\" rx=\"4\" fill=\"#064e3b\" opacity=\"0.7\"/><text x=\"38\" y=\"95\" fill=\"#a7f3d0\" font-size=\"11\">SSHv2 (TCP 22):   9f8c2a7e4b...          [CIFRADO EXTREMO A EXTREMO ✓]</text></svg>"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "SRV-LINUX tiene SSH deshabilitado, por lo que ADMIN-PC no puede iniciar sesión remota segura.",
+    "challenge": "Habilita SSH en SRV-LINUX y comprueba la conectividad desde ADMIN-PC.",
+    "hints": ["Selecciona SRV-LINUX y activa SSH en el inspector derecho."],
+    "solutionSummary": "SRV-LINUX escucha en TCP 22 con SSH activo."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Abrir SSH (TCP 22) o RDP (TCP 3389) directamente a toda Internet sin restricción.",
+      "why": "Recibe ataques automatizados continuos.",
+      "fix": "Restringe el acceso a la VLAN de administración o mediante VPN."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "c62-q1",
+      "prompt": "¿Qué protocolo cifra la sesión de consola remota en el puerto TCP 22?",
+      "options": ["Telnet", "SSH", "VNC", "HTTP"],
+      "correctIndex": 1,
+      "explanation": "SSH (Secure Shell) opera en TCP 22 con cifrado."
+    }
+  ],
+  "glossary": [
+    { "term": "SSH", "definition": "Secure Shell: protocolo cifrado para administración remota de consola y transferencia de archivos." }
+  ],
+  "sources": [
+    {
+      "title": "RFC 4251 — The Secure Shell (SSH) Protocol Architecture",
+      "reference": "IETF RFC 4251",
+      "url": "https://datatracker.ietf.org/doc/html/rfc4251",
+      "verified": true
+    }
+  ]
+}

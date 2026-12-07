@@ -1,0 +1,144 @@
+{
+  "id": "D3.3",
+  "subject": "D",
+  "title": "Protección jurídica del software, licencias y datos personales",
+  "subtitle": "Derechos de autor sobre código, licencias libres (MIT/GPL/CC) vs privativas y principios de privacidad",
+  "support": "G",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada con evaluación",
+  "objectives": [
+    "Distinguir derechos de autor sobre software, licencias de código abierto (permisivas y copyleft) y licencias comerciales.",
+    "Identificar obligaciones legales básicas en el tratamiento de datos personales (consentimiento, finalidad, proporcionalidad).",
+    "Evitar riesgos legales por uso de software sin licencia o incumplimiento de condiciones de licencias abiertas."
+  ],
+  "prerequisites": [
+    "Contratación informática (D3.2)."
+  ],
+  "theory": [
+    {
+      "title": "Propiedad intelectual y licenciamiento de software",
+      "level": "basico",
+      "body": "El código fuente y los programas de cómputo están protegidos por derechos de autor desde su creación. Su uso requiere una licencia válida. El software privativo suele restringir copia, modificación y redistribución; el software libre permite usar, estudiar, modificar y redistribuir respetando los términos de su licencia.",
+      "keyPoints": [
+        "Software libre no significa 'sin licencia': siempre debe respetarse el texto de la licencia (ej. aviso de copyright en MIT)."
+      ]
+    },
+    {
+      "title": "Licencias permisivas (MIT/Apache) vs Copyleft (GPL) y contenido (CC)",
+      "level": "intermedio",
+      "body": "Licencias permisivas como MIT o Apache 2.0 permiten reutilizar código incluso en proyectos cerrados manteniendo el aviso de autoría. Licencias copyleft como GPL exigen que las obras derivadas redistribuidas conserven la misma licencia GPL y publiquen su código fuente. Para obras educativas y textos se emplean licencias Creative Commons (ej. CC BY-SA 4.0).",
+      "keyPoints": [
+        "En este repositorio, el código usa licencia MIT y el contenido educativo usa CC BY-SA 4.0."
+      ]
+    },
+    {
+      "title": "Protección de datos personales",
+      "level": "avanzado",
+      "body": "Las bases de datos con información personal (nombres, correos, IPs identificables, datos médicos) están sujetas a leyes de protección de datos (ej. LFPDPPP en México o GDPR en Europa). Exigen licitud, aviso de privacidad, limitación a la finalidad declarada, minimización de datos y medidas técnicas de seguridad.",
+      "keyPoints": [
+        "Los derechos ARCO (Acceso, Rectificación, Cancelación y Oposición) permiten al titular controlar sus datos."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Uso correcto de librerías libres y datos de alumnos",
+    "statement": "Un equipo integra una librería MIT en su herramienta y almacena nombres y matrículas de estudiantes en una base de datos.",
+    "steps": [
+      {
+        "step": "1. Cumplir licencia MIT",
+        "detail": "Conservar el aviso de copyright y texto de la licencia MIT en la distribución.",
+        "result": "Cumplimiento de propiedad intelectual."
+      },
+      {
+        "step": "2. Proteger datos personales",
+        "detail": "Publicar aviso de privacidad, recolectar solo campos necesarios y cifrar la base de datos.",
+        "result": "Cumplimiento en protección de datos."
+      }
+    ],
+    "conclusion": "Respetar licencias y minimizar datos personales previene sanciones y conflictos legales."
+  },
+  "diagrams": [
+    {
+      "title": "Tipos de licenciamiento de software y contenido",
+      "caption": "Diferencia entre permisos y obligaciones de redistribución.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  LIC[\"Licencias\"] --> PERM[\"Permisivas (MIT / Apache)\\nConservar aviso de copyright\"]\n  LIC --> COPY[\"Copyleft (GPL)\\nDerivados mantienen GPL\"]\n  LIC --> CONT[\"Contenido (CC BY-SA 4.0)\\nAtribución + Compartir Igual\"]"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Resuelve los siguientes casos sobre derechos de software y protección de datos.",
+    "tasks": [
+      {
+        "id": "d33-t1",
+        "prompt": "Una empresa incorpora código con licencia MIT en su producto y borra el aviso de copyright del autor original atribuyéndose la autoría exclusiva. ¿Es válido?",
+        "kind": "choice",
+        "choices": [
+          "Sí, porque el software libre no tiene dueño",
+          "No, la licencia MIT exige conservar el aviso de copyright y el texto de permiso en copias o partes sustanciales",
+          "Sí, siempre que cambien el nombre de las variables",
+          "Solo si se compila en Linux"
+        ],
+        "expectedChoiceIndex": 1,
+        "hint": "Lee la condición principal de la licencia MIT.",
+        "feedbackOk": "Correcto: aunque MIT es muy permisiva, obliga a conservar el aviso de copyright y la nota de licencia.",
+        "feedbackError": "La licencia MIT prohíbe eliminar el aviso de copyright y licencia del autor original."
+      },
+      {
+        "id": "d33-t2",
+        "prompt": "¿Qué principio de protección de datos indica recolectar únicamente la información estrictamente necesaria para el propósito informado?",
+        "kind": "choice",
+        "choices": [
+          "Minimización y proporcionalidad de datos",
+          "Recolección masiva preventiva",
+          "Publicación abierta por defecto",
+          "Copyleft fuerte"
+        ],
+        "expectedChoiceIndex": 0,
+        "hint": "Evita pedir datos excesivos o sin relación con el servicio.",
+        "feedbackOk": "Exacto: el principio de minimización reduce exposición y riesgo legal en caso de brecha.",
+        "feedbackError": "Recolectar solo lo estrictamente necesario corresponde al principio de minimización/proporcionalidad."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Instalar copias sin licencia o cracks en equipos de laboratorio o empresa.",
+      "why": "Además de ser ilegal y acarrear multas, el software alterado suele contener malware y puertas traseras.",
+      "fix": "Usa software libre verificado (Linux, FRR, Wireshark, Python) o licencias legítimas."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué significa 'SA' (ShareAlike / Compartir Igual) en la licencia Creative Commons CC BY-SA 4.0?",
+      "options": [
+        "Solo se puede leer sin internet",
+        "Las adaptaciones o obras derivadas deben distribuirse bajo la misma licencia o compatible",
+        "No requiere atribución al autor",
+        "Prohíbe cualquier uso educativo"
+      ],
+      "correctIndex": 1,
+      "explanation": "CC BY-SA exige atribución (BY) y mantener la misma licencia en derivados (SA)."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Copyleft",
+      "definition": "Mecanismo legal en licencias libres (como GPL) que obliga a que las obras derivadas mantengan las mismas libertades."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Open Source Initiative — The MIT License",
+      "reference": "OSI MIT License",
+      "url": "https://opensource.org/license/mit",
+      "verified": true
+    },
+    {
+      "title": "Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)",
+      "reference": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "verified": true
+    }
+  ]
+}

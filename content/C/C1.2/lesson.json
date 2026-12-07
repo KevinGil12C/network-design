@@ -1,0 +1,136 @@
+{
+  "id": "C1.2",
+  "subject": "C",
+  "title": "Modelos OSI y TCP/IP",
+  "subtitle": "Ubicar cada cabecera y unidad de datos (PDU) en su capa correspondiente",
+  "support": "S",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada interactiva",
+  "objectives": [
+    "Diferenciar las 7 capas del modelo OSI y las 4 capas del modelo TCP/IP.",
+    "Asociar cada cabecera (Ethernet, IP, TCP/UDP, HTTP/DNS) con su capa y PDU.",
+    "Comprender el proceso de encapsulación y desencapsulación."
+  ],
+  "prerequisites": [
+    "Noción básica de protocolos de red (C1.1)."
+  ],
+  "theory": [
+    {
+      "title": "Por qué dividir la red en capas (nivel básico)",
+      "level": "basico",
+      "body": "Dividir la comunicación en capas permite cambiar el medio físico (cobre, fibra, Wi-Fi) sin reescribir las aplicaciones (navegador, correo). Cada capa ofrece servicios a la capa superior y oculta detalles de la inferior.",
+      "keyPoints": [
+        "OSI tiene 7 capas: Física, Enlace, Red, Transporte, Sesión, Presentación, Aplicación.",
+        "TCP/IP agrupa en 4 capas: Acceso a la red, Internet, Transporte, Aplicación."
+      ]
+    },
+    {
+      "title": "Encapsulación y PDUs (nivel intermedio)",
+      "level": "intermedio",
+      "body": "Al bajar por la pila, cada capa añade su cabecera: datos en Aplicación, segmento/datagrama en Transporte (puertos TCP/UDP), paquete en Red (IP origen/destino) y trama en Enlace (MAC origen/destino + FCS).",
+      "keyPoints": [
+        "Capa 2 (Enlace): Trama, direcciones MAC.",
+        "Capa 3 (Red): Paquete, direcciones IP.",
+        "Capa 4 (Transporte): Segmento (TCP) o Datagrama (UDP), puertos."
+      ]
+    },
+    {
+      "title": "Equivalencia OSI vs TCP/IP en diagnóstico (nivel avanzado)",
+      "level": "avanzado",
+      "body": "Las capas 5, 6 y 7 de OSI (Sesión, Presentación, Aplicación) se integran en la capa de Aplicación de TCP/IP. En capturas PCAP observarás siempre la secuencia de afuera hacia adentro: Ethernet II → IPv4/IPv6 → TCP/UDP → Payload de aplicación.",
+      "keyPoints": [
+        "Los switches L2 leen hasta Capa 2 (MAC/VLAN).",
+        "Los routers leen hasta Capa 3 (IP) y los firewalls de estado hasta Capa 4/7."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Encapsulación de una petición HTTP GET",
+    "statement": "Un cliente envía 'GET /index.html'. ¿Qué cabeceras se agregan antes de salir por el cable?",
+    "steps": [
+      { "step": "1. Aplicación", "detail": "Se genera el mensaje HTTP GET.", "result": "Datos HTTP" },
+      { "step": "2. Transporte", "detail": "Se añade cabecera TCP con puerto destino 80.", "result": "Segmento TCP" },
+      { "step": "3. Red", "detail": "Se añade cabecera IP con IP origen y destino.", "result": "Paquete IP" },
+      { "step": "4. Enlace", "detail": "Se añade cabecera Ethernet (MACs) y cola FCS.", "result": "Trama Ethernet → bits en Capa Física" }
+    ],
+    "conclusion": "El orden de encapsulación de fuera hacia dentro es Ethernet → IP → TCP → HTTP."
+  },
+  "diagrams": [
+    {
+      "title": "Encapsulación en TCP/IP y OSI",
+      "caption": "Cada capa envuelve los datos de la capa superior con su propia cabecera.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 140\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"120\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><rect x=\"24\" y=\"42\" width=\"110\" height=\"50\" rx=\"4\" fill=\"#7c3aed\"/><text x=\"36\" y=\"65\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">Eth L2 (MAC)</text><text x=\"46\" y=\"82\" fill=\"#ddd6fe\" font-size=\"9\">Trama</text><rect x=\"138\" y=\"42\" width=\"110\" height=\"50\" rx=\"4\" fill=\"#0284c7\"/><text x=\"154\" y=\"65\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">IPv4 L3</text><text x=\"164\" y=\"82\" fill=\"#bae6fd\" font-size=\"9\">Paquete</text><rect x=\"252\" y=\"42\" width=\"120\" height=\"50\" rx=\"4\" fill=\"#059669\"/><text x=\"264\" y=\"65\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">TCP L4 (80)</text><text x=\"276\" y=\"82\" fill=\"#a7f3d0\" font-size=\"9\">Segmento</text><rect x=\"376\" y=\"42\" width=\"170\" height=\"50\" rx=\"4\" fill=\"#d97706\"/><text x=\"398\" y=\"65\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">HTTP L7 (Datos)</text><text x=\"420\" y=\"82\" fill=\"#fef3c7\" font-size=\"9\">Payload</text><rect x=\"550\" y=\"42\" width=\"66\" height=\"50\" rx=\"4\" fill=\"#475569\"/><text x=\"566\" y=\"71\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">FCS</text></svg>"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Asocia cada cabecera o unidad de datos con su capa del modelo OSI.",
+    "tasks": [
+      {
+        "id": "c12-t1",
+        "prompt": "¿A qué capa OSI pertenece la cabecera Ethernet (direcciones MAC)?",
+        "kind": "choice",
+        "choices": ["Capa 1 (Física)", "Capa 2 (Enlace de datos)", "Capa 3 (Red)", "Capa 4 (Transporte)"],
+        "expectedChoiceIndex": 1,
+        "hint": "Las direcciones MAC operan en el segmento local.",
+        "feedbackOk": "Correcto: Ethernet y las direcciones MAC operan en Capa 2 (Enlace de datos).",
+        "feedbackError": "Incorrecto: Ethernet y MAC pertenecen a Capa 2 (Enlace de datos), no a esa capa."
+      },
+      {
+        "id": "c12-t2",
+        "prompt": "¿A qué capa OSI pertenece la cabecera IPv4 (IP origen y destino)?",
+        "kind": "choice",
+        "choices": ["Capa 2 (Enlace)", "Capa 3 (Red)", "Capa 4 (Transporte)", "Capa 7 (Aplicación)"],
+        "expectedChoiceIndex": 1,
+        "hint": "Es la capa donde enrutan los routers.",
+        "feedbackOk": "Correcto: IPv4 pertenece a Capa 3 (Red).",
+        "feedbackError": "Incorrecto: el enrutamiento IP corresponde a Capa 3 (Red)."
+      },
+      {
+        "id": "c12-t3",
+        "prompt": "¿A qué capa OSI pertenecen TCP y UDP (puertos origen/destino)?",
+        "kind": "choice",
+        "choices": ["Capa 3 (Red)", "Capa 4 (Transporte)", "Capa 5 (Sesión)", "Capa 7 (Aplicación)"],
+        "expectedChoiceIndex": 1,
+        "hint": "Segmentos y datagramas extremo a extremo.",
+        "feedbackOk": "Correcto: TCP y UDP operan en Capa 4 (Transporte).",
+        "feedbackError": "Incorrecto: TCP y UDP pertenecen a Capa 4 (Transporte)."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Confundir direcciones MAC (Capa 2) con direcciones IP (Capa 3).",
+      "why": "La MAC cambia en cada salto de router; la IP origen/destino se conserva de extremo a extremo (salvo NAT).",
+      "fix": "Recuerda: MAC = entrega local en enlace; IP = entrega lógica extremo a extremo."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "c12-q1",
+      "prompt": "¿Cómo se llama la PDU de la Capa 3 (Red)?",
+      "options": ["Trama", "Paquete", "Segmento", "Bit"],
+      "correctIndex": 1,
+      "explanation": "En Capa 3 la unidad de datos se denomina paquete."
+    },
+    {
+      "id": "c12-q2",
+      "prompt": "¿Cuántas capas tiene el modelo TCP/IP clásico?",
+      "options": ["4", "5", "7", "8"],
+      "correctIndex": 0,
+      "explanation": "El modelo TCP/IP clásico de RFC 1122 define 4 capas."
+    }
+  ],
+  "glossary": [
+    { "term": "PDU", "definition": "Protocol Data Unit: nombre genérico de los datos en cada capa (bit, trama, paquete, segmento)." },
+    { "term": "Encapsulación", "definition": "Proceso de envolver los datos con cabeceras al descender por las capas de red." }
+  ],
+  "sources": [
+    {
+      "title": "RFC 1122 — Requirements for Internet Hosts - Communication Layers",
+      "reference": "IETF RFC 1122",
+      "url": "https://datatracker.ietf.org/doc/html/rfc1122",
+      "verified": true
+    }
+  ]
+}

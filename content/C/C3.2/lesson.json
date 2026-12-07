@@ -1,0 +1,114 @@
+{
+  "id": "C3.2",
+  "subject": "C",
+  "title": "Dispositivos de capa de enlace",
+  "subtitle": "Comparar hub y switch observando los dominios de colisión",
+  "support": "S",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada y análisis de dominios",
+  "objectives": [
+    "Diferenciar un hub (Capa 1) de un switch (Capa 2).",
+    "Contar dominios de colisión y dominios de broadcast en una topología.",
+    "Explicar cómo el switch habilita comunicación full-duplex simultánea."
+  ],
+  "prerequisites": [
+    "Ethernet y direcciones MAC (C2.1)."
+  ],
+  "theory": [
+    {
+      "title": "Dominio de colisión vs dominio de broadcast (nivel básico)",
+      "level": "basico",
+      "body": "Un dominio de colisión es el conjunto de puertos que comparten el mismo medio y pueden colisionar si transmiten a la vez. Un dominio de broadcast es el alcance hasta donde llega una trama enviada a FF:FF:FF:FF:FF:FF.",
+      "keyPoints": [
+        "Hub: 1 solo dominio de colisión compartido entre todos sus puertos.",
+        "Switch: cada puerto es su propio dominio de colisión independiente."
+      ]
+    },
+    {
+      "title": "Tabla MAC y microsegmentación (nivel intermedio)",
+      "level": "intermedio",
+      "body": "El switch lee la MAC destino y reenvía únicamente al puerto correspondiente en modo full-duplex. Gracias a ello, mientras PC1 habla con PC2, PC3 puede hablar simultáneamente con PC4 sin colisiones.",
+      "keyPoints": [
+        "Un switch por defecto mantiene 1 dominio de broadcast (a menos que se creen VLANs)."
+      ]
+    },
+    {
+      "title": "Quién rompe dominios de broadcast (nivel avanzado)",
+      "level": "avanzado",
+      "body": "Ni los hubs ni los switches sin VLAN detienen un broadcast. Solo un router (Capa 3) o la segmentación en VLANs (Capa 2 lógica) separa dominios de broadcast.",
+      "keyPoints": [
+        "Regla rápida: puertos de switch = dominios de colisión; interfaces de router / VLANs = dominios de broadcast."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Conteo en una red con 1 switch de 4 puertos y 1 hub de 3 PCs",
+    "statement": "Un switch tiene conectados PC1, PC2, un router y un hub al que se conectan PC3, PC4 y PC5.",
+    "steps": [
+      { "step": "1. Puertos del switch", "detail": "Cada puerto del switch es un dominio de colisión distinto (4 puertos).", "result": "4 dominios de colisión." },
+      { "step": "2. Hub", "detail": "Todo el hub y sus 3 PCs comparten el dominio del puerto donde está conectado al switch.", "result": "Sigue contando como 1 único dominio para ese puerto." },
+      { "step": "3. Broadcast", "detail": "Sin VLANs, todos pertenecen a la misma LAN.", "result": "1 dominio de broadcast." }
+    ],
+    "conclusion": "Total: 4 dominios de colisión y 1 dominio de broadcast."
+  },
+  "diagrams": [
+    {
+      "title": "Hub (1 dominio de colisión) vs Switch (1 por puerto)",
+      "caption": "El switch aísla cada enlace en full-duplex sin colisiones.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 140\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"120\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><rect x=\"28\" y=\"28\" width=\"260\" height=\"84\" rx=\"6\" fill=\"#7f1d1d\" opacity=\"0.5\" stroke=\"#ef4444\"/><text x=\"44\" y=\"48\" fill=\"#fca5a5\" font-size=\"11\" font-weight=\"bold\">Hub: 1 dominio de colisión</text><text x=\"44\" y=\"72\" fill=\"#fecaca\" font-size=\"10\">Half-duplex · todos compiten</text><text x=\"44\" y=\"92\" fill=\"#fecaca\" font-size=\"10\">Inunda todo por Capa 1</text><rect x=\"340\" y=\"28\" width=\"270\" height=\"84\" rx=\"6\" fill=\"#064e3b\" opacity=\"0.6\" stroke=\"#10b981\"/><text x=\"356\" y=\"48\" fill=\"#6ee7b7\" font-size=\"11\" font-weight=\"bold\">Switch: N dominios de colisión</text><text x=\"356\" y=\"72\" fill=\"#d1fae5\" font-size=\"10\">Full-duplex · 1 por puerto</text><text x=\"356\" y=\"92\" fill=\"#d1fae5\" font-size=\"10\">Reenvío selectivo por MAC</text></svg>"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Calcula los dominios de colisión y broadcast en los siguientes escenarios.",
+    "tasks": [
+      {
+        "id": "c32-t1",
+        "prompt": "Un switch de 8 puertos tiene 8 PCs conectadas directamente (1 por puerto). ¿Cuántos dominios de colisión hay?",
+        "kind": "number",
+        "expectedNumber": 8,
+        "tolerance": 0,
+        "hint": "Cada puerto activo de un switch forma su propio dominio de colisión.",
+        "feedbackOk": "Correcto: 8 dominios de colisión (1 por puerto).",
+        "feedbackError": "Incorrecto: en un switch cada puerto conectado es un dominio de colisión independiente (8)."
+      },
+      {
+        "id": "c32-t2",
+        "prompt": "Si reemplazas ese switch por un hub de 8 puertos con las 8 PCs, ¿cuántos dominios de colisión quedan?",
+        "kind": "number",
+        "expectedNumber": 1,
+        "tolerance": 0,
+        "hint": "Todos los puertos de un hub comparten el mismo bus eléctrico.",
+        "feedbackOk": "Correcto: un hub forma 1 único dominio de colisión.",
+        "feedbackError": "Incorrecto: en un hub todos los puertos comparten 1 solo dominio de colisión."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Pensar que un switch sin VLANs divide los dominios de broadcast.",
+      "why": "Un switch reenvía las tramas de broadcast (FF:FF:FF:FF:FF:FF) por todos los puertos de la misma VLAN.",
+      "fix": "Usa VLANs o un router para separar dominios de broadcast."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "c32-q1",
+      "prompt": "¿Qué dispositivo separa tanto dominios de colisión como dominios de broadcast por interfaz?",
+      "options": ["Repetidor", "Hub", "Switch sin VLAN", "Router"],
+      "correctIndex": 3,
+      "explanation": "Cada interfaz de un router termina tanto el dominio de colisión como el de broadcast."
+    }
+  ],
+  "glossary": [
+    { "term": "Dominio de colisión", "definition": "Segmento compartido donde dos transmisiones simultáneas pueden colisionar." }
+  ],
+  "sources": [
+    {
+      "title": "IEEE 802.1D — Media Access Control (MAC) Bridges",
+      "reference": "IEEE 802.1D",
+      "url": "https://standards.ieee.org/",
+      "verified": true
+    }
+  ]
+}

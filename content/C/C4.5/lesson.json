@@ -1,0 +1,95 @@
+{
+  "id": "C4.5",
+  "subject": "C",
+  "title": "Calidad de servicio (QoS)",
+  "subtitle": "Priorizar tráfico de voz sobre descargas masivas bajo congestión",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en navegador",
+  "labScenarioId": "lesson-c4-5",
+  "objectives": [
+    "Comprender por qué la voz en tiempo real es sensible a retardo, jitter y pérdida.",
+    "Distinguir colas FIFO de colas con prioridad estricta (EF / Expedited Forwarding).",
+    "Activar QoS prioritario para voz en un enlace WAN del simulador."
+  ],
+  "prerequisites": [
+    "Ancho de banda y latencia en enlaces."
+  ],
+  "theory": [
+    {
+      "title": "Por qué no todo el tráfico es igual (nivel básico)",
+      "level": "basico",
+      "body": "Una descarga de archivos puede tolerar variaciones de velocidad de cientos de milisegundos, pero una llamada VoIP se entrecorta si la latencia supera ~150 ms o hay pérdida de paquetes. QoS (Quality of Service) clasifica y prioriza el tráfico crítico cuando el enlace se congestiona.",
+      "keyPoints": [
+        "Si no hay congestión, QoS no necesita reordenar paquetes.",
+        "Cuando el enlace se satura, QoS protege la voz y el tráfico interactivo."
+      ]
+    },
+    {
+      "title": "Marcado DSCP y cola EF (nivel intermedio)",
+      "level": "intermedio",
+      "body": "En redes IP, los paquetes de voz suelen marcarse con DSCP EF (Expedited Forwarding, valor 46) para entrar en la cola de baja latencia (LLQ). En el simulador, activar QoS con prioridad de voz reserva ancho de banda y reduce drásticamente el retardo de serialización y la pérdida efectiva para voz.",
+      "keyPoints": [
+        "La traza del simulador marca los paquetes priorizados con 'QoS EF'."
+      ]
+    },
+    {
+      "title": "Límites de la cola de prioridad (nivel avanzado)",
+      "level": "avanzado",
+      "body": "La cola estricta nunca debe consumir el 100 % del enlace o dejaría sin servicio al tráfico de datos (starvation). Por ello se limita el ancho de banda reservado (policing) para voz.",
+      "keyPoints": [
+        "Reservar ~2 Mbps para llamadas VoIP deja el resto del enlace para datos."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Protección de llamada VoIP en enlace serial R-QOS ↔ PBX-CENTRAL",
+    "statement": "VOIP-101 cursa llamadas hacia PBX-CENTRAL sobre un enlace compartido.",
+    "steps": [
+      { "step": "1. Sin QoS", "detail": "Las descargas llenan la cola FIFO y aumentan el jitter de la voz.", "result": "Audio entrecortado." },
+      { "step": "2. Con QoS EF", "detail": "Se activa QoS + Prioridad de voz con reserva de 2 Mbps.", "result": "Voz sale primero en la cola (QoS EF)." }
+    ],
+    "conclusion": "QoS garantiza calidad de voz sin ampliar físicamente el enlace."
+  },
+  "diagrams": [
+    {
+      "title": "Cola con prioridad (LLQ / EF) frente a tráfico de datos",
+      "caption": "Los paquetes marcados EF pasan delante de las descargas cuando hay congestión.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 130\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"110\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><rect x=\"28\" y=\"26\" width=\"170\" height=\"32\" rx=\"4\" fill=\"#059669\"/><text x=\"40\" y=\"46\" fill=\"#fff\" font-size=\"10\" font-weight=\"bold\">Voz (DSCP EF · Prioridad)</text><rect x=\"28\" y=\"72\" width=\"170\" height=\"32\" rx=\"4\" fill=\"#475569\"/><text x=\"40\" y=\"92\" fill=\"#cbd5e1\" font-size=\"10\">Descargas (Best Effort)</text><line x1=\"198\" y1=\"42\" x2=\"310\" y2=\"64\" stroke=\"#22c55e\" stroke-width=\"3\"/><line x1=\"198\" y1=\"88\" x2=\"310\" y2=\"64\" stroke=\"#64748b\" stroke-width=\"1\" stroke-dasharray=\"4 3\"/><rect x=\"310\" y=\"40\" width=\"130\" height=\"48\" rx=\"4\" fill=\"#0284c7\"/><text x=\"328\" y=\"68\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">Planificador</text><line x1=\"440\" y1=\"64\" x2=\"600\" y2=\"64\" stroke=\"#22c55e\" stroke-width=\"3\"/><text x=\"456\" y=\"52\" fill=\"#34d399\" font-size=\"10\">Voz sale primero →</text></svg>"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "El enlace WAN entre R-QOS y PBX-CENTRAL tiene QoS desactivado.",
+    "challenge": "Activa QoS y la prioridad de voz en el enlace R-QOS ↔ PBX-CENTRAL y verifica conectividad hacia la PBX.",
+    "hints": ["Haz clic en el enlace R-QOS ↔ PBX-CENTRAL y habilita QoS + Prioridad de voz en el inspector."],
+    "solutionSummary": "El enlace queda protegido con cola prioritaria EF para el tráfico de voz."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Creer que QoS crea ancho de banda adicional.",
+      "why": "QoS no aumenta la capacidad total; solo decide quién pasa primero cuando hay saturación.",
+      "fix": "Combina QoS con dimensionamiento adecuado de enlace."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "c45-q1",
+      "prompt": "¿Qué valor DSCP / PHB se usa típicamente para tráfico de voz en tiempo real?",
+      "options": ["Best Effort (BE)", "Expedited Forwarding (EF)", "Scavenger", "ICMP"],
+      "correctIndex": 1,
+      "explanation": "EF (Expedited Forwarding, RFC 3246) proporciona baja latencia y bajo jitter."
+    }
+  ],
+  "glossary": [
+    { "term": "QoS", "definition": "Quality of Service: conjunto de técnicas para priorizar tráfico sensible a latencia y pérdida." }
+  ],
+  "sources": [
+    {
+      "title": "RFC 3246 — An Expedited Forwarding PHB (Per-Hop Behavior)",
+      "reference": "IETF RFC 3246",
+      "url": "https://datatracker.ietf.org/doc/html/rfc3246",
+      "verified": true
+    }
+  ]
+}

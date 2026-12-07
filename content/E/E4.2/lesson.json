@@ -1,0 +1,118 @@
+{
+  "id": "E4.2",
+  "subject": "E",
+  "title": "Wi-Fi: planeación de canales en 2.4 GHz (1, 6 y 11)",
+  "subtitle": "Eliminación de interferencia de canal adyacente y cocanal en despliegues multi-AP",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en motor propio",
+  "labScenarioId": "lesson-e4-2",
+  "objectives": [
+    "Identificar por qué en 2.4 GHz (canales de 20/22 MHz separados cada 5 MHz) solo 1, 6 y 11 son ortogonales.",
+    "Planificar celdas contiguas de tres puntos de acceso evitando solapamiento espectral.",
+    "Distinguir interferencia cocanal (CCI) de interferencia de canal adyacente (ACI)."
+  ],
+  "prerequisites": [
+    "Conceptos de espectro radioeléctrico (E4.1)."
+  ],
+  "theory": [
+    {
+      "title": "Solapamiento de canales en 2.4 GHz",
+      "level": "basico",
+      "body": "La banda de 2.4 GHz define canales numerados del 1 al 11 (hasta 13 en Europa/ETSI) separados solo 5 MHz entre centros, pero cada canal Wi-Fi 802.11b/g/n ocupa 20–22 MHz de ancho. Por ello, canales vecinos como 1 y 2 se superponen gravemente.",
+      "keyPoints": [
+        "Solo los canales 1 (2412 MHz), 6 (2437 MHz) y 11 (2462 MHz) tienen 25 MHz de separación y no se solapan."
+      ]
+    },
+    {
+      "title": "Interferencia cocanal vs canal adyacente",
+      "level": "intermedio",
+      "body": "Cuando dos AP vecinos usan el mismo canal (ej. ambos en canal 1), escuchan las transmisiones ajenas mediante CSMA/CA y se turnan ordenadamente (interferencia cocanal, CCI). Si usan canales parcialmente solapados (ej. 1 y 3), ninguno decodifica al otro pero la energía se convierte en ruido puro (interferencia de canal adyacente, ACI), degradando mucho más el rendimiento.",
+      "keyPoints": [
+        "Nunca uses canales intermedios como 2, 3, 4, 7, 8, 9 en despliegues de 2.4 GHz de 20 MHz.",
+        "Evita canales de 40 MHz en 2.4 GHz porque consumen casi toda la banda."
+      ]
+    },
+    {
+      "title": "Reutilización celular en 5 GHz y 6 GHz",
+      "level": "avanzado",
+      "body": "En 5 GHz y 6 GHz existen más de 20 canales de 20 MHz completamente separados sin solapamiento, permitiendo reutilización limpia, canales de 40/80 MHz y mayor densidad de usuarios.",
+      "keyPoints": [
+        "Ajusta la potencia de transmisión en 2.4 GHz por debajo de 5 GHz para equilibrar cobertura."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Reasignación de canales para 3 APs en un piso",
+    "statement": "Tres APs contiguos (AP-ZONA-1, AP-ZONA-2, AP-ZONA-3) están todos configurados en canal 1.",
+    "steps": [
+      {
+        "step": "1. Detectar problema",
+        "detail": "Todos comparten canal 1 -> compiten en el mismo dominio de contención CSMA/CA.",
+        "result": "Rendimiento reducido a un tercio."
+      },
+      {
+        "step": "2. Asignar canales ortogonales",
+        "detail": "AP-ZONA-1 -> canal 1; AP-ZONA-2 -> canal 6; AP-ZONA-3 -> canal 11.",
+        "result": "Cero solapamiento espectral entre zonas."
+      }
+    ],
+    "conclusion": "Usar 1, 6 y 11 triplica la capacidad agregada del piso sin interferencia adyacente."
+  },
+  "diagrams": [
+    {
+      "title": "Canales no solapados 1, 6 y 11 en 2.4 GHz",
+      "caption": "Tres canales de 22 MHz centrados en 2412, 2437 y 2462 MHz.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 150\" xmlns=\"http://www.w3.org/2000/svg\">\n  <rect x=\"8\" y=\"8\" width=\"624\" height=\"134\" rx=\"10\" fill=\"#0f172a\" stroke=\"#334155\"/>\n  <path d=\"M 40 115 Q 130 25 220 115\" fill=\"rgba(56,189,248,0.28)\" stroke=\"#38bdf8\" stroke-width=\"3\"/>\n  <text x=\"108\" y=\"96\" fill=\"#38bdf8\" font-size=\"13\" font-weight=\"bold\">Canal 1</text>\n  <path d=\"M 230 115 Q 320 25 410 115\" fill=\"rgba(16,185,129,0.28)\" stroke=\"#10b981\" stroke-width=\"3\"/>\n  <text x=\"298\" y=\"96\" fill=\"#10b981\" font-size=\"13\" font-weight=\"bold\">Canal 6</text>\n  <path d=\"M 420 115 Q 510 25 600 115\" fill=\"rgba(245,158,11,0.28)\" stroke=\"#f59e0b\" stroke-width=\"3\"/>\n  <text x=\"484\" y=\"96\" fill=\"#f59e0b\" font-size=\"13\" font-weight=\"bold\">Canal 11</text>\n</svg>"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "Tres puntos de acceso Wi-Fi (AP-ZONA-1, AP-ZONA-2 y AP-ZONA-3) operan todos en el canal 1 de 2.4 GHz.",
+    "challenge": "Reconfigura los tres APs en sus notas de configuración (wifi-channel=...) para cubrir los canales ortogonales 1, 6 y 11.",
+    "hints": [
+      "Deja AP-ZONA-1 con wifi-channel=1;band=2.4GHz.",
+      "Asigna wifi-channel=6;band=2.4GHz a AP-ZONA-2 y wifi-channel=11;band=2.4GHz a AP-ZONA-3."
+    ],
+    "solutionSummary": "Configura los tres APs en los canales 1, 6 y 11 para eliminar interferencia entre zonas contiguas."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Configurar canales 1, 4, 8, 11 creyendo que hay 4 canales limpios en 2.4 GHz.",
+      "why": "Cada canal de 20 MHz se solapa con sus vecinos causando severa interferencia de canal adyacente.",
+      "fix": "Usa estrictamente el patrón 1, 6 y 11 (en América)."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Cuáles son los tres canales no solapados recomendados en 2.4 GHz (América)?",
+      "options": [
+        "1, 2 y 3",
+        "1, 6 y 11",
+        "2, 5 y 9",
+        "3, 7 y 11"
+      ],
+      "correctIndex": 1,
+      "explanation": "Los canales 1, 6 y 11 están separados 25 MHz entre sí, evitando superposición."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Interferencia cocanal (CCI)",
+      "definition": "Contención compartida entre dos APs cercanos que transmiten en el mismo canal."
+    },
+    {
+      "term": "Interferencia de canal adyacente (ACI)",
+      "definition": "Ruido destructivo producido por canales parcialmente solapados (ej. canal 1 y canal 3)."
+    }
+  ],
+  "sources": [
+    {
+      "title": "IEEE 802.11-2020 — Wireless LAN Medium Access Control (MAC) and Physical Layer (PHY) Specifications",
+      "reference": "IEEE Std 802.11",
+      "url": "https://standards.ieee.org/ieee/802.11/7028/",
+      "verified": true
+    }
+  ]
+}

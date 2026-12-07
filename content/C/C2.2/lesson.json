@@ -1,0 +1,95 @@
+{
+  "id": "C2.2",
+  "subject": "C",
+  "title": "Redes inalámbricas Wi-Fi",
+  "subtitle": "Asociar clientes a un Access Point con SSID y seguridad correctos",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en navegador",
+  "labScenarioId": "lesson-c2-2",
+  "objectives": [
+    "Comprender los conceptos de SSID, BSSID, canal y seguridad WPA2/WPA3.",
+    "Distinguir la asociación inalámbrica de la configuración IP.",
+    "Conectar una laptop a un AP en el simulador y verificar conectividad hacia el servidor."
+  ],
+  "prerequisites": [
+    "Ethernet y direccionamiento IPv4 básico."
+  ],
+  "theory": [
+    {
+      "title": "Cómo funciona un Access Point (nivel básico)",
+      "level": "basico",
+      "body": "Un Access Point (AP) actúa como puente entre el medio inalámbrico (IEEE 802.11) y la red cableada Ethernet. Anuncia su red mediante un nombre llamado SSID para que los clientes puedan detectarla y asociarse.",
+      "keyPoints": [
+        "SSID: nombre visible de la red Wi-Fi.",
+        "BSSID: dirección MAC de la radio del AP."
+      ]
+    },
+    {
+      "title": "Autenticación y asociación (nivel intermedio)",
+      "level": "intermedio",
+      "body": "Para conectarse, el cliente envía Probe/Authentication/Association y completa el intercambio de claves WPA2/WPA3 (4-way handshake). Solo tras asociarse puede obtener IP y enviar tráfico hacia la red.",
+      "keyPoints": [
+        "El enlace Wi-Fi es un medio compartido (CSMA/CA), a diferencia del cable Ethernet full-duplex."
+      ]
+    },
+    {
+      "title": "Bandas de 2.4 GHz y 5 GHz (nivel avanzado)",
+      "level": "avanzado",
+      "body": "2.4 GHz ofrece mayor alcance y penetración en muros, pero solo tiene 3 canales sin traslape (1, 6 y 11). 5 GHz ofrece mayor ancho de banda y muchos más canales sin interferencia, con menor alcance.",
+      "keyPoints": [
+        "En diseño de aulas u oficinas se planifican canales alternados para evitar interferencia cocanal."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Conexión de LAPTOP-EST al AP-AULA",
+    "statement": "AP-AULA transmite el SSID RED-CAMPUS en 192.168.40.0/24. ¿Qué necesita LAPTOP-EST?",
+    "steps": [
+      { "step": "1. SSID coincidente", "detail": "Configurar ssid=RED-CAMPUS en el cliente.", "result": "Asociación L2 Wi-Fi." },
+      { "step": "2. IP y gateway", "detail": "Asignar 192.168.40.25/24 y gateway 192.168.40.1.", "result": "Conectividad L3 hacia SRV-AULA (192.168.40.10)." }
+    ],
+    "conclusion": "La conectividad Wi-Fi requiere tanto asociación 802.11 correcta como direccionamiento IP válido."
+  },
+  "diagrams": [
+    {
+      "title": "Puente Wi-Fi hacia red cableada",
+      "caption": "Los enlaces inalámbricos se representan con puntos en el lienzo.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 130\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"110\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><rect x=\"30\" y=\"42\" width=\"120\" height=\"40\" rx=\"4\" fill=\"#059669\"/><text x=\"50\" y=\"66\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">SRV-AULA</text><line x1=\"150\" y1=\"62\" x2=\"260\" y2=\"62\" stroke=\"#94a3b8\" stroke-width=\"3\"/><rect x=\"260\" y=\"42\" width=\"120\" height=\"40\" rx=\"4\" fill=\"#0284c7\"/><text x=\"285\" y=\"66\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">AP-AULA</text><line x1=\"380\" y1=\"62\" x2=\"490\" y2=\"62\" stroke=\"#38bdf8\" stroke-width=\"3\" stroke-dasharray=\"2 8\" stroke-linecap=\"round\"/><rect x=\"490\" y=\"42\" width=\"120\" height=\"40\" rx=\"4\" fill=\"#7c3aed\"/><text x=\"505\" y=\"66\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">LAPTOP-EST</text><text x=\"390\" y=\"45\" fill=\"#38bdf8\" font-size=\"10\">SSID: RED-CAMPUS</text></svg>"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "LAPTOP-EST apunta al SSID equivocado (OTRA-RED) y no tiene IP configurada.",
+    "challenge": "Cambia el SSID de LAPTOP-EST a ssid=RED-CAMPUS en notas, asigna 192.168.40.25/24 (gw 192.168.40.1) y haz ping a SRV-AULA.",
+    "hints": ["Edita las notas de LAPTOP-EST a ssid=RED-CAMPUS y configura la interfaz Wi-Fi."],
+    "solutionSummary": "LAPTOP-EST se asocia a RED-CAMPUS y alcanza SRV-AULA."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Confundir WEP con WPA2/WPA3.",
+      "why": "WEP es inseguro y vulnerable en minutos; siempre debe usarse WPA2-AES o WPA3.",
+      "fix": "Configura WPA2/WPA3 con clave robusta."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "c22-q1",
+      "prompt": "¿Qué tres canales de 2.4 GHz no se traslapan entre sí?",
+      "options": ["1, 2 y 3", "1, 6 y 11", "2, 7 y 12", "3, 6 y 9"],
+      "correctIndex": 1,
+      "explanation": "En 2.4 GHz los canales 1, 6 y 11 están separados por 25 MHz sin traslape."
+    }
+  ],
+  "glossary": [
+    { "term": "SSID", "definition": "Service Set Identifier: nombre identificador de una red inalámbrica Wi-Fi." }
+  ],
+  "sources": [
+    {
+      "title": "IEEE 802.11 — Wireless LAN Medium Access Control",
+      "reference": "IEEE 802.11",
+      "url": "https://standards.ieee.org/",
+      "verified": true
+    }
+  ]
+}

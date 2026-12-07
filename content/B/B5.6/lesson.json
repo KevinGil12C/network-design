@@ -1,0 +1,141 @@
+{
+  "id": "B5.6",
+  "subject": "B",
+  "title": "Selección final y defensa técnica de la propuesta ganadora",
+  "subtitle": "Justificación ejecutiva, mitigación de riesgos y coherencia entre rúbrica, costo y operación",
+  "support": "N",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada con evaluación",
+  "objectives": [
+    "Seleccionar la propuesta ganadora de forma coherente con la matriz de evaluación.",
+    "Redactar una defensa técnica y financiera clara para dirección o comité evaluador.",
+    "Documentar riesgos residuales y acciones de mitigación de la opción elegida."
+  ],
+  "prerequisites": [
+    "Evaluación ponderada de propuestas (B5.5) y análisis TCO (B5.2)."
+  ],
+  "theory": [
+    {
+      "title": "Coherencia entre datos y decisión final",
+      "level": "basico",
+      "body": "La selección final no puede contradecir la matriz evaluada ni los requisitos obligatorios. Si la Propuesta A obtuvo el mayor puntaje ponderado y supera los umbrales mínimos, la recomendación formal debe adjudicarle el proyecto o documentar formalmente cualquier criterio eliminatorio aplicable.",
+      "keyPoints": [
+        "Presenta el cuadro comparativo completo junto con la recomendación.",
+        "Evita argumentos vagos como 'nos dio más confianza' sin respaldo métrico."
+      ]
+    },
+    {
+      "title": "Estructura de la defensa ejecutiva",
+      "level": "intermedio",
+      "body": "Una defensa sólida responde tres preguntas clave de dirección: 1) Por qué cumple mejor los requisitos del negocio (disponibilidad, seguridad, crecimiento), 2) Cómo se justifica la diferencia de costo frente a la alternativa más barata (retorno operativo / menor riesgo de caída) y 3) Cuál es el plan de implementación y mitigación de riesgos.",
+      "keyPoints": [
+        "Cuantifica el costo de inactividad para justificar inversiones en redundancia o SLA.",
+        "Anticipa preguntas sobre plazos de entrega, capacitación y soporte post-venta."
+      ]
+    },
+    {
+      "title": "Gestión de riesgos residuales de la oferta elegida",
+      "level": "avanzado",
+      "body": "Ninguna propuesta es perfecta. Incluso la ganadora puede tener puntos débiles (por ejemplo mayor tiempo de entrega o menor puntaje en precio). El dictamen final incluye condiciones de contratación, penalizaciones por SLA y hitos de pago ligados a pruebas de aceptación.",
+      "keyPoints": [
+        "Vincula los pagos parciales a entregables verificables (entrega de equipos, pruebas As-Built).",
+        "Conserva la trazabilidad completa para auditorías internas o externas."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Defensa ante un comité que cuestiona el precio",
+    "statement": "La Propuesta A obtuvo 84.0 puntos (CAPEX $22,000, SLA 99.9 %) y la Propuesta B obtuvo 83.0 puntos (CAPEX $19,500, SLA 99.0 %, sin respaldo PoE completo). ¿Cómo se defiende elegir A?",
+    "steps": [
+      {
+        "step": "1. Mostrar cumplimiento de rúbrica",
+        "detail": "La Propuesta A lidera la matriz ponderada acordada previamente (84.0 vs. 83.0).",
+        "result": "Decisión alineada con criterios objetivos."
+      },
+      {
+        "step": "2. Cuantificar la brecha de riesgo",
+        "detail": "Un SLA de 99.0 % implica ~87.6 h de caída potencial/año frente a ~8.76 h en 99.9 %, además de requerir ampliación PoE futura.",
+        "result": "Los $2,500 adicionales evitan retrabajo e interrupciones."
+      }
+    ],
+    "conclusion": "La selección se sustenta en menor TCO ajustado por riesgo y cumplimiento integral."
+  },
+  "diagrams": [
+    {
+      "title": "Elementos de una defensa técnica sólida",
+      "caption": "Integración de puntaje, valor de negocio, mitigación y condiciones de cierre.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  E[\"Evidencia de Matriz\"] --> D[\"Dictamen de Selección\"]\n  V[\"Valor / SLA vs Costo\"] --> D\n  M[\"Mitigación de Riesgos\"] --> D\n  D --> C[\"Contrato con Hitos\"]"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Con base en los resultados obtenidos en la evaluación (Propuesta A = 84 pts, Propuesta C = 83.5 pts, Propuesta B = 83 pts; umbral mínimo técnico y seguridad = 75 pts; B tuvo 70 en Seguridad), responde las decisiones de selección y defensa.",
+    "tasks": [
+      {
+        "id": "b56-t1",
+        "prompt": "Aplicando la matriz y el umbral mínimo de 75 puntos en Seguridad, ¿qué propuesta debe seleccionarse?",
+        "kind": "choice",
+        "choices": [
+          "Propuesta A (84 pts, cumple todos los umbrales)",
+          "Propuesta B (83 pts, 70 en Seguridad)",
+          "Propuesta C (83.5 pts)",
+          "Ninguna, porque el precio debe ser siempre el único criterio"
+        ],
+        "expectedChoiceIndex": 0,
+        "hint": "Elige la que lidera el puntaje ponderado y además supera el umbral mínimo de seguridad.",
+        "feedbackOk": "Correcto: la Propuesta A lidera la puntuación (84 pts) y supera el umbral de seguridad (90 >= 75).",
+        "feedbackError": "Revisa los puntajes y el umbral: B reprobó el mínimo de seguridad (70 < 75) y A supera a C (84 > 83.5)."
+      },
+      {
+        "id": "b56-t2",
+        "prompt": "¿Cuál es el argumento de defensa más sólido frente a quien propone elegir B por ser más barata?",
+        "kind": "choice",
+        "choices": [
+          "Ignorar la matriz y repetir la licitación sin motivo",
+          "Que B incumple el umbral mínimo de seguridad (70 < 75) y obtiene menor puntaje global ponderado",
+          "Que el equipo más caro siempre funciona mejor",
+          "Que el TCO no importa en proyectos de redes"
+        ],
+        "expectedChoiceIndex": 1,
+        "hint": "Apóyate en los hechos objetivos de la rúbrica y los requisitos mínimos.",
+        "feedbackOk": "Exacto: citar el incumplimiento del umbral de seguridad y el menor puntaje global es una defensa objetiva e irrefutable.",
+        "feedbackError": "La defensa profesional se basa en umbrales verificables y puntaje ponderado, no en suposiciones."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Cambiar la decisión ganadora a último minuto sin actualizar ni justificar respecto a la rúbrica.",
+      "why": "Rompe la trazabilidad y resta credibilidad al equipo de ingeniería.",
+      "fix": "Mantén coherencia estricta entre la matriz aprobada, los requisitos eliminatorios y el dictamen."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué cláusula conviene incorporar al adjudicar el contrato a la propuesta ganadora?",
+      "options": [
+        "Pago del 100 % por adelantado sin pruebas",
+        "Hitos de pago vinculados a entrega y pruebas de aceptación As-Built",
+        "Eliminar el SLA del contrato",
+        "Omitir garantías de hardware"
+      ],
+      "correctIndex": 1,
+      "explanation": "Vincular pagos a entregables y pruebas de aceptación protege la calidad de la implementación."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Riesgo residual",
+      "definition": "Riesgo que permanece tras aplicar los controles o mitigaciones previstos en la solución elegida."
+    }
+  ],
+  "sources": [
+    {
+      "title": "PMI / ISO 21502 — Project, programme and portfolio management",
+      "reference": "ISO 21502",
+      "url": "https://www.iso.org/standard/74947.html",
+      "verified": true
+    }
+  ]
+}

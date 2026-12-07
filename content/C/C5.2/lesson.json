@@ -1,0 +1,124 @@
+{
+  "id": "C5.2",
+  "subject": "C",
+  "title": "UDP, TCP y RTP",
+  "subtitle": "Comparar su comportamiento ante pérdida de paquetes",
+  "support": "N",
+  "implementationLevel": "didactic-simulation",
+  "implementationLabel": "Simulación didáctica comparativa y actividad evaluable",
+  "objectives": [
+    "Comparar TCP (confiable, orientado a conexión) frente a UDP (ligero, sin conexión).",
+    "Comprender el rol de RTP (Real-time Transport Protocol) sobre UDP para audio y video.",
+    "Explicar por qué TCP retransmite paquetes perdidos mientras UDP y RTP no lo hacen por sí mismos."
+  ],
+  "prerequisites": [
+    "Capa 4 Transporte y puertos (C1.2, C5.1)."
+  ],
+  "theory": [
+    {
+      "title": "TCP vs UDP (nivel básico)",
+      "level": "basico",
+      "body": "TCP establece una conexión (SYN, SYN-ACK, ACK), numera cada byte, confirma recepción con ACK y retransmite si un segmento se pierde. UDP envía datagramas directamente sin saludo previo ni retransmisión.",
+      "keyPoints": [
+        "TCP: ideal para archivos, web y correo donde ningún byte puede perderse.",
+        "UDP: ideal para consultas rápidas (DNS) y tiempo real (voz/video)."
+      ]
+    },
+    {
+      "title": "Por qué RTP corre sobre UDP y no sobre TCP (nivel intermedio)",
+      "level": "intermedio",
+      "body": "En una llamada de voz o videollamada, esperar una retransmisión TCP introduce latencia y bloquea los paquetes siguientes (head-of-line blocking). RTP corre sobre UDP añadiendo números de secuencia y marcas de tiempo (timestamp) para reproducir en orden y detectar pérdidas sin detener la conversación.",
+      "keyPoints": [
+        "Un paquete de voz perdido hace 200 ms ya no sirve si llega tarde; es mejor descartarlo."
+      ]
+    },
+    {
+      "title": "Control de congestión y RTCP (nivel avanzado)",
+      "level": "avanzado",
+      "body": "TCP reduce su ventana de congestión ante pérdidas, mientras RTP se acompaña de RTCP (RTP Control Protocol) para reportar jitter y tasa de pérdida y permitir que la aplicación ajuste el bitrate del códec.",
+      "keyPoints": [
+        "Cabecera TCP: 20 bytes mínimo; cabecera UDP: 8 bytes; cabecera RTP: 12 bytes."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Pérdida del paquete #3 en descarga vs llamada VoIP",
+    "statement": "Un enlace pierde el paquete #3 durante una transferencia.",
+    "steps": [
+      { "step": "1. Flujo TCP", "detail": "El receptor detecta hueco después del #2, envía ACK duplicado y el emisor retransmite el #3.", "result": "Archivo íntegro, mayor retardo." },
+      { "step": "2. Flujo UDP/RTP", "detail": "El receptor nota el salto de secuencia #2 → #4 en RTP y continúa reproduciendo el #4.", "result": "Baja latencia, microcorte imperceptible en vez de congelamiento." }
+    ],
+    "conclusion": "TCP prioriza integridad; UDP/RTP prioriza puntualidad en tiempo real."
+  },
+  "diagrams": [
+    {
+      "title": "TCP (retransmite) vs UDP/RTP (continúa)",
+      "caption": "Comportamiento ante la pérdida del paquete #3.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 135\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"115\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><text x=\"24\" y=\"36\" fill=\"#38bdf8\" font-size=\"11\" font-weight=\"bold\">TCP:</text><text x=\"80\" y=\"36\" fill=\"#cbd5e1\" font-size=\"10\">[1] [2] [3✗ perdido] → ACK dup → [Reenvía 3] → [4]  (100% íntegro)</text><text x=\"24\" y=\"76\" fill=\"#34d399\" font-size=\"11\" font-weight=\"bold\">UDP:</text><text x=\"80\" y=\"76\" fill=\"#cbd5e1\" font-size=\"10\">[1] [2] [3✗ perdido] [4]                           (sin retransmisión)</text><text x=\"24\" y=\"106\" fill=\"#fbbf24\" font-size=\"11\" font-weight=\"bold\">RTP:</text><text x=\"80\" y=\"106\" fill=\"#cbd5e1\" font-size=\"10\">Sobre UDP + seq/timestamp: detecta pérdida y reproduce [4] a tiempo</text></svg>"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Analiza el comportamiento de TCP, UDP y RTP ante pérdidas.",
+    "tasks": [
+      {
+        "id": "c52-t1",
+        "prompt": "¿Cuál de estos protocolos retransmite automáticamente un paquete perdido?",
+        "kind": "choice",
+        "choices": ["UDP", "RTP", "TCP", "ICMP"],
+        "expectedChoiceIndex": 2,
+        "hint": "Usa ACK y números de secuencia orientados a conexión.",
+        "feedbackOk": "Correcto: TCP detecta pérdidas y retransmite.",
+        "feedbackError": "Incorrecto: ni UDP ni RTP retransmiten por sí mismos; solo TCP lo hace."
+      },
+      {
+        "id": "c52-t2",
+        "prompt": "¿Por qué las llamadas VoIP usan RTP sobre UDP en vez de TCP?",
+        "kind": "choice",
+        "choices": [
+          "Porque UDP cifra el audio",
+          "Para evitar retardos por retransmisiones tardías en tiempo real",
+          "Porque TCP no soporta puertos",
+          "Porque UDP tiene cabecera de 40 bytes"
+        ],
+        "expectedChoiceIndex": 1,
+        "hint": "En audio en vivo, llegar tarde equivale a perder el paquete.",
+        "feedbackOk": "Correcto: la retransmisión TCP introduce jitter y pausas inaceptables en tiempo real.",
+        "feedbackError": "Incorrecto: RTP sobre UDP evita bloquear el flujo esperando retransmisiones."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Pensar que RTP garantiza la entrega sin pérdidas.",
+      "why": "RTP solo aporta secuencia y sincronización; corre sobre UDP y no retransmite.",
+      "fix": "Para mejorar calidad en RTP usa QoS (C4.5) y buffers de jitter."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "c52-q1",
+      "prompt": "¿Cuál es el tamaño mínimo de la cabecera UDP?",
+      "options": ["4 bytes", "8 bytes", "20 bytes", "40 bytes"],
+      "correctIndex": 1,
+      "explanation": "La cabecera UDP mide exactamente 8 bytes (puerto origen, destino, longitud, checksum)."
+    }
+  ],
+  "glossary": [
+    { "term": "RTP", "definition": "Real-time Transport Protocol: protocolo sobre UDP con secuencia y timestamps para multimedia." }
+  ],
+  "sources": [
+    {
+      "title": "RFC 9293 — Transmission Control Protocol (TCP)",
+      "reference": "IETF RFC 9293",
+      "url": "https://datatracker.ietf.org/doc/html/rfc9293",
+      "verified": true
+    },
+    {
+      "title": "RFC 3550 — RTP: A Transport Protocol for Real-Time Applications",
+      "reference": "IETF RFC 3550",
+      "url": "https://datatracker.ietf.org/doc/html/rfc3550",
+      "verified": true
+    }
+  ]
+}

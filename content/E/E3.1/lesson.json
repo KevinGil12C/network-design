@@ -1,0 +1,136 @@
+{
+  "id": "E3.1",
+  "subject": "E",
+  "title": "Conmutación de circuitos vs conmutación de paquetes",
+  "subtitle": "Comparación de establecimiento de llamada, retardo determinista, ráfagas y aprovechamiento del canal",
+  "support": "N",
+  "implementationLevel": "didactic-simulation",
+  "implementationLabel": "Simulación didáctica + actividad evaluable",
+  "objectives": [
+    "Distinguir la reserva dedicada de ancho de banda (circuitos) frente a la multiplexación estadística (paquetes).",
+    "Comparar el retardo inicial de establecimiento, el jitter y la eficiencia ante tráfico en ráfagas.",
+    "Identificar en qué escenarios conviene cada paradigma de conmutación."
+  ],
+  "prerequisites": [
+    "Conceptos de latencia de transmisión, propagación y ancho de banda."
+  ],
+  "theory": [
+    {
+      "title": "Conmutación de circuitos",
+      "level": "basico",
+      "body": "En la conmutación de circuitos (como la telefonía PSTN clásica), antes de transmitir datos se reserva un camino físico o ranura temporal (TDM) exclusiva extremo a extremo durante toda la sesión. Aunque no se envíe información (silencios), el canal permanece ocupado para otros usuarios.",
+      "keyPoints": [
+        "Retardo de establecimiento inicial antes de enviar el primer bit.",
+        "Una vez establecido, el retardo es constante (sin jitter por colas)."
+      ]
+    },
+    {
+      "title": "Conmutación de paquetes y multiplexación estadística",
+      "level": "intermedio",
+      "body": "En conmutación de paquetes (IP/Ethernet), los datos se dividen en unidades independientes con cabecera de dirección y comparten enlaces comunes mediante colas de almacenamiento y reenvío (store-and-forward). Si un usuario está inactivo, otros aprovechan la capacidad libre.",
+      "keyPoints": [
+        "Mucho mayor aprovechamiento del canal ante tráfico en ráfagas (web, archivos, APIs).",
+        "Puede aparecer retardo variable (jitter) y pérdida por congestión si las colas se llenan."
+      ]
+    },
+    {
+      "title": "Comparativa cuantitativa de retardo y capacidad",
+      "level": "avanzado",
+      "body": "Si un enlace de 1 Mbps soporta usuarios que generan 100 kbps solo el 10 % del tiempo (tráfico en ráfagas), conmutación de circuitos admite exactamente 10 usuarios fijos (1 Mbps / 100 kbps). Conmutación de paquetes permite decenas de usuarios concurrentes con muy baja probabilidad de bloqueo gracias a la multiplexación estadística.",
+      "keyPoints": [
+        "El retardo extremo a extremo en paquetes suma transmisión (L/R), propagación (d/v), procesamiento y encolamiento."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Comparación de capacidad en enlace de 1 Mbps",
+    "statement": "Un enlace de 1 Mbps atiende usuarios que transmiten a 200 kbps únicamente el 20 % del tiempo.",
+    "steps": [
+      {
+        "step": "1. Conmutación de circuitos",
+        "detail": "Cada usuario reserva 200 kbps fijos todo el tiempo: 1,000 kbps / 200 kbps",
+        "result": "Máximo 5 usuarios simultáneos (80 % del canal ocioso)."
+      },
+      {
+        "step": "2. Conmutación de paquetes",
+        "detail": "Demanda promedio por usuario = 200 kbps x 0.20 = 40 kbps.",
+        "result": "Con multiplexación estadística el enlace soporta ~20-25 usuarios compartiendo colas."
+      }
+    ],
+    "conclusion": "La conmutación de paquetes multiplica la eficiencia en tráfico en ráfagas frente a la reserva rígida por circuitos."
+  },
+  "diagrams": [
+    {
+      "title": "Circuitos dedicados vs Paquetes en cola compartida",
+      "caption": "Reserva exclusiva de ranuras TDM frente a multiplexación estadística con colas.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 190\" xmlns=\"http://www.w3.org/2000/svg\">\n  <rect x=\"8\" y=\"8\" width=\"624\" height=\"174\" rx=\"10\" fill=\"#0f172a\" stroke=\"#334155\"/>\n  <text x=\"24\" y=\"34\" fill=\"#38bdf8\" font-size=\"13\" font-weight=\"bold\">Conmutación de Circuitos (ranuras fijas aunque haya silencio)</text>\n  <rect x=\"24\" y=\"46\" width=\"110\" height=\"28\" rx=\"4\" fill=\"#2563eb\"/><text x=\"46\" y=\"65\" fill=\"#fff\" font-size=\"11\">Usuario A</text>\n  <rect x=\"140\" y=\"46\" width=\"110\" height=\"28\" rx=\"4\" fill=\"#1e293b\" stroke=\"#475569\"/><text x=\"164\" y=\"65\" fill=\"#94a3b8\" font-size=\"11\">Ocioso B</text>\n  <rect x=\"256\" y=\"46\" width=\"110\" height=\"28\" rx=\"4\" fill=\"#2563eb\"/><text x=\"278\" y=\"65\" fill=\"#fff\" font-size=\"11\">Usuario A</text>\n  <rect x=\"372\" y=\"46\" width=\"110\" height=\"28\" rx=\"4\" fill=\"#1e293b\" stroke=\"#475569\"/><text x=\"396\" y=\"65\" fill=\"#94a3b8\" font-size=\"11\">Ocioso B</text>\n  <text x=\"24\" y=\"108\" fill=\"#10b981\" font-size=\"13\" font-weight=\"bold\">Conmutación de Paquetes (multiplexación estadística)</text>\n  <rect x=\"24\" y=\"120\" width=\"82\" height=\"28\" rx=\"4\" fill=\"#10b981\"/><text x=\"40\" y=\"139\" fill=\"#0f172a\" font-size=\"11\" font-weight=\"bold\">Pkt A1</text>\n  <rect x=\"112\" y=\"120\" width=\"82\" height=\"28\" rx=\"4\" fill=\"#f59e0b\"/><text x=\"128\" y=\"139\" fill=\"#0f172a\" font-size=\"11\" font-weight=\"bold\">Pkt C1</text>\n  <rect x=\"200\" y=\"120\" width=\"82\" height=\"28\" rx=\"4\" fill=\"#10b981\"/><text x=\"216\" y=\"139\" fill=\"#0f172a\" font-size=\"11\" font-weight=\"bold\">Pkt A2</text>\n  <rect x=\"288\" y=\"120\" width=\"82\" height=\"28\" rx=\"4\" fill=\"#a855f7\"/><text x=\"304\" y=\"139\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">Pkt D1</text>\n  <rect x=\"376\" y=\"120\" width=\"82\" height=\"28\" rx=\"4\" fill=\"#f59e0b\"/><text x=\"392\" y=\"139\" fill=\"#0f172a\" font-size=\"11\" font-weight=\"bold\">Pkt C2</text>\n</svg>"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Analiza el comportamiento de retardo y eficiencia entre conmutación de circuitos y de paquetes.",
+    "tasks": [
+      {
+        "id": "e31-t1",
+        "prompt": "Un enlace de 2 Mbps atiende usuarios que transmiten a 250 kbps por sesión. En conmutación de circuitos con reserva dedicada, ¿cuántos usuarios máximos simultáneos caben?",
+        "kind": "number",
+        "expectedNumber": 8,
+        "tolerance": 0.1,
+        "unit": "usuarios",
+        "hint": "Divide 2,000 kbps entre 250 kbps.",
+        "feedbackOk": "Correcto: 2,000 / 250 = 8 circuitos simultáneos dedicados.",
+        "feedbackError": "Calcula 2,000 kbps / 250 kbps por usuario."
+      },
+      {
+        "id": "e31-t2",
+        "prompt": "¿Cuál es la principal ventaja de la conmutación de paquetes frente a la de circuitos para navegación web y datos en ráfagas?",
+        "kind": "choice",
+        "choices": [
+          "Elimina por completo el retardo de propagación físico",
+          "Comparte dinámicamente el canal (multiplexación estadística) sin desperdiciar silencios",
+          "Garantiza cero jitter sin usar colas",
+          "No necesita direcciones en las cabeceras"
+        ],
+        "expectedChoiceIndex": 1,
+        "hint": "Piensa en qué ocurre cuando un usuario lee una página sin transmitir.",
+        "feedbackOk": "Exacto: durante los silencios de un flujo, otros paquetes aprovechan el ancho de banda.",
+        "feedbackError": "La multiplexación estadística permite aprovechar los intervalos de silencio entre ráfagas."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Creer que la conmutación de circuitos siempre tiene menor retardo total para mensajes cortos.",
+      "why": "El tiempo previo de señalización para abrir el circuito supera a menudo la transmisión de un paquete único.",
+      "fix": "Considera el retardo de establecimiento (setup delay) además del retardo de transferencia."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué componente del retardo puede variar de un paquete a otro y producir jitter en redes de paquetes?",
+      "options": [
+        "El retardo de propagación en fibra fija",
+        "El retardo de encolamiento (queuing delay) en los routers intermedios",
+        "La velocidad de la luz en el vacío",
+        "La longitud física del cable Ethernet"
+      ],
+      "correctIndex": 1,
+      "explanation": "El tiempo de espera en las colas cambia según la congestión instantánea del enlace."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Multiplexación estadística",
+      "definition": "Compartición dinámica de un canal asignando ancho de banda bajo demanda a quienes tienen paquetes listos."
+    }
+  ],
+  "sources": [
+    {
+      "title": "RFC 791 — Internet Protocol (Packet-Switched Architecture)",
+      "reference": "IETF RFC 791",
+      "url": "https://datatracker.ietf.org/doc/html/rfc791",
+      "verified": true
+    }
+  ]
+}

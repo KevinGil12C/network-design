@@ -1,0 +1,160 @@
+{
+  "id": "B4.1",
+  "subject": "B",
+  "title": "Presupuesto de potencia PoE y alimentación eléctrica",
+  "subtitle": "Cálculo de consumo PoE (802.3af/at/bt) y reserva eléctrica en switches de acceso",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en motor propio",
+  "labScenarioId": "lesson-b4-1",
+  "objectives": [
+    "Calcular el presupuesto total de potencia PoE necesario para puntos de acceso, cámaras y teléfonos IP.",
+    "Diferenciar las clases IEEE 802.3af (Type 1), 802.3at (Type 2) y 802.3bt (Type 3/4) en potencia entregada vs. consumida.",
+    "Dimensionar switches PoE dejando un margen de seguridad del 15-20 % para picos de arranque."
+  ],
+  "prerequisites": [
+    "Conceptos básicos de conmutación en capa 2 y topología de acceso.",
+    "Aritmética básica de potencia eléctrica (vatios, voltaje y eficiencia)."
+  ],
+  "theory": [
+    {
+      "title": "Fundamentos de Power over Ethernet (PoE)",
+      "level": "basico",
+      "body": "PoE permite transmitir datos y energía eléctrica de corriente continua sobre el mismo cable de par trenzado (Cat5e/Cat6/Cat6A). Esto evita instalar tomas eléctricas junto a cada punto de acceso Wi-Fi, cámara IP o teléfono VoIP, simplificando el cableado y centralizando el respaldo mediante UPS en el rack.",
+      "keyPoints": [
+        "El equipo que entrega energía se llama PSE (Power Sourcing Equipment, por ejemplo un switch PoE).",
+        "El equipo alimentado se llama PD (Powered Device, como un AP o cámara).",
+        "La entrega se negocia antes de inyectar potencia plena para no dañar equipos no PoE."
+      ]
+    },
+    {
+      "title": "Estándares IEEE 802.3af, 802.3at y 802.3bt",
+      "level": "intermedio",
+      "body": "Cada generación PoE define la potencia máxima en el puerto del PSE y la potencia garantizada en el PD tras pérdidas en el cable (hasta 100 m). IEEE 802.3af (PoE, Type 1) entrega hasta 15.4 W en PSE (12.95 W en PD). IEEE 802.3at (PoE+, Type 2) entrega 30 W en PSE (25.5 W en PD). IEEE 802.3bt (4PPoE) usa los 4 pares: Type 3 entrega 60 W en PSE (51 W en PD) y Type 4 entrega 90 W en PSE (71.3 W en PD).",
+      "keyPoints": [
+        "Siempre dimensiona el presupuesto del switch usando la potencia reservada en el PSE, no solo el consumo típico del PD.",
+        "La pérdida resistiva del cable crece con la distancia y el calibre (23 AWG Cat6A disipa menos que 24 AWG Cat5e)."
+      ]
+    },
+    {
+      "title": "Presupuesto PoE, fuentes redundantes y margen de seguridad",
+      "level": "avanzado",
+      "body": "Un switch de 24 o 48 puertos rara vez puede entregar 30 W simultáneos en todos sus puertos a menos que cuente con fuente de alimentación de alta capacidad. El presupuesto PoE total del chasis (por ejemplo 370 W o 740 W) se reparte entre los PD conectados. Si la suma asignada supera el presupuesto del PSE, los puertos de menor prioridad pierden energía. Se recomienda mantener al menos 15-20 % de holgura para picos de encendido y futuras ampliaciones.",
+      "keyPoints": [
+        "Configura prioridad de puerto (critical, high, low) para proteger APs y cámaras críticas.",
+        "Incluye el consumo total de switches PoE en el dimensionamiento de la UPS del armario IDF/MDF."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Dimensionamiento PoE para una planta de oficinas",
+    "statement": "Un piso requiere alimentar 8 teléfonos IP (clase PoE 802.3af, reserva 7 W c/u), 4 puntos de acceso Wi-Fi 6 (802.3at, reserva 22 W c/u) y 3 cámaras PTZ exteriores (802.3at, reserva 25 W c/u). Calcula el presupuesto mínimo del switch con 20 % de margen.",
+    "steps": [
+      {
+        "step": "1. Sumar demanda de teléfonos IP",
+        "detail": "8 teléfonos x 7 W",
+        "result": "56 W"
+      },
+      {
+        "step": "2. Sumar demanda de puntos de acceso",
+        "detail": "4 APs x 22 W",
+        "result": "88 W"
+      },
+      {
+        "step": "3. Sumar demanda de cámaras PTZ",
+        "detail": "3 cámaras x 25 W",
+        "result": "75 W"
+      },
+      {
+        "step": "4. Calcular carga total y margen del 20 %",
+        "detail": "Carga base = 56 + 88 + 75 = 219 W. Con 20 % de margen: 219 x 1.20",
+        "result": "262.8 W (un switch con presupuesto de 370 W cumple con holgura)"
+      }
+    ],
+    "conclusion": "Un switch PoE+ de 24 puertos con presupuesto de 370 W cubre los 219 W requeridos y mantiene más del 40 % de reserva ante picos."
+  },
+  "diagrams": [
+    {
+      "title": "Distribución de presupuesto PoE en switch de acceso",
+      "caption": "Relación entre PSE, PD, pérdida en enlace y margen de reserva en el switch.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  UPS[\"UPS 1500 VA\"] --> SW[\"Switch PoE+ (PSE)\\nPresupuesto: 370 W\"]\n  SW -->|\"Cat6 - 802.3at (22 W)\"| AP1[\"AP Wi-Fi 6 (PD)\"]\n  SW -->|\"Cat6 - 802.3at (25 W)\"| CAM1[\"Cámara PTZ (PD)\"]\n  SW -->|\"Cat6 - 802.3af (7 W)\"| TEL1[\"Teléfono IP (PD)\"]"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "Tienes un switch de acceso SW-POE con varios enlaces de red activos hacia puntos de acceso y equipos terminales en el rack.",
+    "challenge": "Configura las interfaces FastEthernet/Gigabit del switch SW-POE (al menos 3 interfaces activas hacia los PD del piso) con direccionamiento coherente y verifica que el enlace hacia el router o núcleo esté activo y con conectividad IP.",
+    "hints": [
+      "Asigna la IP 10.41.0.2/24 en SW-POE o verifica la interfaz de gestión en la subred 10.41.0.0/24.",
+      "Asegúrate de que las interfaces hacia AP-1, CAM-1 y TEL-1 estén encendidas (status up) para entregar conectividad y energía.",
+      "Prueba conectividad mediante ping hacia la puerta de enlace 10.41.0.1."
+    ],
+    "solutionSummary": "En SW-POE habilita las interfaces hacia los tres dispositivos alimentados y configura la interfaz de gestión en 10.41.0.2/24 con puerta de enlace 10.41.0.1."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Sumar el consumo típico de la hoja técnica en lugar de la potencia reservada por clase PoE.",
+      "why": "El switch reserva potencia por clase IEEE o negociación LLDP; si un equipo pide clase 4 (30 W), descuenta 30 W aunque en reposo consuma 12 W.",
+      "fix": "Calcula siempre con la potencia máxima de la clase o la negociación LLDP-MED documentada."
+    },
+    {
+      "mistake": "Conectar más puertos PoE+ de los que soporta la fuente del chasis.",
+      "why": "Un switch de 24 puertos con fuente de 195 W solo puede alimentar 6 puertos a 30 W simultáneos.",
+      "fix": "Verifica el parámetro Total PoE Budget en vatios antes de comprar el equipo."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Cuál es la potencia máxima que entrega el PSE por puerto en IEEE 802.3at (PoE+)?",
+      "options": [
+        "15.4 W",
+        "30.0 W",
+        "60.0 W",
+        "90.0 W"
+      ],
+      "correctIndex": 1,
+      "explanation": "IEEE 802.3at (Type 2 / PoE+) entrega hasta 30 W en el puerto del switch (PSE), garantizando 25.5 W en el dispositivo alimentado (PD)."
+    },
+    {
+      "id": "q2",
+      "prompt": "¿Por qué conviene dejar un 15-20 % de margen en el presupuesto PoE?",
+      "options": [
+        "Porque el protocolo Ethernet consume potencia en capa 3",
+        "Para cubrir picos de arranque, degradación de fuente y ampliaciones",
+        "Porque PoE solo funciona al 50 % de su capacidad",
+        "Para evitar usar cables Cat6"
+      ],
+      "correctIndex": 1,
+      "explanation": "Al encenderse simultáneamente (por ejemplo tras un corte eléctrico), las cámaras y APs demandan corriente pico antes de estabilizarse."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "PSE (Power Sourcing Equipment)",
+      "definition": "Dispositivo de red, normalmente un switch o inyector, que suministra energía eléctrica por el cable Ethernet."
+    },
+    {
+      "term": "PD (Powered Device)",
+      "definition": "Equipo terminal alimentado mediante PoE, como puntos de acceso, teléfonos IP o cámaras."
+    },
+    {
+      "term": "Presupuesto PoE",
+      "definition": "Potencia eléctrica total en vatios que la fuente de un switch puede distribuir simultáneamente entre sus puertos."
+    }
+  ],
+  "sources": [
+    {
+      "title": "IEEE 802.3bt-2018 (4-Pair Power over Ethernet)",
+      "reference": "IEEE Std 802.3 Clause 145",
+      "url": "https://standards.ieee.org/ieee/802.3bt/7051/",
+      "verified": true
+    },
+    {
+      "title": "Link Layer Discovery Protocol (LLDP) for Media Endpoint Discovery",
+      "reference": "IEEE 802.1AB / ANSI/TIA-1057",
+      "url": "https://standards.ieee.org/ieee/802.1AB/6047/",
+      "verified": true
+    }
+  ]
+}

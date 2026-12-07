@@ -1,0 +1,115 @@
+{
+  "id": "E1.4",
+  "subject": "E",
+  "title": "Enrutamiento dinámico en WAN con OSPF",
+  "subtitle": "Intercambio de estados de enlace en área 0 entre múltiples sucursales",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en motor propio",
+  "labScenarioId": "lesson-e1-4",
+  "objectives": [
+    "Configurar OSPF en área 0 para interconectar múltiples sedes automáticamente.",
+    "Anunciar tanto los enlaces troncales WAN como las subredes LAN locales de cada sede.",
+    "Verificar convergencia de rutas mediante ping extremo a extremo."
+  ],
+  "prerequisites": [
+    "Direccionamiento IP y subredes punto a punto.",
+    "Concepto básico de tabla de enrutamiento."
+  ],
+  "theory": [
+    {
+      "title": "Por qué usar enrutamiento dinámico en WAN",
+      "level": "basico",
+      "body": "Mantener rutas estáticas manualmente en decenas de sucursales es propenso a errores y no reacciona ante caídas de enlaces. Protocolos dinámicos como OSPF (Open Shortest Path First) descubren vecinos, comparten la topología y recalculan rutas óptimas automáticamente.",
+      "keyPoints": [
+        "OSPF es un protocolo de estado de enlace que usa el algoritmo de Dijkstra (SPF).",
+        "El área 0 (0.0.0.0) es el área troncal obligatoria de OSPF."
+      ]
+    },
+    {
+      "title": "Adyacencias, Router ID y redes anunciadas",
+      "level": "intermedio",
+      "body": "Cada router OSPF se identifica con un Router ID único en formato IPv4 (ej. 1.1.1.1). Dos routers vecinos forman adyacencia cuando coinciden en área, subred y temporizadores Hello/Dead. Cada sede anuncia sus redes locales y los enlaces WAN hacia las demás sedes.",
+      "keyPoints": [
+        "Si un router olvida anunciar una subred LAN, las demás sedes no tendrán ruta de regreso."
+      ]
+    },
+    {
+      "title": "Métrica de costo y convergencia en enlaces WAN",
+      "level": "avanzado",
+      "body": "OSPF calcula el costo de cada interfaz inversamente proporcional al ancho de banda de referencia (Costo = BW_ref / BW_enlace). Ajustar el ancho de banda de referencia permite diferenciar enlaces FastEthernet, Gigabit y 10GbE.",
+      "keyPoints": [
+        "Rutas más rápidas reciben menor costo OSPF."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Interconexión OSPF de tres sedes",
+    "statement": "R-SEDE1 (10.14.1.0/24), R-SEDE2 (10.14.2.0/24) y R-SEDE3 (10.14.3.0/24) se unen mediante enlaces /30 en área 0.0.0.0. R-SEDE3 no tiene OSPF activo.",
+    "steps": [
+      {
+        "step": "1. Habilitar OSPF en R-SEDE3",
+        "detail": "Activar OSPF con Router ID 3.3.3.3 en área 0.0.0.0.",
+        "result": "Proceso OSPF iniciado."
+      },
+      {
+        "step": "2. Anunciar enlace WAN y LAN local",
+        "detail": "Agregar 10.14.23.0/30 y 10.14.3.0/24 a las redes OSPF de R-SEDE3.",
+        "result": "R-SEDE1 y R-SEDE2 aprenden 10.14.3.0/24; ping entre PC-SEDE1 y PC-SEDE3 exitoso."
+      }
+    ],
+    "conclusion": "Las tres sucursales convergen automáticamente sin rutas estáticas manuales."
+  },
+  "diagrams": [
+    {
+      "title": "Backbone OSPF Área 0 entre tres sedes",
+      "caption": "R-SEDE1, R-SEDE2 y R-SEDE3 comparten sus subredes mediante OSPF.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  PC1[\"PC-SEDE1\\n10.14.1.10/24\"] --> R1[\"R-SEDE1\"]\n  R1 -->|\"10.14.12.0/30\"| R2[\"R-SEDE2\"]\n  R2 -->|\"10.14.23.0/30\"| R3[\"R-SEDE3\"]\n  R3 --> PC3[\"PC-SEDE3\\n10.14.3.10/24\"]"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "R-SEDE1 y R-SEDE2 ya ejecutan OSPF en área 0.0.0.0, pero R-SEDE3 tiene OSPF deshabilitado, aislando a PC-SEDE3.",
+    "challenge": "Habilita OSPF en R-SEDE3 (área 0.0.0.0), anuncia 10.14.23.0/30 y 10.14.3.0/24 y verifica ping desde PC-SEDE1 hasta PC-SEDE3 (10.14.3.10).",
+    "hints": [
+      "En R-SEDE3 activa OSPF con área 0.0.0.0 y router-id 3.3.3.3.",
+      "Anuncia las redes 10.14.23.0/30 y 10.14.3.0/24."
+    ],
+    "solutionSummary": "Activa OSPF en R-SEDE3 anunciando 10.14.23.0/30 y 10.14.3.0/24 y comprueba ping de PC-SEDE1 a 10.14.3.10."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Anunciar solo la LAN local y olvidar el enlace WAN /30 en OSPF.",
+      "why": "Sin la red del enlace WAN incluida en OSPF, el router no envía paquetes Hello hacia su vecino.",
+      "fix": "Incluye tanto las subredes LAN como los prefijos de interconexión WAN."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué área OSPF actúa como troncal obligatorio al conectar múltiples áreas?",
+      "options": [
+        "Área 1",
+        "Área 0 (0.0.0.0)",
+        "Área 255",
+        "Área privada"
+      ],
+      "correctIndex": 1,
+      "explanation": "El área 0 (backbone area) interconecta todas las demás áreas OSPF."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "OSPF (Open Shortest Path First)",
+      "definition": "Protocolo de enrutamiento interior de estado de enlace estandarizado en RFC 2328."
+    }
+  ],
+  "sources": [
+    {
+      "title": "RFC 2328 — OSPF Version 2",
+      "reference": "IETF RFC 2328",
+      "url": "https://datatracker.ietf.org/doc/html/rfc2328",
+      "verified": true
+    }
+  ]
+}

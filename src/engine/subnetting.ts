@@ -461,3 +461,40 @@ export function summarizeSubnet(network: string, prefix: number): string {
   if (!info) return '—';
   return `${info.cidr} · ${info.mask} · hosts ${info.firstHost} – ${info.lastHost}`;
 }
+
+/**
+ * Expande una dirección IPv6 abreviada (ej. 2001:db8:1::10) a 8 hextetos de 4 dígitos hex.
+ */
+export function expandIpv6(address: string): string[] | null {
+  const clean = address.trim().toLowerCase().split('/')[0];
+  if (!clean) return null;
+  const parts = clean.split('::');
+  if (parts.length > 2) return null;
+  const left = parts[0] ? parts[0].split(':') : [];
+  const right = parts.length === 2 && parts[1] ? parts[1].split(':') : [];
+  const missing = 8 - (left.length + right.length);
+  if (parts.length === 1 && left.length !== 8) return null;
+  if (parts.length === 2 && missing < 1) return null;
+  const full =
+    parts.length === 2
+      ? [...left, ...Array<string>(missing).fill('0'), ...right]
+      : left;
+  if (full.length !== 8) return null;
+  const hexRe = /^[0-9a-f]{1,4}$/;
+  if (!full.every((h) => hexRe.test(h))) return null;
+  return full.map((h) => h.padStart(4, '0'));
+}
+
+export function isValidIpv6(address: string): boolean {
+  return expandIpv6(address) !== null;
+}
+
+export function ipv6SamePrefix(a: string, b: string, prefix: number): boolean {
+  if (prefix < 0 || prefix > 128) return false;
+  const ea = expandIpv6(a);
+  const eb = expandIpv6(b);
+  if (!ea || !eb) return false;
+  const bitsA = ea.map((h) => parseInt(h, 16).toString(2).padStart(16, '0')).join('');
+  const bitsB = eb.map((h) => parseInt(h, 16).toString(2).padStart(16, '0')).join('');
+  return bitsA.slice(0, prefix) === bitsB.slice(0, prefix);
+}

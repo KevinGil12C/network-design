@@ -1,0 +1,101 @@
+{
+  "id": "C6.4",
+  "subject": "C",
+  "title": "Correo electrónico: SMTP, MIME, POP3 e IMAP",
+  "subtitle": "Enviar y leer un correo con adjunto MIME verificando la entrega",
+  "support": "N",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en navegador",
+  "labScenarioId": "lesson-c6-4",
+  "objectives": [
+    "Diferenciar el protocolo de envío/relevo (SMTP) de los protocolos de lectura en buzón (POP3 e IMAP).",
+    "Explicar cómo MIME permite enviar adjuntos binarios y texto enriquecido sobre SMTP.",
+    "Activar el servidor de correo y validar la entrega de un mensaje entre cuentas."
+  ],
+  "prerequisites": [
+    "DNS MX (C6.1) y puertos TCP (C5.1)."
+  ],
+  "theory": [
+    {
+      "title": "Envío (SMTP) vs Lectura (POP3 / IMAP) (nivel básico)",
+      "level": "basico",
+      "body": "SMTP (TCP 25 / 587) envía y enruta el correo entre servidores. Para leer la bandeja de entrada, el usuario utiliza POP3 (TCP 110, pensado para descargar y borrar) o IMAP (TCP 143, pensado para sincronizar carpetas en múltiples dispositivos).",
+      "keyPoints": [
+        "SMTP = envío y transferencia entre servidores.",
+        "IMAP = sincronización en servidor; POP3 = descarga local."
+      ]
+    },
+    {
+      "title": "El estándar MIME para adjuntos (nivel intermedio)",
+      "level": "intermedio",
+      "body": "SMTP nació para texto ASCII de 7 bits. MIME (Multipurpose Internet Mail Extensions) añade cabeceras como Content-Type y Content-Transfer-Encoding (ej. Base64) para transportar archivos PDF, imágenes y acentos UTF-8 dentro del correo.",
+      "keyPoints": [
+        "Base64 convierte bytes binarios en texto ASCII seguro para SMTP."
+      ]
+    },
+    {
+      "title": "Flujo completo con DNS MX (nivel avanzado)",
+      "level": "avanzado",
+      "body": "Cuando ana@campus.local escribe a luis@otro.com, su servidor consulta el registro MX de otro.com, resuelve su A y abre una sesión SMTP para entregar el mensaje en el buzón destino.",
+      "keyPoints": [
+        "En producción, SMTP usa STARTTLS, SPF, DKIM y DMARC contra suplantación."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Envío de correo con adjunto MIME en campus.local",
+    "statement": "ana@campus.local envía un reporte PDF a luis@campus.local.",
+    "steps": [
+      { "step": "1. Codificación MIME", "detail": "El cliente empaqueta cuerpo + adjunto en multiparte Base64.", "result": "Mensaje MIME válido." },
+      { "step": "2. Envío SMTP y lectura IMAP", "detail": "SRV-CORREO recibe vía SMTP y lo deposita en el buzón de Luis para leerlo por IMAP.", "result": "Mensaje entregado." }
+    ],
+    "conclusion": "SMTP, MIME e IMAP trabajan juntos para enviar, adjuntar y sincronizar correo."
+  },
+  "diagrams": [
+    {
+      "title": "Flujo SMTP + MIME + IMAP/POP3",
+      "caption": "SMTP entrega al servidor; IMAP sincroniza buzones.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 130\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"110\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><rect x=\"24\" y=\"42\" width=\"130\" height=\"44\" rx=\"4\" fill=\"#0284c7\"/><text x=\"42\" y=\"68\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">Emisor (Ana)</text><rect x=\"245\" y=\"36\" width=\"150\" height=\"56\" rx=\"6\" fill=\"#059669\"/><text x=\"272\" y=\"60\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">SRV-CORREO</text><text x=\"264\" y=\"76\" fill=\"#d1fae5\" font-size=\"9\">Buzones + MIME</text><rect x=\"486\" y=\"42\" width=\"130\" height=\"44\" rx=\"4\" fill=\"#7c3aed\"/><text x=\"498\" y=\"68\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">Receptor (Luis)</text><text x=\"162\" y=\"46\" fill=\"#38bdf8\" font-size=\"10\">SMTP 25 →</text><text x=\"402\" y=\"46\" fill=\"#ddd6fe\" font-size=\"10\">← IMAP 143</text></svg>"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "SRV-CORREO tiene el servicio desactivado y su buzón está vacío.",
+    "challenge": "Activa el servidor de correo en SRV-CORREO y entrega al menos un mensaje entre ana@campus.local y luis@campus.local.",
+    "hints": ["Abre SRV-CORREO → Servicios → Correo, actívalo y envía un mensaje desde el cliente o carga la solución tras revisar pistas."],
+    "solutionSummary": "SRV-CORREO activo con el mensaje entregado en el buzón."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Configurar SMTP (puerto 25/587) para intentar leer correos.",
+      "why": "SMTP solo sirve para enviar; para leer se usa IMAP o POP3.",
+      "fix": "Usa SMTP para saliente e IMAP (143/993) para entrante."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "c64-q1",
+      "prompt": "¿Qué extensión permite adjuntar archivos binarios (PDF, imágenes) en un correo SMTP?",
+      "options": ["ICMP", "MIME", "ARP", "VLAN"],
+      "correctIndex": 1,
+      "explanation": "MIME codifica adjuntos binarios (típicamente en Base64) dentro del mensaje SMTP."
+    }
+  ],
+  "glossary": [
+    { "term": "MIME", "definition": "Multipurpose Internet Mail Extensions: estándar para adjuntos y contenido multimedia en correo." }
+  ],
+  "sources": [
+    {
+      "title": "RFC 5321 — Simple Mail Transfer Protocol (SMTP)",
+      "reference": "IETF RFC 5321",
+      "url": "https://datatracker.ietf.org/doc/html/rfc5321",
+      "verified": true
+    },
+    {
+      "title": "RFC 2045 — Multipurpose Internet Mail Extensions (MIME) Part One",
+      "reference": "IETF RFC 2045",
+      "url": "https://datatracker.ietf.org/doc/html/rfc2045",
+      "verified": true
+    }
+  ]
+}

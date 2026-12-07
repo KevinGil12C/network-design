@@ -1,0 +1,113 @@
+{
+  "id": "D6.2.2",
+  "subject": "D",
+  "title": "Hardening de servidores Linux y servicio SSH",
+  "subtitle": "Cierre de demonios innecesarios, firewall de host y aseguramiento de OpenSSH (sin root, llaves públicas)",
+  "support": "N",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en motor propio",
+  "labScenarioId": "lesson-d6-2-2",
+  "objectives": [
+    "Inventariar y apagar demonios de red innecesarios (HTTP, fileServer) en un servidor Linux.",
+    "Endurecer la configuración de SSH (`PermitRootLogin no`, autenticación por clave pública en lugar de contraseña).",
+    "Combinar endurecimiento local del servidor con reglas de firewall perimetral."
+  ],
+  "prerequisites": [
+    "Políticas SSH (A1.6) y auditoría de servicios (D2.1)."
+  ],
+  "theory": [
+    {
+      "title": "Principio de servidor minimalista en Linux",
+      "level": "basico",
+      "body": "Un servidor Linux en producción solo debe ejecutar los servicios estrictamente necesarios para su rol. Si solo actúa como nodo de cálculo o base de datos, tener encendidos HTTP (puerto 80) o servidores de archivos (SFTP/FTP) consume recursos y abre vectores innecesarios.",
+      "keyPoints": [
+        "En Linux real se auditan puertos con `ss -tulpn` y se desactivan servicios con `systemctl disable --now`."
+      ]
+    },
+    {
+      "title": "Endurecimiento de OpenSSH (`/etc/ssh/sshd_config`)",
+      "level": "intermedio",
+      "body": "Controles esenciales en SSH: 1) `PermitRootLogin no` (obliga a iniciar con usuario nominal y auditable y usar `sudo`), 2) `PasswordAuthentication no` + `PubkeyAuthentication yes` (elimina fuerza bruta de contraseñas), 3) `AllowUsers` restringido y 4) Firewall (`nftables`/`ufw`) permitiendo puerto 22 solo desde la subred administrativa.",
+      "keyPoints": [
+        "Verifica la sintaxis con `sshd -t` antes de recargar el servicio SSH para no quedarte fuera."
+      ]
+    },
+    {
+      "title": "Actualizaciones de seguridad y Fail2ban / MAC",
+      "level": "avanzado",
+      "body": "Activa actualizaciones desatendidas de seguridad, perfiles de Control de Acceso Obligatorio (AppArmor / SELinux en modo enforcing) y protección contra fuerza bruta.",
+      "keyPoints": [
+        "No elimines tu única llave pública autorizada antes de probar el nuevo acceso en una segunda terminal."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Endurecimiento de SRV-LINUX-HARD",
+    "statement": "SRV-LINUX-HARD tiene HTTP y fileServer activos sin necesidad, y permite `ssh-root-login=yes` sin requerir llave pública.",
+    "steps": [
+      {
+        "step": "1. Apagar servicios sobrantes",
+        "detail": "Desactivar services.http y services.fileServer en SRV-LINUX-HARD.",
+        "result": "Solo SSH necesario permanece escuchando."
+      },
+      {
+        "step": "2. Endurecer SSH",
+        "detail": "Configurar ssh-root-login=no;ssh-pubkey-only=yes.",
+        "result": "Servidor Linux endurecido."
+      }
+    ],
+    "conclusion": "El servidor expone únicamente el servicio SSH endurecido."
+  },
+  "diagrams": [
+    {
+      "title": "Endurecimiento de SRV-LINUX-HARD",
+      "caption": "Servicios innecesarios deshabilitados y SSH restringido a llaves públicas sin root.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  ADM[\"Subred Admin 10.62.0.0/24\"] -->|\"SSH (Llave Pública, sin root)\"| SRV[\"SRV-LINUX-HARD\\nHTTP OFF | fileServer OFF\"]"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "SRV-LINUX-HARD tiene HTTP y fileServer activos innecesariamente y SSH permite login root por contraseña.",
+    "challenge": "Desactiva HTTP y fileServer en SRV-LINUX-HARD, mantén SSH activo y registra ssh-root-login=no;ssh-pubkey-only=yes en sus notas.",
+    "hints": [
+      "Pon services.http.enabled = false y services.fileServer.enabled = false en SRV-LINUX-HARD.",
+      "Actualiza notes a ssh-root-login=no;ssh-pubkey-only=yes;unused-services=disabled."
+    ],
+    "solutionSummary": "Apaga HTTP y fileServer en SRV-LINUX-HARD y configura ssh-root-login=no;ssh-pubkey-only=yes."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Desactivar autenticación por contraseña en SSH sin haber copiado y probado primero la llave pública en `~/.ssh/authorized_keys`.",
+      "why": "Bloquea inmediatamente todo acceso remoto al servidor.",
+      "fix": "Prueba el inicio de sesión con llave pública en una nueva sesión antes de cerrar la sesión actual."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué directiva en `/etc/ssh/sshd_config` impide iniciar sesión directamente como superusuario `root`?",
+      "options": [
+        "PermitRootLogin no",
+        "AllowRoot yes",
+        "Port 80",
+        "UseDNS yes"
+      ],
+      "correctIndex": 0,
+      "explanation": "`PermitRootLogin no` obliga a entrar con cuenta personal auditada y elevar privilegios con `sudo`."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "OpenSSH",
+      "definition": "Implementación libre estándar del protocolo Secure Shell para administración remota cifrada."
+    }
+  ],
+  "sources": [
+    {
+      "title": "OpenSSH Manual — sshd_config(5)",
+      "reference": "OpenBSD / OpenSSH Docs",
+      "url": "https://man.openbsd.org/sshd_config",
+      "verified": true
+    }
+  ]
+}

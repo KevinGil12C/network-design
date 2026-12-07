@@ -1,0 +1,113 @@
+{
+  "id": "D5.1.1",
+  "subject": "D",
+  "title": "Firewall UTM y política de denegación por defecto",
+  "subtitle": "Whitelist explícita de servicios autorizados (HTTPS 443) y cierre obligatorio deny any any",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en motor propio",
+  "labScenarioId": "lesson-d5-1-1",
+  "objectives": [
+    "Aplicar el principio de denegación por defecto (default deny / whitelist) en un firewall perimetral.",
+    "Combinar reglas de permiso específicas (TCP 443) con cierre explícito de bloqueo general.",
+    "Distinguir un firewall clásico de estado (stateful) frente a un UTM (Unified Threat Management)."
+  ],
+  "prerequisites": [
+    "Listas de control de acceso ACL (D2.5)."
+  ],
+  "theory": [
+    {
+      "title": "Denegación por defecto vs permiso por defecto",
+      "level": "basico",
+      "body": "Una política de 'permitir todo y bloquear lo malo' (blacklist) siempre llega tarde ante puertos o servicios nuevos. La práctica segura es denegación por defecto: todo tráfico no autorizado explícitamente queda bloqueado al final de la tabla de reglas.",
+      "keyPoints": [
+        "Primero van las excepciones autorizadas (ej. allow TCP 443 a DMZ); al final, deny any any."
+      ]
+    },
+    {
+      "title": "Capacidades UTM (Unified Threat Management)",
+      "level": "intermedio",
+      "body": "Un firewall UTM consolida en un solo equipo perimetral: firewall stateful, inspección profunda de paquetes (DPI), IPS, filtrado web por categorías, antimalware en tránsito y terminación VPN.",
+      "keyPoints": [
+        "En redes de laboratorio/producción libres puede implementarse con nftables/OPNsense/pfSense."
+      ]
+    },
+    {
+      "title": "Zona DMZ y segmentación perimetral",
+      "level": "avanzado",
+      "body": "Los servidores expuestos (como SRV-DMZ en 10.51.2.10) se ubican en una Zona Desmilitarizada (DMZ) separada de la LAN interna (10.51.1.0/24). Si el servidor web es comprometido, el firewall impide que el atacante salte directamente a las estaciones internas.",
+      "keyPoints": [
+        "Registra las denegaciones de la regla final para detectar sondeos."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Configuración deny-by-default en FW-UTM",
+    "statement": "PC-LAN (10.51.1.10) debe alcanzar SRV-DMZ (10.51.2.10) únicamente por HTTPS (443).",
+    "steps": [
+      {
+        "step": "1. Regla explícita de permiso",
+        "detail": "allow tcp puerto 443 de 10.51.1.0/24 a 10.51.2.10.",
+        "result": "HTTPS autorizado."
+      },
+      {
+        "step": "2. Regla de cierre por defecto",
+        "detail": "deny any de 0.0.0.0/0 a 0.0.0.0/0 y activar firewallEnabled.",
+        "result": "Solo pasa lo autorizado."
+      }
+    ],
+    "conclusion": "La combinación allow específico + deny final implementa lista blanca estricta."
+  },
+  "diagrams": [
+    {
+      "title": "Política deny-by-default en FW-UTM",
+      "caption": "Regla 1 permite TCP 443; Regla 2 deniega el resto.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  LAN[\"PC-LAN\\n10.51.1.10\"] --> FW[\"FW-UTM\\n1) ALLOW 443\\n2) DENY ANY\"]\n  FW -->|\"Solo 443\"| DMZ[\"SRV-DMZ\\n10.51.2.10\"]"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "FW-UTM tiene el firewall apagado entre PC-LAN (10.51.1.0/24) y SRV-DMZ (10.51.2.10).",
+    "challenge": "Activa firewallEnabled en FW-UTM, permite TCP 443 hacia 10.51.2.10 y agrega la regla final deny any 0.0.0.0/0 -> 0.0.0.0/0.",
+    "hints": [
+      "Habilita firewallEnabled en FW-UTM.",
+      "Añade allow tcp 443 de 10.51.1.0/24 a 10.51.2.10 y luego deny any 0.0.0.0/0 -> 0.0.0.0/0."
+    ],
+    "solutionSummary": "Activa FW-UTM con allow TCP 443 y deny any 0.0.0.0/0."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Colocar la regla deny any al principio de la lista.",
+      "why": "Bloquea el 100 % del tráfico incluyendo HTTPS 443.",
+      "fix": "Coloca las reglas allow arriba y deny any siempre al final."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Por qué se prefiere 'denegación por defecto' frente a 'permitir por defecto' en un firewall?",
+      "options": [
+        "Porque consume menos cables",
+        "Porque bloquea automáticamente todo puerto o servicio nuevo no autorizado explícitamente",
+        "Porque desactiva el DNS",
+        "Porque permite todo el tráfico UDP"
+      ],
+      "correctIndex": 1,
+      "explanation": "La lista blanca reduce al mínimo la exposición de puertos imprevistos."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "DMZ (Zona Desmilitarizada)",
+      "definition": "Subred aislada donde se alojan servidores accesibles desde el exterior sin acceso directo a la LAN interna."
+    }
+  ],
+  "sources": [
+    {
+      "title": "NIST SP 800-41 Rev. 1 — Guidelines on Firewalls and Firewall Policy",
+      "reference": "NIST SP 800-41",
+      "url": "https://csrc.nist.gov/publications/detail/sp/800-41/rev-1/final",
+      "verified": true
+    }
+  ]
+}

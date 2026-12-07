@@ -1,0 +1,113 @@
+{
+  "id": "A5.3",
+  "subject": "A",
+  "title": "Proyecto IoT integral: edificio inteligente y telemetría",
+  "subtitle": "Integración extremo a extremo de sensores, gateway, servidor MQTT/HTTP, panel de operador y registro de fallas",
+  "support": "N",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en motor propio",
+  "labScenarioId": "lesson-a5-3",
+  "objectives": [
+    "Integrar la cadena completa de un sistema IoT: sensores -> gateway -> servidor de telemetría -> panel de operador.",
+    "Habilitar observabilidad del servicio (panel web) y bitácora de eventos (Syslog) en el gateway.",
+    "Verificar conectividad de sensores activos y registro oportuno cuando un nodo falla."
+  ],
+  "prerequisites": [
+    "Requisitos y gestión IoT (A5.1, A5.2) y gestión de servicios/Syslog (A3.2, A3.4)."
+  ],
+  "theory": [
+    {
+      "title": "Arquitectura en 4 capas de un proyecto IoT",
+      "level": "basico",
+      "body": "Un proyecto IoT completo de edificio inteligente integra: 1) Capa de percepción (sensores de clima, energía, ocupación), 2) Capa de red/borde (gateway IoT que concentra y enruta), 3) Capa de plataforma (servidor/broker MQTT y almacenamiento) y 4) Capa de aplicación (panel HTTP de visualización y alertas para el operador).",
+      "keyPoints": [
+        "El gateway desacopla la red de sensores del segmento de servidores y panel."
+      ]
+    },
+    {
+      "title": "Observabilidad: telemetría + bitácora de fallas",
+      "level": "intermedio",
+      "body": "Mientras el sensor sano (SENSOR-CLIMA) envía lecturas continuas al servidor SRV-IOT-MQTT para mostrarse en PANEL-OPERADOR, el gateway GW-EDIFICIO supervisa los tiempos de espera (timeouts) y registra en Syslog cualquier desconexión (como SENSOR-ENERGIA caído) para acción inmediata de mantenimiento.",
+      "keyPoints": [
+        "Separar el plano de telemetría (datos) del plano de salud/alertas (Syslog/SNMP) garantiza diagnóstico rápido."
+      ]
+    },
+    {
+      "title": "Cierre y documentación de operación IoT",
+      "level": "avanzado",
+      "body": "La entrega formal del proyecto IoT incluye topología, mapa de VLAN/IP, formatos de payload (ej. JSON sobre MQTT/TLS), umbrales de alarma y procedimientos ante falla de sensor o gateway.",
+      "keyPoints": [
+        "En despliegues reales se protege el broker MQTT con TLS (puerto 8883) y certificados o tokens por dispositivo."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Puesta en marcha de edificio inteligente en GW-EDIFICIO",
+    "statement": "SENSOR-CLIMA envía telemetría hacia SRV-IOT-MQTT, pero el panel web HTTP de SRV-IOT-MQTT y el Syslog de GW-EDIFICIO están apagados ante la caída de SENSOR-ENERGIA.",
+    "steps": [
+      {
+        "step": "1. Activar panel HTTP en SRV-IOT-MQTT",
+        "detail": "Habilitar services.http para exponer el tablero hacia PANEL-OPERADOR.",
+        "result": "Panel de edificio inteligente operativo."
+      },
+      {
+        "step": "2. Activar Syslog en GW-EDIFICIO y validar telemetría",
+        "detail": "Habilitar syslog en GW-EDIFICIO con el aviso de SENSOR-ENERGIA y verificar ping SENSOR-CLIMA -> SRV-IOT-MQTT.",
+        "result": "Telemetría activa y falla registrada."
+      }
+    ],
+    "conclusion": "El edificio inteligente queda operativo con visualización en tiempo real y detección de fallas."
+  },
+  "diagrams": [
+    {
+      "title": "Arquitectura completa de edificio inteligente IoT",
+      "caption": "Sensores hacia GW-EDIFICIO, servidor SRV-IOT-MQTT y tablero PANEL-OPERADOR.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  S1[\"SENSOR-CLIMA (OK)\"] --> GW[\"GW-EDIFICIO\\n(Syslog Alert)\"]\n  S2[\"SENSOR-ENERGIA\"] -.->|\"DOWN\"| GW\n  GW --> SRV[\"SRV-IOT-MQTT\\n(Panel HTTP)\"]\n  SRV --> PAN[\"PANEL-OPERADOR\"]"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "El sistema IoT del edificio tiene apagado el panel web en SRV-IOT-MQTT y el servicio Syslog en GW-EDIFICIO.",
+    "challenge": "Habilita el servicio HTTP en SRV-IOT-MQTT, activa Syslog en GW-EDIFICIO registrando la alerta de SENSOR-ENERGIA y verifica conectividad de SENSOR-CLIMA hacia SRV-IOT-MQTT.",
+    "hints": [
+      "Activa services.http.enabled = true en SRV-IOT-MQTT.",
+      "Activa services.syslog.enabled = true con una entrada de alerta en GW-EDIFICIO."
+    ],
+    "solutionSummary": "Habilita HTTP en SRV-IOT-MQTT y Syslog en GW-EDIFICIO verificando ping de SENSOR-CLIMA a SRV-IOT-MQTT."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Desplegar sensores y servidores sin alertas ante desconexión silenciosa.",
+      "why": "Un sensor apagado deja el panel mostrando el último valor antiguo (stale data) sin que nadie note la falla.",
+      "fix": "Implementa mensajes LWT (Last Will and Testament) en MQTT o alertas de timeout en el gateway."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué función cumple el mensaje LWT (Last Will and Testament) en MQTT para gestión IoT?",
+      "options": [
+        "Cifrar la contraseña Wi-Fi",
+        "Notificar automáticamente a los suscriptores si un sensor se desconecta abruptamente sin cerrar sesión",
+        "Asignar direcciones IPv6",
+        "Comprimir imágenes de cámaras"
+      ],
+      "correctIndex": 1,
+      "explanation": "El broker publica el mensaje LWT cuando detecta que el sensor dejó de enviar keepalives."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "MQTT",
+      "definition": "Protocolo ligero de mensajería publish/subscribe sobre TCP muy usado en telemetría IoT."
+    }
+  ],
+  "sources": [
+    {
+      "title": "OASIS MQTT Version 5.0 Specification",
+      "reference": "OASIS Standard MQTT v5.0",
+      "url": "https://docs.oasis-open.org/mqtt/mqtt/v5.0/mqtt-v5.0.html",
+      "verified": true
+    }
+  ]
+}

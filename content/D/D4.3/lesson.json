@@ -1,0 +1,138 @@
+{
+  "id": "D4.3",
+  "subject": "D",
+  "title": "Autenticación robusta y factores MFA",
+  "subtitle": "Clasificación de factores (algo que sabes, tienes, eres), contraseñas únicas vs MFA y resistencia a phishing",
+  "support": "G",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada con evaluación",
+  "objectives": [
+    "Clasificar correctamente los tres factores clásicos de autenticación (conocimiento, posesión e inherencia).",
+    "Explicar por qué dos elementos del mismo tipo (ej. contraseña + PIN) no constituyen verdadera autenticación multifactor (MFA).",
+    "Comparar métodos MFA (SMS vs TOTP vs FIDO2/Passkeys) frente a ataques de phishing."
+  ],
+  "prerequisites": [
+    "Servicios de seguridad (D2.4)."
+  ],
+  "theory": [
+    {
+      "title": "Los tres factores de autenticación",
+      "level": "basico",
+      "body": "La autenticación verifica la identidad mediante tres categorías independientes: 1) Algo que sabes (conocimiento: contraseña, frase de paso, PIN), 2) Algo que tienes (posesión: llave FIDO2, tarjeta inteligente, app TOTP en móvil), 3) Algo que eres (inherencia: biometría como huella dactilar o reconocimiento facial).",
+      "keyPoints": [
+        "MFA exige combinar al menos DOS categorías DISTINTAS (ej. contraseña + llave FIDO2)."
+      ]
+    },
+    {
+      "title": "Debilidad de contraseñas solas y falsos MFA",
+      "level": "intermedio",
+      "body": "Pedir contraseña + pregunta secreta ('nombre de tu mascota') sigue siendo autenticación de un solo factor (ambas son 'algo que sabes'). Con reutilización de contraseñas y filtraciones masivas, una contraseña sola es insuficiente.",
+      "keyPoints": [
+        "Usa contraseñas largas y únicas por servicio mediante un gestor de contraseñas."
+      ]
+    },
+    {
+      "title": "Resistencia a phishing: FIDO2/WebAuthn vs SMS",
+      "level": "avanzado",
+      "body": "Los códigos por SMS sufren riesgo de SIM swapping e interceptación; los códigos TOTP pueden ser reenviados en un sitio phishing en tiempo real. En cambio, FIDO2/WebAuthn (llaves físicas o Passkeys) vinculan criptográficamente la respuesta al dominio real, bloqueando el phishing automático.",
+      "keyPoints": [
+        "En servidores Linux/SSH, usar llaves públicas SSH con frase de paso equivale a posesión + conocimiento."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Evaluación de tres combinaciones de acceso",
+    "statement": "Evalúa: A) Contraseña + PIN; B) Contraseña + código TOTP de app; C) Llave FIDO2 + huella dactilar.",
+    "steps": [
+      {
+        "step": "1. Evaluar A (Contraseña + PIN)",
+        "detail": "Ambos son factor de conocimiento ('algo que sabes').",
+        "result": "NO es MFA real (solo 1 categoría)."
+      },
+      {
+        "step": "2. Evaluar B y C",
+        "detail": "B combina conocimiento + posesión; C combina posesión + inherencia.",
+        "result": "Ambos son MFA válidos (y C es resistente a phishing)."
+      }
+    ],
+    "conclusion": "El verdadero MFA combina factores independientes."
+  },
+  "diagrams": [
+    {
+      "title": "Tres factores de autenticación multifactor (MFA)",
+      "caption": "MFA real requiere combinar al menos dos categorías distintas.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  MFA[\"MFA Real (>= 2 categorías)\"] --> S[\"Algo que SABES\\n(Contraseña / Frase)\"]\n  MFA --> T[\"Algo que TIENES\\n(Llave FIDO2 / TOTP)\"]\n  MFA --> E[\"Algo que ERES\\n(Huella / Rostro)\"]"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Clasifica los factores de autenticación y evalúa combinaciones MFA.",
+    "tasks": [
+      {
+        "id": "d43-t1",
+        "prompt": "Un portal pide contraseña y luego una respuesta a tu pregunta secreta favorita. ¿Constituye esto autenticación multifactor (MFA) real?",
+        "kind": "choice",
+        "choices": [
+          "Sí, porque pide dos cosas diferentes",
+          "No, porque ambos pertenecen al mismo factor de conocimiento ('algo que sabes')",
+          "Sí, si la pregunta tiene más de 10 letras",
+          "Solo en redes Wi-Fi"
+        ],
+        "expectedChoiceIndex": 1,
+        "hint": "MFA exige categorías independientes (saber, tener, ser).",
+        "feedbackOk": "Correcto: dos preguntas o contraseñas siguen siendo un único factor de conocimiento.",
+        "feedbackError": "Tanto contraseña como pregunta secreta pertenecen al mismo factor ('algo que sabes')."
+      },
+      {
+        "id": "d43-t2",
+        "prompt": "¿Qué combinación clasifica correctamente los tres factores: Conocimiento, Posesión e Inherencia?",
+        "kind": "choice",
+        "choices": [
+          "PIN / Contraseña (Conocimiento), Llave FIDO2 / App TOTP (Posesión), Huella dactilar (Inherencia)",
+          "Huella (Conocimiento), Contraseña (Posesión), Llave USB (Inherencia)",
+          "SMS (Inherencia), PIN (Posesión), Rostro (Conocimiento)",
+          "Todas son posesión"
+        ],
+        "expectedChoiceIndex": 0,
+        "hint": "Asocia saber -> PIN/clave, tener -> token/llave, ser -> biometría.",
+        "feedbackOk": "Exacto: Conocimiento = secreto memorizado; Posesión = dispositivo/token; Inherencia = biometría.",
+        "feedbackError": "Revisa: saber = contraseña/PIN, tener = llave/token, ser = biometría."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Almacenar contraseñas en base de datos cifradas de forma reversible o en texto claro.",
+      "why": "Una filtración de la base de datos expone inmediatamente todas las claves.",
+      "fix": "Usa funciones de derivación lentas con sal única (Argon2id, bcrypt, scrypt)."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué método MFA ofrece mayor resistencia nativa frente a páginas falsas de phishing?",
+      "options": [
+        "Código por SMS",
+        "FIDO2 / WebAuthn (llaves de seguridad o Passkeys vinculadas al origen)",
+        "Pregunta secreta",
+        "Correo sin cifrar"
+      ],
+      "correctIndex": 1,
+      "explanation": "FIDO2 verifica criptográficamente el dominio real del sitio, impidiendo autenticar ante dominios suplantados."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "TOTP (Time-based One-Time Password)",
+      "definition": "Código temporal de un solo uso generado cada 30 segundos mediante secreto compartido y hora actual (RFC 6238)."
+    }
+  ],
+  "sources": [
+    {
+      "title": "NIST SP 800-63B — Digital Identity Guidelines: Authentication and Lifecycle Management",
+      "reference": "NIST SP 800-63B",
+      "url": "https://pages.nist.gov/800-63-3/sp800-63b.html",
+      "verified": true
+    }
+  ]
+}

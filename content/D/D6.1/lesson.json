@@ -1,0 +1,138 @@
+{
+  "id": "D6.1",
+  "subject": "D",
+  "title": "Seguridad en virtualización y contenedores",
+  "subtitle": "Aislamiento de cargas de trabajo, mínimo privilegio en Docker/hipervisores y prevención de escape",
+  "support": "G",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada con evaluación",
+  "objectives": [
+    "Comparar el aislamiento de máquinas virtuales (hipervisor + kernel propio) frente a contenedores (namespaces/cgroups sobre kernel compartido).",
+    "Identificar configuraciones peligrosas en contenedores (ej. `--privileged`, usuario `root`, montaje del socket Docker).",
+    "Aplicar controles defensivos: usuario no-root, capacidades Linux mínimas (`cap-drop=ALL`) y redes aisladas."
+  ],
+  "prerequisites": [
+    "Conceptos básicos de sistemas operativos Linux y redes virtuales."
+  ],
+  "theory": [
+    {
+      "title": "Máquinas virtuales vs Contenedores",
+      "level": "basico",
+      "body": "Una Máquina Virtual (VM) emula hardware virtual y ejecuta su propio sistema operativo completo aislado mediante un hipervisor. Un contenedor (Docker/OCI) comparte el kernel del sistema operativo anfitrión, aislando procesos mediante namespaces y limitando CPU/RAM con cgroups. Por ello los contenedores son más ligeros, pero comparten superficie de kernel.",
+      "keyPoints": [
+        "Nunca mezcles cargas de distinta criticidad sin límites de recursos ni aislamiento de red."
+      ]
+    },
+    {
+      "title": "Riesgos críticos en privilegios de contenedores",
+      "level": "intermedio",
+      "body": "Ejecutar un contenedor con `--privileged` desactiva prácticamente todo el aislamiento y otorga acceso directo a dispositivos del host. Montar `/var/run/docker.sock` dentro de un contenedor permite al contenedor crear otros contenedores privilegiados y tomar control total del servidor anfitrión.",
+      "keyPoints": [
+        "En Docker/OCI aplica siempre: usuario no-root (`USER`), `--cap-drop=ALL` añadiendo solo las capacidades necesarias (ej. `NET_ADMIN` únicamente si emula red), y `--read-only` cuando sea posible."
+      ]
+    },
+    {
+      "title": "Aislamiento de red en laboratorios de contenedores",
+      "level": "avanzado",
+      "body": "Para entornos de laboratorio como el agente de emulación de este proyecto, las redes virtuales se aíslan en bridges internos dedicados sin exponer puertos innecesarios hacia la red física ni usar `--network host` indiscriminadamente.",
+      "keyPoints": [
+        "Escanea imágenes base contra vulnerabilidades CVE y fija versiones exactas en lugar de `:latest`."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Revisión de seguridad de un despliegue de contenedores",
+    "statement": "Un archivo de despliegue lanza una app web con `privileged: true`, usuario `root` y volumen `/var/run/docker.sock:/var/run/docker.sock`.",
+    "steps": [
+      {
+        "step": "1. Señalar tres riesgos críticos",
+        "detail": "1) `privileged: true` rompe aislamiento; 2) `root` facilita escalamiento; 3) montar `docker.sock` entrega control del host.",
+        "result": "Tres hallazgos graves detectados."
+      },
+      {
+        "step": "2. Remediar con mínimo privilegio",
+        "detail": "Quitar `privileged` y `docker.sock`, definir `USER 1000` y `cap_drop: [ALL]`.",
+        "result": "Carga aislada de forma segura."
+      }
+    ],
+    "conclusion": "El aislamiento de contenedores exige retirar privilegios innecesarios explícitamente."
+  },
+  "diagrams": [
+    {
+      "title": "Comparativa de aislamiento VM vs Contenedor endurecido",
+      "caption": "Contenedor con mínimo privilegio frente a VM con hipervisor.",
+      "kind": "mermaid",
+      "code": "flowchart TB\n  HOST[\"Host Físico\"] --> HYP[\"Hipervisor -> VM (Kernel propio)\"]\n  HOST --> KER[\"Kernel Compartido -> Contenedor (Non-Root + CapDrop ALL + Red Aislada)\"]"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Identifica los riesgos de aislamiento y privilegios en virtualización y contenedores.",
+    "tasks": [
+      {
+        "id": "d61-t1",
+        "prompt": "Un contenedor de aplicación web se ejecuta con la bandera `--privileged` y monta `/var/run/docker.sock`. ¿Cuál es el riesgo principal?",
+        "kind": "choice",
+        "choices": [
+          "Ninguno, Docker aísla siempre al 100 %",
+          "Un compromiso de la app web permite escapar del contenedor y controlar el servidor host completo",
+          "Solo consume más espacio en disco",
+          "Impide que funcione HTTPS"
+        ],
+        "expectedChoiceIndex": 1,
+        "hint": "`--privileged` y `docker.sock` otorgan control administrativo sobre el host.",
+        "feedbackOk": "Correcto: ambos rompen el aislamiento y permiten toma de control del anfitrión.",
+        "feedbackError": "Tanto `--privileged` como montar `docker.sock` permiten escapar del contenedor hacia el host."
+      },
+      {
+        "id": "d61-t2",
+        "prompt": "¿Qué buena práctica reduce el impacto si un proceso dentro de un contenedor es comprometido?",
+        "kind": "choice",
+        "choices": [
+          "Ejecutar con usuario no privilegiado (non-root), `--cap-drop=ALL` y red aislada",
+          "Usar siempre `USER root`",
+          "Compartir `--network=host` con todas las apps",
+          "Desactivar límites de memoria cgroups"
+        ],
+        "expectedChoiceIndex": 0,
+        "hint": "Aplica mínimo privilegio en usuario, capacidades y red.",
+        "feedbackOk": "Exacto: usuario no-root, capacidades mínimas y red aislada contienen el impacto.",
+        "feedbackError": "El hardening de contenedores exige usuario no-root, cap-drop y aislamiento de red."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Resolver cualquier error de permisos en Docker añadiendo `privileged: true`.",
+      "why": "Equivale a dar permisos totales de root sobre todo el hardware del host.",
+      "fix": "Otorga únicamente la capacidad Linux puntual necesaria o ajusta permisos de archivo."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué mecanismo del kernel Linux limita la memoria y CPU que puede consumir un contenedor evitando denegación de servicio al host?",
+      "options": [
+        "cgroups (Control Groups)",
+        "ARP",
+        "BGP",
+        "SNMP"
+      ],
+      "correctIndex": 0,
+      "explanation": "Los cgroups controlan y limitan cuotas de recursos (CPU, RAM, I/O) por contenedor."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Escape de contenedor",
+      "definition": "Situación en la que un proceso rompe el aislamiento del contenedor y obtiene acceso o ejecución en el sistema operativo anfitrión."
+    }
+  ],
+  "sources": [
+    {
+      "title": "NIST SP 800-190 — Application Container Security Guide",
+      "reference": "NIST SP 800-190",
+      "url": "https://csrc.nist.gov/publications/detail/sp/800-190/final",
+      "verified": true
+    }
+  ]
+}

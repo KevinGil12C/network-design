@@ -1,0 +1,158 @@
+{
+  "id": "B5.2",
+  "subject": "B",
+  "title": "Propuesta económica y costo total de propiedad (TCO)",
+  "subtitle": "Cálculo de CAPEX, OPEX, subtotales por partida, impuestos y presupuesto total",
+  "support": "N",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada con evaluación",
+  "objectives": [
+    "Desglosar una propuesta económica en partidas de equipamiento, cableado, mano de obra y servicios.",
+    "Calcular correctamente subtotales, IVA/impuestos y costo total de propiedad (TCO).",
+    "Distinguir entre inversión inicial (CAPEX) y gastos operativos recurrentes (OPEX)."
+  ],
+  "prerequisites": [
+    "Comprensión básica de una lista de materiales (BOM).",
+    "Aritmética porcentual."
+  ],
+  "theory": [
+    {
+      "title": "CAPEX vs. OPEX en proyectos de red",
+      "level": "basico",
+      "body": "El costo de una red no termina al comprar los switches. El CAPEX (Capital Expenditure) agrupa la inversión inicial en hardware, cableado pasivo, racks, UPS e instalación. El OPEX (Operational Expenditure) incluye pagos recurrentes: enlaces WAN mensuales, licencias anuales de soporte/seguridad, electricidad y mantenimiento.",
+      "keyPoints": [
+        "Comparar dos ofertas solo por CAPEX puede resultar engañoso si una exige licencias anuales muy altas.",
+        "Toda partida debe indicar unidad, cantidad, precio unitario y subtotal."
+      ]
+    },
+    {
+      "title": "Estructura de la tabla económica e impuestos",
+      "level": "intermedio",
+      "body": "Una tabla presupuestaria clara agrupa conceptos homogéneos (activo, pasivo, instalación, licencias), calcula el subtotal neto de cada línea (cantidad x precio unitario), suma el subtotal general antes de impuestos, aplica la tasa impositiva vigente (por ejemplo IVA 16 %) y presenta el total neto a pagar más un desglose de condiciones de pago y vigencia de la cotización.",
+      "keyPoints": [
+        "Incluye un margen de contingencia (5-10 %) separado y explícito para imprevistos de obra.",
+        "Especifica moneda, tipo de cambio de referencia si aplica y garantía incluida."
+      ]
+    },
+    {
+      "title": "Evaluación financiera a 3-5 años (TCO)",
+      "level": "avanzado",
+      "body": "El Costo Total de Propiedad (TCO) suma CAPEX más el OPEX acumulado durante la vida útil del proyecto (típicamente 3 a 5 años). Permite comparar soluciones en la nube por suscripción frente a soluciones locales con inversión inicial mayor pero menor cuota anual.",
+      "keyPoints": [
+        "TCO_N = CAPEX + (N x OPEX_anual) - Valor_residual (si aplica).",
+        "La transparencia en supuestos financieros genera confianza en la evaluación de licitaciones."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Presupuesto para renovación de red de acceso",
+    "statement": "Se cotizan 4 switches PoE+ a $1,200 c/u, 200 nodos de cableado a $45 c/u e instalación por $1,800. Aplica IVA del 16 % y calcula el total.",
+    "steps": [
+      {
+        "step": "1. Calcular subtotales por partida",
+        "detail": "Switches: 4 x 1,200 = $4,800; Cableado: 200 x 45 = $9,000; Instalación: $1,800.",
+        "result": "Partidas: $4,800 + $9,000 + $1,800"
+      },
+      {
+        "step": "2. Calcular subtotal neto",
+        "detail": "4,800 + 9,000 + 1,800",
+        "result": "$15,600"
+      },
+      {
+        "step": "3. Calcular impuesto (16 %) y total",
+        "detail": "IVA = 15,600 x 0.16 = $2,496; Total = 15,600 + 2,496",
+        "result": "$18,096"
+      }
+    ],
+    "conclusion": "El presupuesto con impuestos asciende a $18,096."
+  },
+  "diagrams": [
+    {
+      "title": "Composición del TCO de una infraestructura de red",
+      "caption": "Relación entre CAPEX inicial, OPEX recurrente a 3 años e impuestos.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  CAPEX[\"CAPEX\\nEquipos + Cableado + Obra\"] --> TCO[\"TCO a 3 años\"]\n  OPEX[\"OPEX (36 meses)\\nWAN + Licencias + Soporte\"] --> TCO\n  TAX[\"Impuestos (IVA)\"] --> TCO"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Completa los cálculos de la propuesta económica para una sede con 3 switches ($1,000 c/u), 100 puntos de red ($40 c/u) y servicios de configuración ($1,000), considerando IVA del 16 % y un OPEX anual de $2,000.",
+    "tasks": [
+      {
+        "id": "b52-t1",
+        "prompt": "¿Cuál es el subtotal antes de impuestos (en unidades monetarias, sin signo $)?",
+        "kind": "number",
+        "expectedNumber": 8000,
+        "tolerance": 1,
+        "unit": "USD",
+        "hint": "Suma (3 x 1000) + (100 x 40) + 1000.",
+        "feedbackOk": "Correcto: 3,000 + 4,000 + 1,000 = 8,000.",
+        "feedbackError": "Revisa cada partida: 3 switches x 1,000 = 3,000; 100 puntos x 40 = 4,000; servicios = 1,000."
+      },
+      {
+        "id": "b52-t2",
+        "prompt": "Con un IVA del 16 % sobre el subtotal anterior, ¿cuál es el monto total CAPEX con impuestos?",
+        "kind": "number",
+        "expectedNumber": 9280,
+        "tolerance": 1,
+        "unit": "USD",
+        "hint": "Multiplica el subtotal (8,000) por 1.16.",
+        "feedbackOk": "Exacto: 8,000 + 1,280 (16 %) = 9,280.",
+        "feedbackError": "Aplica 16 % al subtotal de 8,000: 8,000 x 0.16 = 1,280; total = 9,280."
+      },
+      {
+        "id": "b52-t3",
+        "prompt": "Si el OPEX anual (enlaces y licencias, impuestos incluidos) es de $2,000, ¿cuál es el TCO a 3 años sumando el CAPEX con impuestos ($9,280) + 3 años de OPEX?",
+        "kind": "number",
+        "expectedNumber": 15280,
+        "tolerance": 1,
+        "unit": "USD",
+        "hint": "Suma 9,280 + (3 x 2,000).",
+        "feedbackOk": "Correcto: 9,280 + 6,000 = 15,280 de TCO a 3 años.",
+        "feedbackError": "Calcula 9,280 + 3 x 2,000."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Omitir mano de obra, canalización o licencias de controlador en la propuesta económica.",
+      "why": "Genera sobrecostos imprevistos durante la ejecución y hace inviable el presupuesto aprobado.",
+      "fix": "Usa una lista de verificación que incluya pasivo, activo, obra civil menor, licencias y soporte."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué partida pertenece al OPEX y no al CAPEX?",
+      "options": [
+        "Compra de switches de distribución",
+        "Instalación inicial de canalización metálica",
+        "Renta mensual del enlace de fibra óptica WAN",
+        "Gabinete rack de 42U"
+      ],
+      "correctIndex": 2,
+      "explanation": "La renta mensual del enlace WAN es un gasto operativo recurrente (OPEX)."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "CAPEX",
+      "definition": "Gasto de capital en activos físicos e implementación inicial de la red."
+    },
+    {
+      "term": "OPEX",
+      "definition": "Gasto operativo continuo para mantener la red en funcionamiento (enlaces, licencias, soporte, energía)."
+    },
+    {
+      "term": "TCO (Total Cost of Ownership)",
+      "definition": "Suma del costo de adquisición inicial y todos los costos operativos durante un horizonte temporal definido."
+    }
+  ],
+  "sources": [
+    {
+      "title": "ISO/IEC 19770-1 — IT Asset Management",
+      "reference": "ISO/IEC 19770-1",
+      "url": "https://www.iso.org/standard/68531.html",
+      "verified": true
+    }
+  ]
+}

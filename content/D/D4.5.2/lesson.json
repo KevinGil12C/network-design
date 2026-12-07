@@ -1,0 +1,144 @@
+{
+  "id": "D4.5.2",
+  "subject": "D",
+  "title": "Seguridad en correo electrónico: PGP y S/MIME",
+  "subtitle": "Firma digital y cifrado extremo a extremo de mensajes (Web of Trust vs PKI X.509)",
+  "support": "N",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación WebCrypto en cryptoLabEngine.ts",
+  "objectives": [
+    "Explicar cómo PGP (OpenPGP) y S/MIME protegen el correo electrónico extremo a extremo.",
+    "Comparar el modelo de confianza descentralizado de PGP (Web of Trust) frente al modelo jerárquico de S/MIME (CAs X.509).",
+    "Verificar que una firma válida aprueba el mensaje y cualquier alteración invalida la firma."
+  ],
+  "prerequisites": [
+    "Firma digital (D4.2) y certificados X.509 (D4.5.1)."
+  ],
+  "theory": [
+    {
+      "title": "Limitación de TLS en correo (salto a salto vs extremo a extremo)",
+      "level": "basico",
+      "body": "STARTTLS/TLS cifra el correo mientras viaja entre servidores SMTP, pero el mensaje permanece legible en los buzones del servidor. PGP (OpenPGP, RFC 4880) y S/MIME (RFC 8551) cifran y firman el contenido directamente entre el remitente y el destinatario (extremo a extremo).",
+      "keyPoints": [
+        "Incluso si alguien compromete el servidor de correo, no puede descifrar correos protegidos extremo a extremo sin la clave privada del usuario."
+      ]
+    },
+    {
+      "title": "OpenPGP vs S/MIME",
+      "level": "intermedio",
+      "body": "S/MIME se integra nativamente en clientes corporativos (Outlook, Thunderbird) usando certificados X.509 emitidos por una CA empresarial o pública. OpenPGP utiliza llaves PGP y un modelo de confianza entre pares llamado 'Web of Trust' (donde los usuarios firman las huellas de claves de otros) o directorios WKD/OpenPGP.",
+      "keyPoints": [
+        "Firmar un correo demuestra al receptor quién lo escribió exactamente y que ni el cuerpo ni los adjuntos fueron modificados."
+      ]
+    },
+    {
+      "title": "Verificación de firma digital en correo",
+      "level": "avanzado",
+      "body": "Al recibir un correo firmado, el cliente calcula el hash del cuerpo MIME, descifra o verifica la firma adjunta usando la clave pública del remitente y compara. Si un solo carácter cambia en tránsito, `verifyMessage` devuelve `false`.",
+      "keyPoints": [
+        "Recuerda proteger siempre las llaves privadas de correo con una frase de paso fuerte y respaldo seguro."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Firma y verificación de correo corporativo",
+    "statement": "Un directivo firma 'Aprobado presupuesto Q3' con su clave privada ECDSA (signMessage). El receptor verifica con la clave pública del directivo.",
+    "steps": [
+      {
+        "step": "1. Mensaje íntegro",
+        "detail": "verifyMessage(pubKey, 'Aprobado presupuesto Q3', sig)",
+        "result": "true -> firma válida y auténtica."
+      },
+      {
+        "step": "2. Mensaje alterado ('Q4' en lugar de 'Q3')",
+        "detail": "verifyMessage(pubKey, 'Aprobado presupuesto Q4', sig)",
+        "result": "false -> alteración detectada."
+      }
+    ],
+    "conclusion": "La firma digital garantiza autenticidad e integridad del correo en todo su recorrido."
+  },
+  "diagrams": [
+    {
+      "title": "Firma y verificación extremo a extremo en correo (PGP / S/MIME)",
+      "caption": "El cuerpo firmado viaja protegido independientemente de los servidores SMTP intermedios.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  E[\"Emisor (Firma con Privada)\"] --> SMTP[\"Servidores SMTP\"]\n  SMTP --> R[\"Receptor (Verifica con Pública)\"]"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Responde sobre el funcionamiento y modelos de confianza de PGP y S/MIME.",
+    "tasks": [
+      {
+        "id": "d452-t1",
+        "prompt": "¿Cuál es la diferencia principal en el modelo de confianza entre S/MIME y OpenPGP clásico?",
+        "kind": "choice",
+        "choices": [
+          "S/MIME usa certificados jerárquicos X.509 emitidos por CAs; PGP clásico usa una red de confianza entre pares (Web of Trust)",
+          "PGP no usa criptografía de clave pública",
+          "S/MIME funciona sin MIME",
+          "Ambos prohíben firmar mensajes"
+        ],
+        "expectedChoiceIndex": 0,
+        "hint": "Uno depende de Autoridades Certificadoras jerárquicas y el otro de validación descentralizada.",
+        "feedbackOk": "Correcto: S/MIME se apoya en PKI jerárquica X.509 y PGP en Web of Trust.",
+        "feedbackError": "S/MIME usa certificados X.509 de CAs y PGP usa Web of Trust."
+      },
+      {
+        "id": "d452-t2",
+        "prompt": "Si un correo firmado con S/MIME o PGP sufre la modificación de una sola cifra en el texto durante el tránsito, ¿qué ocurre al verificar la firma?",
+        "kind": "choice",
+        "choices": [
+          "La verificación falla (devuelve inválida) alertando de alteración",
+          "Se corrige automáticamente el texto",
+          "La firma sigue siendo válida",
+          "Se reenvía sin firma"
+        ],
+        "expectedChoiceIndex": 0,
+        "hint": "El hash del mensaje alterado ya no coincide con el firmado.",
+        "feedbackOk": "Exacto: la verificación criptográfica rechaza inmediatamente el mensaje alterado.",
+        "feedbackError": "Cualquier cambio en el texto firmado invalida la firma digital."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Pensar que HTTPS/TLS en el servidor webmail equivale a cifrado PGP/S-MIME extremo a extremo.",
+      "why": "En webmail sin PGP/S-MIME, el proveedor almacena y puede leer el correo en claro en sus servidores.",
+      "fix": "Usa PGP o S/MIME en los dispositivos extremos para confidencialidad e integridad end-to-end."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué estándar define S/MIME versión 4.0?",
+      "options": [
+        "RFC 8551",
+        "RFC 792",
+        "RFC 2328",
+        "RFC 3031"
+      ],
+      "correctIndex": 0,
+      "explanation": "RFC 8551 especifica S/MIME 4.0 para firma y cifrado de mensajes MIME."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Web of Trust (Red de confianza)",
+      "definition": "Modelo descentralizado de PGP donde los usuarios firman y validan las claves públicas de sus contactos."
+    }
+  ],
+  "sources": [
+    {
+      "title": "RFC 8551 — Secure/Multipurpose Internet Mail Extensions (S/MIME) Version 4.0",
+      "reference": "IETF RFC 8551",
+      "url": "https://datatracker.ietf.org/doc/html/rfc8551",
+      "verified": true
+    },
+    {
+      "title": "RFC 4880 — OpenPGP Message Format",
+      "reference": "IETF RFC 4880",
+      "url": "https://datatracker.ietf.org/doc/html/rfc4880",
+      "verified": true
+    }
+  ]
+}

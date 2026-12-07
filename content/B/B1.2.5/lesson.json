@@ -1,0 +1,99 @@
+{
+  "id": "B1.2.5",
+  "subject": "B",
+  "title": "Integración de IoT en la arquitectura",
+  "subtitle": "Añadir sensores IoT en segmento separado sin degradar la calidad de voz",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en navegador",
+  "labScenarioId": "lesson-b1-2-5",
+  "objectives": [
+    "Aislar dispositivos IoT en una VLAN dedicada separada de voz y datos corporativos.",
+    "Proteger la telefonía IP mediante QoS prioritario en el enlace ascendente (uplink).",
+    "Reubicar un sensor IoT mal asignado y activar QoS de voz en el simulador."
+  ],
+  "prerequisites": [
+    "Arquitectura voz/datos (B1.1.1) y QoS (C4.5)."
+  ],
+  "theory": [
+    {
+      "title": "Riesgos de conectar IoT sin segmentación (nivel básico)",
+      "level": "basico",
+      "body": "Cámaras, sensores y controles de acceso suelen tener firmware difícil de actualizar y generan tráfico continuo. Si se conectan a la VLAN de Voz o Datos, exponen la red interna y pueden competir por el ancho de banda.",
+      "keyPoints": [
+        "Regla de diseño: crear una VLAN dedicada para IoT (ej. VLAN 40)."
+      ]
+    },
+    {
+      "title": "Proteger voz frente a ráfagas IoT (nivel intermedio)",
+      "level": "intermedio",
+      "body": "Al compartir el enlace troncal (uplink) hacia el router core, una ráfaga de video o telemetría IoT no debe retrasar los paquetes VoIP. Activar QoS con prioridad de voz en el uplink garantiza que la voz pase primero.",
+      "keyPoints": [
+        "VLAN 20 = Voz (prioridad EF) · VLAN 40 = IoT (aislada, best-effort)."
+      ]
+    },
+    {
+      "title": "Control de acceso hacia IoT (nivel avanzado)",
+      "level": "avanzado",
+      "body": "En Distribución, las reglas deben permitir únicamente que los sensores IoT hablen con su servidor/NVR/broker autorizado, bloqueando cualquier conexión hacia estaciones de usuarios o finanzas.",
+      "keyPoints": [
+        "Menor privilegio + segmentación VLAN + QoS."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Corrección de sensor IoT en SW-PISO",
+    "statement": "SENSOR-IOT quedó en VLAN 20 (Voz) y el uplink no tiene QoS.",
+    "steps": [
+      { "step": "1. Separar VLAN", "detail": "Mover puerto Fa0/2 (SENSOR-IOT) a VLAN 40.", "result": "Voz e IoT aislados." },
+      { "step": "2. Activar QoS", "detail": "Habilitar QoS + prioridad de voz en el uplink hacia R-CORE.", "result": "Voz protegida ante congestión." }
+    ],
+    "conclusion": "IoT convive en el mismo switch físico sin afectar seguridad ni calidad de llamadas."
+  },
+  "diagrams": [
+    {
+      "title": "Voz (VLAN 20 + QoS) e IoT (VLAN 40) separados",
+      "caption": "El uplink transporta ambas VLANs dando prioridad EF a la voz.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 135\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"115\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><rect x=\"24\" y=\"22\" width=\"140\" height=\"36\" rx=\"4\" fill=\"#059669\"/><text x=\"34\" y=\"44\" fill=\"#fff\" font-size=\"10\">TEL-VOZ (VLAN 20)</text><rect x=\"24\" y=\"76\" width=\"140\" height=\"36\" rx=\"4\" fill=\"#d97706\"/><text x=\"32\" y=\"98\" fill=\"#fff\" font-size=\"10\">SENSOR-IOT (VLAN 40)</text><rect x=\"245\" y=\"42\" width=\"130\" height=\"50\" rx=\"4\" fill=\"#334155\"/><text x=\"276\" y=\"72\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">SW-PISO</text><rect x=\"480\" y=\"42\" width=\"130\" height=\"50\" rx=\"6\" fill=\"#0284c7\"/><text x=\"514\" y=\"72\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">R-CORE</text><line x1=\"164\" y1=\"40\" x2=\"245\" y2=\"58\" stroke=\"#22c55e\" stroke-width=\"2\"/><line x1=\"164\" y1=\"94\" x2=\"245\" y2=\"76\" stroke=\"#f59e0b\" stroke-width=\"2\"/><line x1=\"375\" y1=\"67\" x2=\"480\" y2=\"67\" stroke=\"#38bdf8\" stroke-width=\"3\"/><text x=\"382\" y=\"56\" fill=\"#38bdf8\" font-size=\"9\">Trunk + QoS Voz</text></svg>"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "SENSOR-IOT fue conectado en la VLAN 20 de voz y el enlace ascendente hacia R-CORE no tiene QoS de voz activado.",
+    "challenge": "Mueve el puerto Fa0/2 de SW-PISO a VLAN 40 y activa QoS con prioridad de voz en el uplink SW-PISO ↔ R-CORE.",
+    "hints": ["En SW-PISO cambia Fa0/2 a VLAN 40; luego selecciona el enlace hacia R-CORE y activa QoS + Voz."],
+    "solutionSummary": "IoT queda aislado en VLAN 40 y la telefonía cuenta con QoS prioritario."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Mezclar cámaras IP o sensores en la misma VLAN de voz solo porque ambos usan PoE.",
+      "why": "Que compartan alimentación PoE no significa que deban compartir dominio de broadcast ni privilegios.",
+      "fix": "Usa VLANs distintas (ej. 20 Voz, 40 IoT) sobre el mismo switch PoE."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "b125-q1",
+      "prompt": "¿Qué dos medidas protegen la telefonía IP al integrar sensores IoT en el mismo switch?",
+      "options": [
+        "Desactivar STP y usar hubs",
+        "Separar IoT en su propia VLAN y activar QoS prioritario para voz en el uplink",
+        "Poner todos en VLAN 1",
+        "Eliminar el gateway"
+      ],
+      "correctIndex": 1,
+      "explanation": "La VLAN aísla el tráfico IoT y QoS protege la latencia de la voz."
+    }
+  ],
+  "glossary": [
+    { "term": "Uplink", "definition": "Enlace ascendente que conecta un switch de acceso hacia distribución o núcleo." }
+  ],
+  "sources": [
+    {
+      "title": "RFC 4594 — Configuration Guidelines for DiffServ Service Classes",
+      "reference": "IETF RFC 4594",
+      "url": "https://datatracker.ietf.org/doc/html/rfc4594",
+      "verified": true
+    }
+  ]
+}

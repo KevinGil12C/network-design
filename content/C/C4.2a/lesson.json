@@ -1,0 +1,95 @@
+{
+  "id": "C4.2a",
+  "subject": "C",
+  "title": "ARP, DHCP e ICMP",
+  "subtitle": "Capturar el proceso DORA de obtención de IP y probar conectividad con ICMP",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en navegador",
+  "labScenarioId": "lesson-c4-2a",
+  "objectives": [
+    "Comprender las cuatro fases DORA de DHCP (Discover, Offer, Request, Ack).",
+    "Relacionar ARP, DHCP e ICMP al conectar un host nuevo a una LAN.",
+    "Habilitar un servidor DHCP y verificar la conectividad ICMP del cliente."
+  ],
+  "prerequisites": [
+    "Ethernet y ARP (C2.1)."
+  ],
+  "theory": [
+    {
+      "title": "Asignación dinámica con DHCP (nivel básico)",
+      "level": "basico",
+      "body": "En lugar de configurar manualmente cada PC, DHCP (Dynamic Host Configuration Protocol) entrega automáticamente IP, máscara, gateway y servidor DNS mediante el intercambio DORA.",
+      "keyPoints": [
+        "Discover (broadcast cliente → servidores), Offer (servidor → cliente), Request (cliente confirma), Ack (servidor registra el arrendamiento)."
+      ]
+    },
+    {
+      "title": "Secuencia al encender el equipo (nivel intermedio)",
+      "level": "intermedio",
+      "body": "Al conectarse, el cliente aún no tiene IP y usa 0.0.0.0 como origen y 255.255.255.255 como destino en UDP puertos 68→67. Tras recibir Ack, usa ARP para comprobar que la IP no esté duplicada y queda listo para ICMP (ping).",
+      "keyPoints": [
+        "Si no responde ningún servidor DHCP, el sistema operativo suele autoasignarse una dirección APIPA (169.254.0.0/16)."
+      ]
+    },
+    {
+      "title": "DHCP Relay en redes segmentadas (nivel avanzado)",
+      "level": "avanzado",
+      "body": "Como DHCP Discover es broadcast, no cruza routers por defecto. Para centralizar un único servidor DHCP en otra subred, el router local actúa como DHCP Relay (ip helper-address) reenviando la solicitud en unidifusión.",
+      "keyPoints": [
+        "Un solo servidor DHCP bien respaldado puede atender múltiples VLANs mediante Relay."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Obtención de IP en LAN-50",
+    "statement": "PC-CLIENTE solicita IP al servidor SRV-DHCP (192.168.50.10).",
+    "steps": [
+      { "step": "1. Discover / Offer", "detail": "PC-CLIENTE envía DHCP Discover; SRV-DHCP ofrece 192.168.50.100/24.", "result": "Oferta recibida" },
+      { "step": "2. Request / Ack", "detail": "PC-CLIENTE acepta y SRV-DHCP confirma IP + gw .1 + DNS .10.", "result": "Arrendamiento activo" },
+      { "step": "3. ARP + ICMP", "detail": "PC-CLIENTE resuelve la MAC de 192.168.50.10 y envía Echo Request.", "result": "Ping exitoso" }
+    ],
+    "conclusion": "DORA automatiza la red y deja lista la pila IP para ICMP."
+  },
+  "diagrams": [
+    {
+      "title": "Ciclo DORA de DHCP",
+      "caption": "Cuatro mensajes UDP (puertos 68 y 67) antes del primer ping ICMP.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 145\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"125\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><rect x=\"30\" y=\"36\" width=\"120\" height=\"70\" rx=\"4\" fill=\"#0284c7\"/><text x=\"46\" y=\"75\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">PC-CLIENTE</text><rect x=\"490\" y=\"36\" width=\"120\" height=\"70\" rx=\"4\" fill=\"#059669\"/><text x=\"512\" y=\"75\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">SRV-DHCP</text><text x=\"210\" y=\"36\" fill=\"#38bdf8\" font-size=\"10\">1. DHCP Discover (Broadcast) ───→</text><text x=\"210\" y=\"58\" fill=\"#a7f3d0\" font-size=\"10\">←─── 2. DHCP Offer (192.168.50.100)</text><text x=\"210\" y=\"80\" fill=\"#fde047\" font-size=\"10\">3. DHCP Request ───────────────→</text><text x=\"210\" y=\"102\" fill=\"#34d399\" font-size=\"10\">←─── 4. DHCP Ack → ICMP Ping OK</text></svg>"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "El servicio DHCP de SRV-DHCP está apagado y PC-CLIENTE no tiene dirección IP.",
+    "challenge": "Activa el servidor DHCP en SRV-DHCP, asigna o renueva la IP 192.168.50.100/24 en PC-CLIENTE y verifica el ping hacia SRV-DHCP.",
+    "hints": ["Abre SRV-DHCP → Servicios → DHCP y actívalo; luego configura o renueva DHCP en PC-CLIENTE."],
+    "solutionSummary": "SRV-DHCP entrega 192.168.50.100/24 y el ping ICMP responde."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Confundir APIPA (169.254.x.x) con una IP válida entregada por DHCP.",
+      "why": "169.254.0.0/16 indica que el cliente no encontró ningún servidor DHCP.",
+      "fix": "Revisa conectividad L2, estado del servicio DHCP o configuración de Relay."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "c42a-q1",
+      "prompt": "¿Cuál es el orden correcto de los mensajes DHCP?",
+      "options": ["Offer-Discover-Ack-Request", "Discover-Offer-Request-Ack", "Request-Ack-Discover-Offer", "Ack-Request-Offer-Discover"],
+      "correctIndex": 1,
+      "explanation": "El acrónimo DORA corresponde a Discover, Offer, Request, Acknowledge."
+    }
+  ],
+  "glossary": [
+    { "term": "DORA", "definition": "Secuencia de 4 pasos de DHCP: Discover, Offer, Request, Ack." }
+  ],
+  "sources": [
+    {
+      "title": "RFC 2131 — Dynamic Host Configuration Protocol",
+      "reference": "IETF RFC 2131",
+      "url": "https://datatracker.ietf.org/doc/html/rfc2131",
+      "verified": true
+    }
+  ]
+}

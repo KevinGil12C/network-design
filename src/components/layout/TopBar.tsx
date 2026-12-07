@@ -11,6 +11,7 @@ import {
   GraduationCap,
   HelpCircle,
   Info,
+  Library,
   ListOrdered,
   Moon,
   MousePointer2,
@@ -65,6 +66,7 @@ export function TopBar({
   onOpenVlsm,
   onOpenCheatsheet,
   onOpenLabs,
+  onOpenLessons,
   onOpenReport,
   onOpenSnapshots,
   onOpenWelcome,
@@ -75,6 +77,7 @@ export function TopBar({
   onOpenVlsm: () => void;
   onOpenCheatsheet: () => void;
   onOpenLabs: () => void;
+  onOpenLessons: () => void;
   onOpenReport: () => void;
   onOpenSnapshots: () => void;
   onOpenWelcome: () => void;
@@ -249,31 +252,36 @@ export function TopBar({
   };
 
   return (
-    <header className="relative z-40 flex h-[42px] shrink-0 items-center justify-between gap-2 border-b border-ink-700 bg-ink-900 px-3">
+    <header className="relative z-40 flex h-[44px] shrink-0 items-center justify-between gap-2 overflow-x-auto border-b border-ink-700 bg-ink-900 px-3">
       {/* Izquierda: Logo minimalista + Nombre + Selector de vista */}
-      <div className="flex min-w-0 items-center gap-2.5">
-        <div className="flex items-center gap-2">
+      <div className="flex shrink-0 items-center gap-2.5">
+        <div className="flex shrink-0 items-center gap-2">
           <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-ink-600 bg-ink-800 text-brand-500">
             <Network size={13} />
           </span>
-          <span className="truncate text-xs font-semibold tracking-tight text-white">
+          <span className="whitespace-nowrap text-xs font-semibold tracking-tight text-white">
             {PROJECT.name}
           </span>
         </div>
 
-        <div className="h-4 w-px bg-ink-700" />
+        <div className="h-4 w-px shrink-0 bg-ink-700" />
 
-        <div className="flex items-center rounded border border-ink-700 bg-ink-950 p-0.5">
+        <div
+          role="group"
+          aria-label="Vistas del espacio de trabajo"
+          className="flex shrink-0 items-center rounded border border-ink-700 bg-ink-950 p-0.5"
+        >
           {views.map((item) => (
             <button
               key={item.id}
               type="button"
+              aria-pressed={view === item.id}
               onClick={() => setView(item.id)}
               className={cn(
-                'flex h-6 items-center gap-1.5 rounded-sm px-2 text-[11px] font-medium transition',
+                'flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm px-2 text-[11px] font-medium transition',
                 view === item.id
                   ? 'bg-ink-800 text-white'
-                  : 'text-zinc-400 hover:text-zinc-200',
+                  : 'text-slate-300 hover:text-white',
               )}
             >
               <item.icon size={12} className={view === item.id ? 'text-brand-500' : undefined} />
@@ -284,16 +292,21 @@ export function TopBar({
       </div>
 
       {/* Centro: Controles de simulación compactos */}
-      <div className="flex items-center gap-1.5">
-        <div className="hidden items-center rounded border border-ink-700 bg-ink-950 p-0.5 sm:flex">
+      <div className="flex shrink-0 items-center gap-1.5">
+        <div
+          role="group"
+          aria-label="Modo de simulación"
+          className="hidden shrink-0 items-center rounded border border-ink-700 bg-ink-950 p-0.5 sm:flex"
+        >
           <button
             type="button"
+            aria-pressed={simMode === 'realtime'}
             onClick={() => setSimMode('realtime')}
             className={cn(
-              'flex h-6 items-center gap-1 rounded-sm px-2 text-[11px] font-medium transition',
+              'flex h-6 shrink-0 items-center gap-1 whitespace-nowrap rounded-sm px-2 text-[11px] font-medium transition',
               simMode === 'realtime'
                 ? 'bg-ink-800 text-white'
-                : 'text-zinc-400 hover:text-zinc-200',
+                : 'text-slate-300 hover:text-white',
             )}
             title={t('topbar.sim.realtime.title')}
           >
@@ -302,12 +315,13 @@ export function TopBar({
           </button>
           <button
             type="button"
+            aria-pressed={simMode === 'step'}
             onClick={() => setSimMode('step')}
             className={cn(
-              'flex h-6 items-center gap-1 rounded-sm px-2 text-[11px] font-medium transition',
+              'flex h-6 shrink-0 items-center gap-1 whitespace-nowrap rounded-sm px-2 text-[11px] font-medium transition',
               simMode === 'step'
                 ? 'bg-ink-800 text-white'
-                : 'text-zinc-400 hover:text-zinc-200',
+                : 'text-slate-300 hover:text-white',
             )}
             title={t('topbar.sim.step.title')}
           >
@@ -318,6 +332,7 @@ export function TopBar({
 
         <button
           type="button"
+          aria-pressed={emulatorState === 'running'}
           onClick={handleEmulator}
           disabled={emulatorBusy}
           title={
@@ -326,10 +341,10 @@ export function TopBar({
               : t('topbar.emulator.start.title')
           }
           className={cn(
-            'flex h-6 items-center gap-1 rounded border px-2 text-[11px] font-medium transition disabled:opacity-50',
+            'flex h-6 shrink-0 items-center gap-1 whitespace-nowrap rounded border px-2 text-[11px] font-medium transition disabled:opacity-50',
             emulatorState === 'running'
               ? 'border-green-500/40 bg-green-500/10 text-green-300'
-              : 'border-ink-700 bg-ink-950 text-zinc-400 hover:text-zinc-200',
+              : 'border-ink-700 bg-ink-950 text-slate-300 hover:text-white',
           )}
         >
           <Server
@@ -345,15 +360,17 @@ export function TopBar({
           </span>
         </button>
 
-        <div className="flex items-center gap-0.5 rounded border border-ink-700 bg-ink-950 p-0.5">
+        <div className="flex shrink-0 items-center gap-0.5 rounded border border-ink-700 bg-ink-950 p-0.5">
           <button
             type="button"
+            aria-pressed={tool === 'select'}
+            aria-label={t('topbar.tool.select')}
             onClick={() => setTool('select')}
             className={cn(
-              'flex h-6 w-6 items-center justify-center rounded-sm transition',
+              'flex h-6 w-6 shrink-0 items-center justify-center rounded-sm transition',
               tool === 'select'
                 ? 'bg-ink-800 text-brand-500'
-                : 'text-zinc-400 hover:text-zinc-200',
+                : 'text-slate-300 hover:text-white',
             )}
             title={t('topbar.tool.select')}
           >
@@ -361,12 +378,13 @@ export function TopBar({
           </button>
           <button
             type="button"
+            aria-pressed={tool === 'ping'}
             onClick={() => setTool(tool === 'ping' ? 'select' : 'ping')}
             className={cn(
-              'flex h-6 items-center gap-1 rounded-sm px-2 text-[11px] font-medium transition',
+              'flex h-6 shrink-0 items-center gap-1 whitespace-nowrap rounded-sm px-2 text-[11px] font-medium transition',
               tool === 'ping'
                 ? 'bg-brand-500 text-white'
-                : 'text-zinc-300 hover:bg-ink-800 hover:text-white',
+                : 'text-slate-200 hover:bg-ink-800 hover:text-white',
             )}
             title={t('topbar.tool.ping')}
           >
@@ -429,12 +447,13 @@ export function TopBar({
 
         <button
           type="button"
+          aria-pressed={monitorOpen}
           onClick={() => setMonitorOpen(!monitorOpen)}
           className={cn(
-            'hidden h-7 items-center gap-1.5 rounded border px-2 text-[11px] font-medium transition md:inline-flex',
+            'hidden h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded border px-2 text-[11px] font-medium transition md:inline-flex',
             monitorOpen
               ? 'border-brand-500 bg-brand-500/10 text-brand-400'
-              : 'border-ink-700 bg-ink-950 text-zinc-400 hover:text-zinc-200',
+              : 'border-ink-700 bg-ink-950 text-slate-300 hover:text-white',
           )}
           title={t('topbar.monitor.title')}
         >
@@ -447,7 +466,7 @@ export function TopBar({
       </div>
 
       {/* Derecha: Herramientas, Tema Claro/Oscuro, GitHub y Autoría */}
-      <div className="flex items-center gap-0.5">
+      <div className="flex shrink-0 items-center gap-0.5">
         <button
           type="button"
           className="icon-btn hidden sm:inline-flex"
@@ -495,6 +514,15 @@ export function TopBar({
         >
           <GraduationCap size={13} />
           <span className="hidden xl:inline">{t('topbar.labs.label')}</span>
+        </button>
+        <button
+          type="button"
+          className="flex h-7 items-center gap-1 rounded px-2 text-[11px] font-medium text-zinc-400 transition hover:bg-ink-800 hover:text-zinc-100"
+          onClick={onOpenLessons}
+          title="Lecciones y minilaboratorios por materia"
+        >
+          <Library size={13} />
+          <span className="hidden xl:inline">Lecciones</span>
         </button>
         <button
           type="button"
@@ -582,11 +610,11 @@ export function TopBar({
           href={PROJECT.repo}
           target="_blank"
           rel="noreferrer"
-          className="hidden h-7 items-center gap-1.5 rounded px-2 text-[11px] text-zinc-500 transition hover:bg-ink-800 hover:text-zinc-200 2xl:inline-flex"
+          className="hidden h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded px-2 text-[11px] text-slate-400 transition hover:bg-ink-800 hover:text-zinc-200 2xl:inline-flex"
           title={t('topbar.github')}
         >
           <Github size={13} />
-          <span className="font-mono text-[10px]">KevinGil12C/network-design</span>
+          <span className="font-mono text-[10px]">GitHub</span>
         </a>
         <a
           href={PROJECT.repo}

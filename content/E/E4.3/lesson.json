@@ -1,0 +1,135 @@
+{
+  "id": "E4.3",
+  "subject": "E",
+  "title": "Radioenlaces de microondas y comunicaciones satelitales",
+  "subtitle": "Pérdida en espacio libre (FSPL), zona de Fresnel y latencia mínima en órbita GEO vs LEO",
+  "support": "G",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada con evaluación",
+  "objectives": [
+    "Calcular la pérdida en espacio libre (FSPL) en dB para un radioenlace punto a punto.",
+    "Calcular el retardo mínimo de propagación ida (one-way) e ida y vuelta (RTT) en satélite geoestacionario (GEO a 35,786 km).",
+    "Comprender la importancia de la línea de vista y despeje de la primera zona de Fresnel."
+  ],
+  "prerequisites": [
+    "Logaritmos base 10 y relación distancia = velocidad x tiempo."
+  ],
+  "theory": [
+    {
+      "title": "Pérdida de propagación en espacio libre (FSPL)",
+      "level": "basico",
+      "body": "Incluso sin obstáculos, una onda de radio se atenúa al expandirse esféricamente en el espacio. La fórmula práctica en dB usando distancia d en km y frecuencia f en GHz es: FSPL(dB) = 92.45 + 20*log10(d_km) + 20*log10(f_GHz). Duplicar la distancia o la frecuencia suma 6 dB adicionales de pérdida.",
+      "keyPoints": [
+        "Para d = 10 km y f = 5.8 GHz: 92.45 + 20*1 + 20*0.7634 ≈ 127.7 dB.",
+        "En microondas debe despejarse al menos el 60 % del radio de la primera zona de Fresnel."
+      ]
+    },
+    {
+      "title": "Órbitas satelitales: GEO, MEO y LEO",
+      "level": "intermedio",
+      "body": "Un satélite geoestacionario (GEO) orbita sobre el ecuador a ~35,786 km de altitud. La señal debe subir 35,786 km y bajar 35,786 km (mínimo 71,572 km por sentido desde punto subsatelital, o más con ángulos de elevación bajos). A c = 300,000 km/s, solo el trayecto de ida tarda 71,572 / 300,000 ≈ 238.6 ms (≥ 239 ms), dando un RTT mínimo cercano a 480–550+ ms.",
+      "keyPoints": [
+        "Satélites LEO (ej. 550 km) reducen el retardo de ida a ~4 ms (RTT ~25–50 ms)."
+      ]
+    },
+    {
+      "title": "Margen de desvanecimiento y atenuación por lluvia",
+      "level": "avanzado",
+      "body": "En frecuencias de microondas altas (> 10 GHz, bandas Ku/Ka), la lluvia intensa absorbe y dispersa la energía (rain fade). El presupuesto de enlace incluye un margen de desvanecimiento (fade margin) de 15–30 dB según la disponibilidad anual deseada.",
+      "keyPoints": [
+        "Una alineación precisa de antenas parabólicas directivas es crítica por su estrecho ancho de haz."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "FSPL a 5.8 GHz / 10 km y retardo GEO mínimo",
+    "statement": "Calcula: a) FSPL para un radioenlace de 10 km a 5.8 GHz; b) retardo mínimo de ida (subida + bajada) de un enlace GEO a 35,786 km.",
+    "steps": [
+      {
+        "step": "1. Calcular FSPL",
+        "detail": "92.45 + 20*log10(10) + 20*log10(5.8) = 92.45 + 20 + 15.27",
+        "result": "≈ 127.7 dB"
+      },
+      {
+        "step": "2. Calcular retardo mínimo de ida GEO",
+        "detail": "Distancia mínima ida = 2 x 35,786 = 71,572 km. Tiempo = 71,572 / 299,792.458",
+        "result": "≈ 238.7 ms (≥ 239 ms por sentido; RTT ≥ 478 ms)"
+      }
+    ],
+    "conclusion": "FSPL = 127.7 dB y un enlace GEO introduce al menos ~239 ms de propagación en un solo sentido."
+  },
+  "diagrams": [
+    {
+      "title": "Trayecto Tierra-Satélite GEO vs enlace microondas terrestre",
+      "caption": "La altitud de 35,786 km impone un retardo físico mínimo de ~239 ms por sentido.",
+      "kind": "mermaid",
+      "code": "flowchart TB\n  SAT[\"Satélite GEO (35,786 km)\"] -->|\"Bajada >= 119.3 ms\"| RX[\"Estación B\"]\n  TX[\"Estación A\"] -->|\"Subida >= 119.3 ms\"| SAT\n  T1[\"Torre Microondas 1\"] -->|\"10 km a 5.8 GHz (FSPL ~127.7 dB)\"| T2[\"Torre Microondas 2\"]"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Verifica los cálculos de propagación para radioenlaces de microondas y satélite GEO.",
+    "tasks": [
+      {
+        "id": "e43-t1",
+        "prompt": "Calcula la pérdida en espacio libre (FSPL en dB, un decimal) para un enlace de 10 km a 5.8 GHz usando 92.45 + 20*log10(d_km) + 20*log10(f_GHz):",
+        "kind": "number",
+        "expectedNumber": 127.7,
+        "tolerance": 0.4,
+        "unit": "dB",
+        "hint": "92.45 + 20 + 20*log10(5.8).",
+        "feedbackOk": "Correcto: 92.45 + 20 + 15.27 ≈ 127.7 dB.",
+        "feedbackError": "Revisa log10(10) = 1 y log10(5.8) ≈ 0.7634; suma 92.45 + 20 + 15.27."
+      },
+      {
+        "id": "e43-t2",
+        "prompt": "¿Cuál es el retardo mínimo aproximado de ida (subida + bajada, un sentido usuario a usuario) en milisegundos para un satélite GEO a 35,786 km?",
+        "kind": "number",
+        "expectedNumber": 239,
+        "tolerance": 4,
+        "unit": "ms",
+        "hint": "Divide (2 x 35,786 km) entre 300,000 km/s y convierte a ms.",
+        "feedbackOk": "Exacto: ~239 ms de ida (y ~478-550 ms ida y vuelta RTT).",
+        "feedbackError": "Calcula (71,572 / 299,792) x 1000 ≈ 238.7 ms."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Dividir 35,786 km entre c una sola vez olvidando que la señal debe subir y volver a bajar.",
+      "why": "35,786 km es solo el tramo Tierra-Satélite; falta el tramo Satélite-Tierra.",
+      "fix": "Multiplica por 2 para el retardo de un sentido (~239 ms) y por 4 para RTT (~478 ms)."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué órbita satelital permite latencias RTT más bajas (~25–50 ms), aptas para aplicaciones interactivas?",
+      "options": [
+        "GEO (35,786 km)",
+        "LEO (órbita baja, ~500–1,200 km)",
+        "Órbita lunar",
+        "Ninguna órbita baja de 500 ms"
+      ],
+      "correctIndex": 1,
+      "explanation": "Las constelaciones LEO orbitan decenas de veces más cerca que GEO, reduciendo drásticamente la propagación."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "FSPL (Free-Space Path Loss)",
+      "definition": "Atenuación geométrica de una onda electromagnética propagándose en línea de vista sin obstáculos."
+    },
+    {
+      "term": "Zona de Fresnel",
+      "definition": "Región elipsoidal alrededor de la línea de vista directa que debe mantenerse libre de obstrucciones."
+    }
+  ],
+  "sources": [
+    {
+      "title": "ITU-R Recommendation P.525 — Calculation of free-space attenuation",
+      "reference": "ITU-R P.525",
+      "url": "https://www.itu.int/rec/R-REC-P.525",
+      "verified": true
+    }
+  ]
+}

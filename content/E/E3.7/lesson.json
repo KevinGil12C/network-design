@@ -1,0 +1,134 @@
+{
+  "id": "E3.7",
+  "subject": "E",
+  "title": "DWDM: multiplexación densa por división de longitud de onda",
+  "subtitle": "Transporte simultáneo de decenas de canales láser independientes sobre un único par de fibra",
+  "support": "G",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada con evaluación",
+  "objectives": [
+    "Explicar el principio físico de WDM/DWDM frente a TDM en una sola fibra óptica.",
+    "Calcular la capacidad agregada de un sistema DWDM multiplicando número de canales (lambdas) por tasa de cada canal.",
+    "Identificar componentes clave de un enlace DWDM: transpondedores, Mux/Demux, amplificadores EDFA y ROADM."
+  ],
+  "prerequisites": [
+    "Conceptos básicos de fibra óptica monomodo y tasas en Gbps."
+  ],
+  "theory": [
+    {
+      "title": "Principio de WDM: CWDM vs DWDM",
+      "level": "basico",
+      "body": "La multiplexación por división de longitud de onda (WDM) transmite múltiples señales ópticas independientes simultáneamente por la misma fibra usando distintos 'colores' (longitudes de onda, λ) de luz láser infrarroja. CWDM espacia canales cada 20 nm (hasta ~18 canales), mientras DWDM (Dense WDM) emplea espaciamientos estrechos de 100 GHz (0.8 nm) o 50 GHz en la banda C (1530–1565 nm), alojando 40, 80 o más canales.",
+      "keyPoints": [
+        "Cada longitud de onda (lambda) es transparente al protocolo que transporta (10GbE, 100GbE, OTN, Fibre Channel)."
+      ]
+    },
+    {
+      "title": "Cálculo de capacidad agregada en fibra",
+      "level": "intermedio",
+      "body": "La capacidad total de un enlace DWDM es simplemente N_canales x Tasa_por_canal. Por ejemplo, 40 canales operando a 10 Gbps cada uno proporcionan 40 x 10 = 400 Gbps sobre la misma fibra sin tender cable nuevo; con canales coherentes de 100 Gbps u 400 Gbps sobre 80 lambdas se superan decenas de Tbps.",
+      "keyPoints": [
+        "Evita obra civil costosa multiplicando la capacidad de fibras existentes."
+      ]
+    },
+    {
+      "title": "Amplificación EDFA y conmutación ROADM",
+      "level": "avanzado",
+      "body": "En enlaces de larga distancia (> 80 km), los amplificadores de fibra dopada con erbio (EDFA) amplifican todas las longitudes de onda de la banda C directamente en el dominio óptico sin convertir a electricidad. Los ROADM (Reconfigurable Optical Add-Drop Multiplexer) permiten enrutar lambdas dinámicamente de forma remota.",
+      "keyPoints": [
+        "EDFA opera exactamente sobre la ventana de 1530–1565 nm donde la fibra monomodo tiene mínima atenuación (~0.2 dB/km)."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Dimensionamiento de capacidad de un anillo DWDM de 40 canales",
+    "statement": "Un operador ilumina 40 longitudes de onda en banda C sobre una fibra existente, cada una modulada a 10 Gbps. Calcula la capacidad total.",
+    "steps": [
+      {
+        "step": "1. Identificar parámetros",
+        "detail": "N = 40 canales (lambdas); tasa por canal = 10 Gbps.",
+        "result": "N = 40, R = 10 Gbps"
+      },
+      {
+        "step": "2. Multiplicar canales por tasa unitaria",
+        "detail": "40 x 10 Gbps",
+        "result": "400 Gbps agregados en la fibra"
+      }
+    ],
+    "conclusion": "Con 40 canales de 10 Gbps, el enlace DWDM alcanza 400 Gbps sin tender nuevas fibras."
+  },
+  "diagrams": [
+    {
+      "title": "Sistema DWDM con 40 longitudes de onda y amplificador EDFA",
+      "caption": "Transpondedores ingresan al Mux DWDM, comparten una fibra amplificada y se separan en Demux.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  T1[\"λ1 (10 Gbps)\"] --> MUX[\"Mux DWDM\"]\n  T2[\"λ2 (10 Gbps)\"] --> MUX\n  T40[\"λ40 (10 Gbps)\"] --> MUX\n  MUX -->|\"40 lambdas = 400 Gbps\"| EDFA[\"Amplificador EDFA\"]\n  EDFA --> DEMUX[\"Demux DWDM\"]"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Realiza los siguientes cálculos de capacidad y diseño en enlaces DWDM.",
+    "tasks": [
+      {
+        "id": "e37-t1",
+        "prompt": "Un sistema DWDM transporta 40 canales ópticos independientes de 10 Gbps cada uno sobre la misma fibra. ¿Cuál es la capacidad total agregada en Gbps?",
+        "kind": "number",
+        "expectedNumber": 400,
+        "tolerance": 0.5,
+        "unit": "Gbps",
+        "hint": "Multiplica 40 canales x 10 Gbps.",
+        "feedbackOk": "Correcto: 40 x 10 Gbps = 400 Gbps.",
+        "feedbackError": "Multiplica el número de longitudes de onda (40) por la capacidad de cada canal (10 Gbps)."
+      },
+      {
+        "id": "e37-t2",
+        "prompt": "Si posteriormente actualizas esos 40 canales a transpondedores coherentes de 100 Gbps por lambda, ¿cuál será la nueva capacidad total en Tbps?",
+        "kind": "number",
+        "expectedNumber": 4,
+        "tolerance": 0.05,
+        "unit": "Tbps",
+        "hint": "40 x 100 Gbps = 4,000 Gbps; divide entre 1,000 para expresar en Tbps.",
+        "feedbackOk": "Exacto: 40 x 100 Gbps = 4,000 Gbps = 4 Tbps sobre la misma fibra.",
+        "feedbackError": "Calcula 40 x 100 Gbps = 4,000 Gbps = 4 Tbps."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Creer que CWDM permite usar amplificadores EDFA en todo su rango de 1270–1610 nm.",
+      "why": "El amplificador EDFA solo cubre la banda C (1530–1565 nm) y L, por lo que CWDM queda limitado en alcance (~60-80 km).",
+      "fix": "Usa DWDM con EDFA cuando necesites cubrir cientos o miles de kilómetros."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué componente amplifica directamente las señales ópticas DWDM en banda C sin convertirlas a electricidad?",
+      "options": [
+        "Switch L2",
+        "EDFA (Erbium-Doped Fiber Amplifier)",
+        "DSLAM",
+        "Módem DOCSIS"
+      ],
+      "correctIndex": 1,
+      "explanation": "El amplificador EDFA amplifica simultáneamente todas las longitudes de onda en la banda C en dominio puramente óptico."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "DWDM (Dense Wavelength Division Multiplexing)",
+      "definition": "Técnica que multiplexa decenas de canales láser muy próximos en frecuencia sobre una fibra óptica."
+    },
+    {
+      "term": "ROADM",
+      "definition": "Multiplexor óptico reconfigurable que permite añadir, extraer o enrutar longitudes de onda de forma remota."
+    }
+  ],
+  "sources": [
+    {
+      "title": "ITU-T Recommendation G.694.1 — Spectral grids for WDM applications: DWDM frequency grid",
+      "reference": "ITU-T G.694.1",
+      "url": "https://www.itu.int/rec/T-REC-G.694.1",
+      "verified": true
+    }
+  ]
+}

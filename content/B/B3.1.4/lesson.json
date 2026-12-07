@@ -1,0 +1,95 @@
+{
+  "id": "B3.1.4",
+  "subject": "B",
+  "title": "Correlacionador de eventos",
+  "subtitle": "Unir registros de firewall y servidor en un único incidente con línea de tiempo",
+  "support": "N",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en navegador",
+  "labScenarioId": "lesson-b3-1-4",
+  "objectives": [
+    "Comprender por qué un evento aislado no revela el panorama completo de un incidente.",
+    "Correlacionar registros del firewall (red) y del servidor (autenticación/aplicación) por IP y marca de tiempo.",
+    "Habilitar la recolección centralizada syslog en el equipo correlacionador."
+  ],
+  "prerequisites": [
+    "Monitoreo (B1.1.7) y firewall (B3.1.1)."
+  ],
+  "theory": [
+    {
+      "title": "Eventos aislados vs incidente correlacionado (nivel básico)",
+      "level": "basico",
+      "body": "El firewall ve conexiones aceptadas hacia el puerto 22; el servidor ve 20 intentos fallidos de contraseña para 'admin'. Por separado parecen ruido, pero al unirlos en un correlacionador (SIEM) revelan un ataque de fuerza bruta en curso.",
+      "keyPoints": [
+        "La correlación requiere sincronización horaria (NTP) y envío centralizado (Syslog)."
+      ]
+    },
+    {
+      "title": "Construcción de línea de tiempo (nivel intermedio)",
+      "level": "intermedio",
+      "body": "Ordenar eventos cronológicamente permite reconstruir: 1) conexión permitida en FW-BORDE, 2) múltiples fallos en SRV-AUTH, 3) bloqueo automático o alerta crítica.",
+      "keyPoints": [
+        "Sin relojes sincronizados (NTP) es imposible ordenar eventos entre equipos."
+      ]
+    },
+    {
+      "title": "Reglas de umbral y respuesta (nivel avanzado)",
+      "level": "avanzado",
+      "body": "Un correlacionador define reglas como: 'si hay ≥ 5 fallos de login desde la misma IP en 60 s, elevar severidad a error y notificar al operador'.",
+      "keyPoints": [
+        "Reduce la fatiga de alertas agrupando decenas de logs en 1 incidente accionable."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Línea de tiempo de fuerza bruta SSH",
+    "statement": "FW-BORDE y SRV-AUTH envían registros al servidor CORRELACIONADOR.",
+    "steps": [
+      { "step": "1. t=00s (Firewall)", "detail": "FW-BORDE registra conexión TCP/22 desde 198.51.100.77.", "result": "Evento de red." },
+      { "step": "2. t=02s–10s (Servidor)", "detail": "SRV-AUTH registra 5 fallos de login SSH desde 198.51.100.77.", "result": "Evento de host." },
+      { "step": "3. Correlación", "detail": "CORRELACIONADOR une ambos por IP origen.", "result": "1 incidente único con línea de tiempo." }
+    ],
+    "conclusion": "La correlación centralizada convierte logs dispersos en inteligencia operativa."
+  },
+  "diagrams": [
+    {
+      "title": "Correlación de Eventos Firewall + Servidor",
+      "caption": "Syslog centralizado une eventos de red y aplicación en una línea de tiempo.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 135\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"115\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><rect x=\"24\" y=\"22\" width=\"150\" height=\"36\" rx=\"4\" fill=\"#dc2626\"/><text x=\"38\" y=\"44\" fill=\"#fff\" font-size=\"10\">FW-BORDE (Logs red)</text><rect x=\"24\" y=\"76\" width=\"150\" height=\"36\" rx=\"4\" fill=\"#0284c7\"/><text x=\"36\" y=\"98\" fill=\"#fff\" font-size=\"10\">SRV-AUTH (Logs login)</text><rect x=\"255\" y=\"42\" width=\"180\" height=\"50\" rx=\"6\" fill=\"#7c3aed\"/><text x=\"272\" y=\"66\" fill=\"#fff\" font-size=\"10\" font-weight=\"bold\">CORRELACIONADOR</text><text x=\"274\" y=\"82\" fill=\"#ddd6fe\" font-size=\"9\">Syslog + NTP</text><rect x=\"480\" y=\"42\" width=\"136\" height=\"50\" rx=\"4\" fill=\"#059669\"/><text x=\"492\" y=\"66\" fill=\"#fff\" font-size=\"10\" font-weight=\"bold\">1 Incidente</text><text x=\"492\" y=\"82\" fill=\"#d1fae5\" font-size=\"9\">Línea de tiempo</text><line x1=\"174\" y1=\"40\" x2=\"255\" y2=\"60\" stroke=\"#fbbf24\" stroke-width=\"2\"/><line x1=\"174\" y1=\"94\" x2=\"255\" y2=\"74\" stroke=\"#38bdf8\" stroke-width=\"2\"/><line x1=\"435\" y1=\"67\" x2=\"480\" y2=\"67\" stroke=\"#22c55e\" stroke-width=\"2\"/></svg>"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "El servicio Syslog de CORRELACIONADOR está desactivado y no recolecta los eventos de FW-BORDE y SRV-AUTH.",
+    "challenge": "Activa el servicio Syslog en CORRELACIONADOR y verifica conectividad desde FW-BORDE.",
+    "hints": ["Abre CORRELACIONADOR → Servicios → Syslog y actívalo."],
+    "solutionSummary": "CORRELACIONADOR recibe y une los registros de firewall y servidor."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Correlacionar logs sin sincronizar relojes NTP entre dispositivos.",
+      "why": "Las horas desfasadas invierten el orden real de los eventos en la línea de tiempo.",
+      "fix": "Configura NTP en todos los routers, firewalls y servidores."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "b314-q1",
+      "prompt": "¿Qué protocolo es indispensable para mantener la hora exacta en todos los equipos que envían logs?",
+      "options": ["FTP", "NTP", "ARP", "TFTP"],
+      "correctIndex": 1,
+      "explanation": "NTP (Network Time Protocol) sincroniza los relojes para construir líneas de tiempo confiables."
+    }
+  ],
+  "glossary": [
+    { "term": "Syslog", "definition": "Protocolo estándar (RFC 5424) para envío centralizado de mensajes de registro." }
+  ],
+  "sources": [
+    {
+      "title": "RFC 5424 — The Syslog Protocol",
+      "reference": "IETF RFC 5424",
+      "url": "https://datatracker.ietf.org/doc/html/rfc5424",
+      "verified": true
+    }
+  ]
+}

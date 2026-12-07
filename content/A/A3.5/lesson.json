@@ -1,0 +1,134 @@
+{
+  "id": "A3.5",
+  "subject": "A",
+  "title": "TMN — Capa de Gestión del Negocio (BML)",
+  "subtitle": "Priorización de inversiones de red según costo por hora de caída, retorno (ROI) y riesgo",
+  "support": "G",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada con evaluación",
+  "objectives": [
+    "Comprender el rol de la cima de la pirámide TMN: Business Management Layer (BML).",
+    "Cuantificar el costo económico anual de las caídas de red (horas caídas x costo por hora).",
+    "Priorizar inversiones técnicas basándose en cifras de riesgo e impacto financiero."
+  ],
+  "prerequisites": [
+    "Conceptos de disponibilidad SLA y gestión del servicio (A3.4)."
+  ],
+  "theory": [
+    {
+      "title": "La cima de TMN: Gestión del Negocio (BML)",
+      "level": "basico",
+      "body": "La capa BML (Business Management Layer) traduce los problemas técnicos de red en decisiones financieras y estratégicas: presupuestos, contratos con proveedores, análisis costo-beneficio y alineación con los objetivos de la empresa.",
+      "keyPoints": [
+        "Una inversión técnica se aprueba mucho más rápido cuando se demuestra cuánto dinero ahorra en caídas evitadas."
+      ]
+    },
+    {
+      "title": "Cálculo del costo anual de inactividad (Downtime Cost)",
+      "level": "intermedio",
+      "body": "El costo de una interrupción incluye pérdida directa de ventas/producción, horas ociosas del personal, penalizaciones y daño reputacional. Si una planta pierde $5,000 por cada hora sin red y sufre 10 horas de caída al año, el impacto anual es $50,000. Invertir $15,000 en redundancia que evite el 90 % de esas caídas ahorra $45,000 anuales (retorno en pocos meses).",
+      "keyPoints": [
+        "Prioriza primero los sitios o sistemas cuyo costo por hora de caída sea mayor."
+      ]
+    },
+    {
+      "title": "Periodo de recuperación (Payback) y presupuesto",
+      "level": "avanzado",
+      "body": "El periodo de recuperación simple es Payback = Inversión / Ahorro_anual_esperado. Decisiones BML responsables comparan alternativas excluyentes por su relación beneficio-costo antes de asignar capital.",
+      "keyPoints": [
+        "No todas las sedes justifican la misma redundancia: una fábrica crítica sí; un almacén menor puede usar respaldo económico."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Priorización entre Planta Industrial y Oficina Regional",
+    "statement": "Tienes $12,000 para invertir en redundancia. Planta Industrial pierde $4,000/h (sufre 8 h/año = $32,000/año). Oficina Regional pierde $300/h (sufre 8 h/año = $2,400/año).",
+    "steps": [
+      {
+        "step": "1. Calcular pérdida anual por sitio",
+        "detail": "Planta = 8 x $4,000 = $32,000/año; Oficina = 8 x $300 = $2,400/año.",
+        "result": "La Planta concentra el 93 % del riesgo financiero."
+      },
+      {
+        "step": "2. Decidir prioridad de inversión",
+        "detail": "Asignar los $12,000 primero a la Planta Industrial (se recupera en < 5 meses).",
+        "result": "Decisión BML justificada con cifras."
+      }
+    ],
+    "conclusion": "La capa BML asigna el presupuesto limitado donde mayor valor económico protege."
+  },
+  "diagrams": [
+    {
+      "title": "Pirámide TMN completa: de Elemento (NE) a Negocio (BML)",
+      "caption": "Cada capa agrega abstracción desde hardware individual hasta impacto financiero.",
+      "kind": "mermaid",
+      "code": "flowchart TB\n  BML[\"BML: Gestión del Negocio (ROI / Costo caída)\"] --> SML[\"SML: Gestión del Servicio (SLA)\"]\n  SML --> NML[\"NML: Gestión de la Red (Topología/RCA)\"]\n  NML --> EML[\"EML: Gestión del Elemento (Syslog/Config)\"]\n  EML --> NE[\"NE: Elementos de Red\"]"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Resuelve las decisiones financieras de la capa BML con base en el costo de inactividad.",
+    "tasks": [
+      {
+        "id": "a35-t1",
+        "prompt": "Un centro logístico pierde $2,500 por cada hora sin conectividad y acumula 12 horas de caída al año. ¿Cuál es su pérdida anual por inactividad (en USD, sin signo $)?",
+        "kind": "number",
+        "expectedNumber": 30000,
+        "tolerance": 10,
+        "unit": "USD",
+        "hint": "Multiplica $2,500/h x 12 horas.",
+        "feedbackOk": "Correcto: 2,500 x 12 = $30,000 anuales de pérdida.",
+        "feedbackError": "Multiplica el costo por hora ($2,500) por las horas anuales caídas (12)."
+      },
+      {
+        "id": "a35-t2",
+        "prompt": "Con un presupuesto limitado de $10,000, ¿dónde debe invertirse primero: en el centro logístico ($30,000/año de pérdida) o en una sala de archivo ($1,200/año de pérdida)?",
+        "kind": "choice",
+        "choices": [
+          "En el centro logístico, porque protege $30,000/año frente a $1,200/año (mayor retorno)",
+          "En la sala de archivo porque cuesta menos arreglarla",
+          "Dividir $5,000 y $5,000 aunque no alcance en ninguno",
+          "No invertir hasta que ocurra una caída de 100 horas"
+        ],
+        "expectedChoiceIndex": 0,
+        "hint": "Prioriza donde el impacto económico evitado sea mayor.",
+        "feedbackOk": "Exacto: invertir en el centro logístico maximiza el retorno y protege la operación crítica.",
+        "feedbackError": "La capa BML prioriza inversiones según impacto económico y retorno."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Presentar solicitudes de presupuesto técnico hablando solo de protocolos sin traducir el impacto económico al negocio.",
+      "why": "La dirección financiera evalúa riesgos en términos de costos, continuidad y retorno, no por siglas de protocolos.",
+      "fix": "Acompaña siempre cada propuesta con costo de caída por hora y periodo de recuperación."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿En qué orden ascendente van las cinco capas de la pirámide TMN?",
+      "options": [
+        "BML -> SML -> NML -> EML -> NE",
+        "NE -> EML -> NML -> SML -> BML",
+        "SNMP -> MIB -> Polling -> Trap -> Syslog",
+        "Fallas -> Configuración -> Contabilidad -> Rendimiento -> Seguridad"
+      ],
+      "correctIndex": 1,
+      "explanation": "Sube desde Elemento (NE), Gestión del Elemento (EML), Red (NML), Servicio (SML) hasta Negocio (BML)."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "BML (Business Management Layer)",
+      "definition": "Capa superior de TMN dedicada a estrategia, presupuestos, ROI y decisiones de negocio."
+    }
+  ],
+  "sources": [
+    {
+      "title": "ITU-T Recommendation M.3010 — Business Management Layer (BML)",
+      "reference": "ITU-T M.3010",
+      "url": "https://www.itu.int/rec/T-REC-M.3010",
+      "verified": true
+    }
+  ]
+}

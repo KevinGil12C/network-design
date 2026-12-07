@@ -1,0 +1,113 @@
+{
+  "id": "A3.2",
+  "subject": "A",
+  "title": "TMN — Capa de Gestión del Elemento (EML)",
+  "subtitle": "Configuración individual de equipos, identificación por hostname y envío centralizado de eventos Syslog",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en motor propio",
+  "labScenarioId": "lesson-a3-2",
+  "objectives": [
+    "Comprender las funciones de la capa EML (Element Management Layer) sobre cada equipo individual.",
+    "Configurar hostname inequívoco, IP y servicio Syslog en un router gestionado.",
+    "Verificar la recepción de eventos en el servidor central de bitácoras (SRV-SYSLOG)."
+  ],
+  "prerequisites": [
+    "Concepto de Elemento de Red (A3.1)."
+  ],
+  "theory": [
+    {
+      "title": "Función de la Gestión del Elemento (EML)",
+      "level": "basico",
+      "body": "La capa EML administra cada dispositivo individualmente: configura nombre de host, interfaces, credenciales, respaldos locales y recopila sus registros (logs), contadores y alarmas específicas del fabricante sin ocuparse aún de la topología global.",
+      "keyPoints": [
+        "Un hostname descriptivo (ej. EML-RTR-01) permite identificar al instante el equipo en cada registro."
+      ]
+    },
+    {
+      "title": "Protocolo Syslog (RFC 5424) y niveles de severidad",
+      "level": "intermedio",
+      "body": "Syslog (UDP 514 o TLS 6514) centraliza los mensajes generados por routers, switches y servidores en un colector externo. Define 8 niveles de severidad (0 Emergency a 7 Debug). Si un equipo se reinicia, sus registros locales en RAM se pierden, pero permanecen a salvo en el servidor Syslog.",
+      "keyPoints": [
+        "Niveles usuales en producción: Warning (4), Error (3), Critical (2), Informational (6)."
+      ]
+    },
+    {
+      "title": "Sincronización horaria con NTP",
+      "level": "avanzado",
+      "body": "Todos los registros Syslog carecen de valor forense si cada router tiene una hora distinta. En EML siempre se configura NTP junto con Syslog para correlacionar eventos al milisegundo.",
+      "keyPoints": [
+        "Usa zona horaria UTC en bitácoras de infraestructura distribuida."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Configuración EML y Syslog en EML-RTR-01",
+    "statement": "Un router aún se llama 'Router' y no envía registros a SRV-SYSLOG (10.32.0.50).",
+    "steps": [
+      {
+        "step": "1. Asignar hostname y habilitar Syslog en el router",
+        "detail": "Hostname = EML-RTR-01; syslog.enabled = true.",
+        "result": "Eventos emitidos con identidad EML-RTR-01."
+      },
+      {
+        "step": "2. Habilitar colector en SRV-SYSLOG",
+        "detail": "Activar servicio Syslog en 10.32.0.50 y verificar entradas recibidas.",
+        "result": "Bitácora centralizada operativa."
+      }
+    ],
+    "conclusion": "EML garantiza visibilidad individual y persistente de cada equipo."
+  },
+  "diagrams": [
+    {
+      "title": "Envío de eventos Syslog desde elemento gestionado",
+      "caption": "EML-RTR-01 envía registros de estado a SRV-SYSLOG.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  R[\"EML-RTR-01\\n10.32.0.1 (Syslog ON)\"] -->|\"Eventos Syslog\"| S[\"SRV-SYSLOG\\n10.32.0.50\"]"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "El router a32-r1 tiene nombre genérico 'Router' y el servicio Syslog está apagado tanto en el router como en SRV-SYSLOG.",
+    "challenge": "Configura hostname EML-RTR-01 en el router, habilita Syslog en ambos equipos y verifica que SRV-SYSLOG registre al menos un evento.",
+    "hints": [
+      "Edita el hostname de a32-r1 a EML-RTR-01.",
+      "Habilita services.syslog en EML-RTR-01 y SRV-SYSLOG con una entrada de evento."
+    ],
+    "solutionSummary": "Configura hostname EML-RTR-01 y habilita Syslog en router y servidor."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Dejar todos los routers con el hostname por defecto 'Router' o 'Switch'.",
+      "why": "Al llegar decenas de alertas Syslog al servidor central resulta imposible saber qué equipo las originó.",
+      "fix": "Aplica una convención de nombres única por sitio y rol."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Por qué es crítico enviar registros Syslog a un servidor externo en lugar de dejarlos solo en la RAM del router?",
+      "options": [
+        "Porque la RAM del router duplica el ancho de banda",
+        "Para conservar las bitácoras ante reinicios/cortes y correlacionar eventos centralizadamente",
+        "Porque Syslog reemplaza al protocolo TCP",
+        "Para desactivar NTP"
+      ],
+      "correctIndex": 1,
+      "explanation": "Los logs locales volátiles desaparecen al reiniciar el dispositivo."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Syslog",
+      "definition": "Protocolo estándar (RFC 5424) para envío centralizado de mensajes de eventos y bitácoras."
+    }
+  ],
+  "sources": [
+    {
+      "title": "RFC 5424 — The Syslog Protocol",
+      "reference": "IETF RFC 5424",
+      "url": "https://datatracker.ietf.org/doc/html/rfc5424",
+      "verified": true
+    }
+  ]
+}

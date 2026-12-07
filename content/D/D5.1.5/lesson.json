@@ -1,0 +1,144 @@
+{
+  "id": "D5.1.5",
+  "subject": "D",
+  "title": "Seguridad antispam y autenticación de correo: SPF, DKIM y DMARC",
+  "subtitle": "Prevención de suplantación de dominio (spoofing) mediante registros DNS y firmas criptográficas",
+  "support": "N",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación en securityDefenseEngine.ts",
+  "objectives": [
+    "Explicar qué valida SPF (IP autorizada), DKIM (firma criptográfica del dominio) y DMARC (política y alineamiento).",
+    "Interpretar las políticas DMARC `p=none`, `p=quarantine` y `p=reject`.",
+    "Decidir correctamente si entregar, enviar a cuarentena o rechazar un correo según SPF/DKIM/DMARC."
+  ],
+  "prerequisites": [
+    "DNS (registros TXT) y firmas digitales (D4.2)."
+  ],
+  "theory": [
+    {
+      "title": "El problema de la suplantación en SMTP clásico",
+      "level": "basico",
+      "body": "El protocolo SMTP original no verifica quién envía el correo: cualquiera puede escribir `From: director@empresa.ejemplo` desde un servidor externo. Para frenar el phishing y spam por suplantación se combinan tres estándares DNS: SPF, DKIM y DMARC.",
+      "keyPoints": [
+        "Los tres se publican como registros TXT en el DNS del dominio emisor."
+      ]
+    },
+    {
+      "title": "SPF, DKIM y DMARC en conjunto",
+      "level": "intermedio",
+      "body": "1) SPF (Sender Policy Framework, RFC 7208) lista qué direcciones IP tienen permiso para enviar correos en nombre del dominio. 2) DKIM (DomainKeys Identified Mail, RFC 6376) firma el correo con la clave privada del servidor saliente para probar integridad y origen del dominio mediante clave pública en DNS. 3) DMARC (RFC 7489) exige alineamiento entre el dominio visible (`From`) y SPF/DKIM, e indica al receptor qué hacer si fallan: `none` (solo reportar), `quarantine` (carpeta spam) o `reject` (rechazar).",
+      "keyPoints": [
+        "Si falla SPF y falla DKIM con `p=reject`, el servidor receptor rechaza el mensaje."
+      ]
+    },
+    {
+      "title": "Despliegue gradual de DMARC sin perder correos legítimos",
+      "level": "avanzado",
+      "body": "Para no bloquear sistemas propios olvidados (ej. plataforma de facturación), las empresas despliegan DMARC primero con `p=none` analizando reportes RUA, luego `p=quarantine` y finalmente `p=reject`.",
+      "keyPoints": [
+        "Los reenvíos automáticos de correo suelen romper SPF (cambia la IP remitente), por lo que DKIM es vital."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Clasificación de correos con evaluateEmailAuth",
+    "statement": "Llegan dos correos: A) SPF=fail, DKIM=fail, DMARC=reject; B) SPF=fail, DKIM=fail, DMARC=quarantine.",
+    "steps": [
+      {
+        "step": "1. Evaluar Correo A",
+        "detail": "evaluateEmailAuth('fail', 'fail', 'reject')",
+        "result": "disposition: 'reject' (correo rechazado)."
+      },
+      {
+        "step": "2. Evaluar Correo B",
+        "detail": "evaluateEmailAuth('fail', 'fail', 'quarantine')",
+        "result": "disposition: 'quarantine' (enviado a spam/cuarentena)."
+      }
+    ],
+    "conclusion": "DMARC dicta la acción exacta cuando SPF y DKIM no validan el dominio."
+  },
+  "diagrams": [
+    {
+      "title": "Flujo de validación SPF + DKIM + DMARC",
+      "caption": "Decisión de entrega, cuarentena o rechazo según política DMARC.",
+      "kind": "mermaid",
+      "code": "flowchart TB\n  M[\"Correo Entrante\"] --> V{\"¿SPF o DKIM Pass?\"}\n  V -->|\"Sí\"| OK[\"Entregar\"]\n  V -->|\"No\"| P{\"Política DMARC\"}\n  P -->|\"quarantine\"| Q[\"Cuarentena / Spam\"]\n  P -->|\"reject\"| R[\"Rechazar\"]"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Toma decisiones antispam usando SPF, DKIM y DMARC.",
+    "tasks": [
+      {
+        "id": "d515-t1",
+        "prompt": "Un correo afirma venir de @banco.ejemplo, pero falla SPF (IP no autorizada) y falla DKIM (sin firma válida). El dominio publica DMARC `p=reject`. ¿Qué debe hacer el servidor receptor?",
+        "kind": "choice",
+        "choices": [
+          "Entregarlo en la bandeja principal con normalidad",
+          "Rechazar el correo (reject)",
+          "Reenviarlo a todos los empleados",
+          "Cambiar el registro DNS del banco"
+        ],
+        "expectedChoiceIndex": 1,
+        "hint": "Ambos mecanismos fallaron y la política DMARC exige reject.",
+        "feedbackOk": "Correcto: con SPF=fail, DKIM=fail y p=reject, el correo suplantado debe rechazarse.",
+        "feedbackError": "La política DMARC p=reject ordena rechazar correos que no aprueban ni SPF ni DKIM."
+      },
+      {
+        "id": "d515-t2",
+        "prompt": "¿Cuál de los tres mecanismos verifica criptográficamente mediante firma digital que el contenido del correo no fue alterado desde que salió del servidor del dominio?",
+        "kind": "choice",
+        "choices": [
+          "SPF",
+          "DKIM",
+          "ARP",
+          "ICMP"
+        ],
+        "expectedChoiceIndex": 1,
+        "hint": "Usa un par de claves pública (en DNS) y privada (en el servidor SMTP).",
+        "feedbackOk": "Exacto: DKIM firma digitalmente cabeceras y cuerpo del correo.",
+        "feedbackError": "SPF solo valida IPs; DKIM es el que aporta firma digital criptográfica."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Publicar DMARC `p=none` para siempre creyendo que ya bloquea correos falsos.",
+      "why": "`p=none` solo genera reportes de monitoreo, no detiene ni filtra correos suplantados.",
+      "fix": "Tras auditar los reportes RUA, avanza a `p=quarantine` y luego `p=reject`."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué tipo de registro DNS almacena las políticas SPF, DKIM y DMARC?",
+      "options": [
+        "MX",
+        "TXT",
+        "PTR",
+        "AAAA"
+      ],
+      "correctIndex": 1,
+      "explanation": "Los tres estándares se publican mediante registros TXT en DNS."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "DMARC",
+      "definition": "Domain-based Message Authentication, Reporting, and Conformance (RFC 7489)."
+    }
+  ],
+  "sources": [
+    {
+      "title": "RFC 7489 — Domain-based Message Authentication, Reporting, and Conformance (DMARC)",
+      "reference": "IETF RFC 7489",
+      "url": "https://datatracker.ietf.org/doc/html/rfc7489",
+      "verified": true
+    },
+    {
+      "title": "RFC 7208 — Sender Policy Framework (SPF)",
+      "reference": "IETF RFC 7208",
+      "url": "https://datatracker.ietf.org/doc/html/rfc7208",
+      "verified": true
+    }
+  ]
+}

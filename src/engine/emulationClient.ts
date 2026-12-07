@@ -3,6 +3,7 @@ import type { Device, Link } from '../types/network';
 export interface EmulatorHealth {
   ok: boolean;
   backend: string;
+  authRequired?: boolean;
   message: string;
 }
 
@@ -22,6 +23,33 @@ export interface EmulatorCommandResult {
   output: string;
 }
 
+export interface EmulatorCapturedPacket {
+  timeAbsoluteMs: number;
+  source: string;
+  destination: string;
+  protocol: string;
+  length: number;
+  ttl?: number;
+  sourcePort?: number;
+  destinationPort?: number;
+  info: string;
+}
+
+export interface EmulatorCaptureResult {
+  deviceId: string;
+  interface: string;
+  durationSec: number;
+  packets: EmulatorCapturedPacket[];
+}
+
+export interface EmulatorImpairmentResult {
+  linkId: string;
+  applied: boolean;
+  deviceId?: string;
+  interface?: string;
+  args: string[];
+}
+
 export interface ExecOptions {
   signal?: AbortSignal;
   timeoutMs?: number;
@@ -33,15 +61,34 @@ export interface StartOptions {
 
 const meta = import.meta as ImportMeta & { env?: Record<string, string | undefined> };
 const DEFAULT_URL = meta.env?.VITE_EMULATOR_URL ?? 'http://localhost:8765';
+const DEFAULT_TOKEN = meta.env?.VITE_EMULATOR_TOKEN?.trim() || undefined;
 
 export class EmulationClient {
-  constructor(readonly baseUrl: string = DEFAULT_URL) {}
+  private token?: string;
+
+  constructor(
+    readonly baseUrl: string = DEFAULT_URL,
+    token: string | undefined = DEFAULT_TOKEN,
+  ) {
+    this.token = token?.trim() || undefined;
+  }
+
+  setToken(token?: string): void {
+    this.token = token?.trim() || undefined;
+  }
 
   private async request<T>(path: string, init?: RequestInit): Promise<T> {
+    const authHeaders: Record<string, string> = this.token
+      ? {
+          Authorization: `Bearer ${this.token}`,
+          'X-ND-Token': this.token,
+        }
+      : {};
     const response = await fetch(`${this.baseUrl}${path}`, {
       ...init,
       headers: {
         'Content-Type': 'application/json',
+        ...authHeaders,
         ...(init?.headers ?? {}),
       },
     });
@@ -100,6 +147,43 @@ export class EmulationClient {
       clearTimeout(timer);
       options.signal?.removeEventListener('abort', forwardAbort);
     }
+  }
+
+  updateLinkImpairment(
+    linkId: string,
+    impairment: {
+      latencyMs?: number;
+      bandwidthMbps?: number;
+      packetLossPercent?: number;
+    },
+  ): Promise<EmulatorImpairmentResult> {
+    return this.request<EmulatorImpairmentResult>('/api/link/impairment', {
+      method: 'POST',
+      body: JSON.stringify({ linkId, ...impairment }),
+    });
+  }
+
+  capture(
+    deviceId: string,
+    options: { interfaceId?: string; durationSec?: number; maxPackets?: number } = {},
+  ): Promise<EmulatorCaptureResult> {
+    return this.request<EmulatorCaptureResult>('/api/capture', {
+      method: 'POST',
+      body: JSON.stringify({ deviceId, ...options }),
+    });
+  }
+
+  terminalUrl(deviceId: string): string {
+    const wsBase = this.baseUrl.replace(/^http/i, 'ws').replace(/\/$/, '');
+    const params = new URLSearchParams({ deviceId });
+    if (this.token) {
+      params.set('token', this.token);
+    }
+    return `${wsBase}/ws/terminal?${params.toString()}`;
+  }
+
+  openTerminal(deviceId: string): WebSocket {
+    return new WebSocket(this.terminalUrl(deviceId));
   }
 }
 

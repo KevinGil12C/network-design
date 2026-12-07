@@ -1,0 +1,115 @@
+{
+  "id": "E1.3",
+  "subject": "E",
+  "title": "Conmutación en capa 2 y prevención de bucles con STP",
+  "subtitle": "Control de enlaces redundantes en redes Metro Ethernet y campus mediante Spanning Tree Protocol",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en motor propio",
+  "labScenarioId": "lesson-e1-3",
+  "objectives": [
+    "Explicar por qué un anillo físico de switches sin STP provoca tormentas de broadcast e inestabilidad MAC.",
+    "Comprender la elección del puente raíz (Root Bridge) y el bloqueo lógico de puertos redundantes.",
+    "Habilitar STP en una topología redundante para lograr convergencia sin bucles."
+  ],
+  "prerequisites": [
+    "Funcionamiento básico de un switch Ethernet y tabla de direcciones MAC."
+  ],
+  "theory": [
+    {
+      "title": "El problema de los bucles en capa 2",
+      "level": "basico",
+      "body": "A diferencia de IP (capa 3), la cabecera Ethernet (capa 2) no tiene campo TTL (Time to Live). Si tres switches se conectan formando un triángulo sin control, cualquier trama broadcast (como ARP) circulará indefinidamente duplicándose y saturando enlaces y CPUs.",
+      "keyPoints": [
+        "La tormenta de broadcast colapsa la red en segundos.",
+        "La tabla MAC oscila (MAC flapping) al recibir la misma MAC origen por múltiples puertos."
+      ]
+    },
+    {
+      "title": "Funcionamiento de STP (IEEE 802.1D / 802.1w)",
+      "level": "intermedio",
+      "body": "Spanning Tree Protocol intercambia mensajes BPDU para elegir un único Root Bridge (menor Bridge ID = prioridad + MAC), calcula el camino más corto desde cada switch hacia la raíz y coloca en estado Blocking (Alternate) los puertos redundantes sobrantes. Si falla el enlace activo, RSTP (802.1w) reconverge en menos de un segundo.",
+      "keyPoints": [
+        "Root Port: mejor puerto de un switch no raíz hacia el Root Bridge.",
+        "Designated Port: puerto encargado de reenviar tráfico hacia un segmento."
+      ]
+    },
+    {
+      "title": "STP en enlaces WAN de capa 2",
+      "level": "avanzado",
+      "body": "En anillos Metro Ethernet o redes de acceso redundantes, STP/RSTP o protocolos de anillo (G.8032 ERPS) garantizan topología lógica libre de bucles manteniendo la disponibilidad ante cortes de fibra.",
+      "keyPoints": [
+        "Protege los puertos de borde con BPDU Guard para evitar que un switch no autorizado altere la topología."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Convergencia en un anillo de 3 switches",
+    "statement": "SW-1, SW-2 y SW-3 forman un triángulo cerrado. Con STP activo, SW-1 es elegido Root Bridge.",
+    "steps": [
+      {
+        "step": "1. Elegir Root Bridge",
+        "detail": "SW-1 tiene menor Bridge ID.",
+        "result": "Todos los puertos de SW-1 quedan Designated (Forwarding)."
+      },
+      {
+        "step": "2. Seleccionar Root Ports y bloquear enlace redundante",
+        "detail": "SW-2 y SW-3 usan su enlace directo a SW-1 como Root Port; un extremo del enlace SW-2 ↔ SW-3 pasa a Blocking.",
+        "result": "Topología lógica en árbol sin bucles."
+      }
+    ],
+    "conclusion": "PC-1 y PC-2 se comunican sin tormentas de broadcast y conservan respaldo automático."
+  },
+  "diagrams": [
+    {
+      "title": "Anillo de switches con bloqueo lógico STP",
+      "caption": "El enlace redundante queda bloqueado lógicamente hasta que falle un camino primario.",
+      "kind": "mermaid",
+      "code": "flowchart TB\n  SW1[\"SW-1 (Root Bridge)\"] --- SW2[\"SW-2\"]\n  SW1 --- SW3[\"SW-3\"]\n  SW2 -.-|\"Bloqueado por STP\"| SW3"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "Tres switches L2 (SW-1, SW-2 y SW-3) están conectados en triángulo formando un bucle físico con STP deshabilitado.",
+    "challenge": "Habilita STP en los tres switches y verifica conectividad entre PC-1 y PC-2 sin tormentas de broadcast.",
+    "hints": [
+      "Activa la opción STP (stpEnabled) en SW-1, SW-2 y SW-3.",
+      "Verifica mediante ping desde PC-1 hacia PC-2 (10.13.0.20)."
+    ],
+    "solutionSummary": "Habilita STP en SW-1, SW-2 y SW-3 y comprueba ping de PC-1 a 10.13.0.20."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Desactivar STP para 'ganar velocidad' en una red con enlaces redundantes.",
+      "why": "Provoca una tormenta de broadcast inmediata al cerrar el anillo.",
+      "fix": "Mantén RSTP/STP activo y optimiza la prioridad del Root Bridge."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Por qué los bucles de capa 2 son más destructivos de inmediato que los de capa 3?",
+      "options": [
+        "Porque Ethernet no posee un campo TTL que descarte tramas tras N saltos",
+        "Porque IPv4 no usa direcciones MAC",
+        "Porque los switches siempre bloquean el tráfico UDP",
+        "Porque los cables Cat6 amplifican la señal"
+      ],
+      "correctIndex": 0,
+      "explanation": "Al carecer de TTL en la trama Ethernet, las tramas broadcast siguen circulando indefinidamente."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "BPDU (Bridge Protocol Data Unit)",
+      "definition": "Trama de control intercambiada por los switches STP para construir la topología libre de bucles."
+    }
+  ],
+  "sources": [
+    {
+      "title": "IEEE 802.1Q — Bridges and Bridged Networks (RSTP/MSTP)",
+      "reference": "IEEE Std 802.1Q",
+      "url": "https://standards.ieee.org/ieee/802.1Q/10323/",
+      "verified": true
+    }
+  ]
+}

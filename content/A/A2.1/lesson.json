@@ -1,0 +1,113 @@
+{
+  "id": "A2.1",
+  "subject": "A",
+  "title": "FCAPS — Gestión de fallas (Fault Management)",
+  "subtitle": "Detección, aislamiento y corrección de errores de configuración IP (máscara y puerta de enlace)",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en motor propio",
+  "labScenarioId": "lesson-a2-1",
+  "objectives": [
+    "Comprender la función 'F' (Fault) del modelo ISO FCAPS.",
+    "Diagnosticar fallos de conectividad causados por máscara de subred o puerta de enlace incorrectas.",
+    "Corregir la configuración IP de estación y verificar comunicación entre subredes."
+  ],
+  "prerequisites": [
+    "Subredes IPv4, máscara y gateway predeterminado."
+  ],
+  "theory": [
+    {
+      "title": "Modelo FCAPS: Gestión de fallas (F)",
+      "level": "basico",
+      "body": "El modelo estándar ISO/ITU-T FCAPS organiza la administración de redes en cinco áreas: Fallas (Fault), Configuración (Configuration), Contabilidad (Accounting), Rendimiento (Performance) y Seguridad (Security). La gestión de fallas detecta, aísla, registra y corrige anomalías que impiden la comunicación.",
+      "keyPoints": [
+        "Ciclo de vida de una falla: detección -> aislamiento -> reparación -> verificación -> registro."
+      ]
+    },
+    {
+      "title": "Errores típicos de máscara y puerta de enlace",
+      "level": "intermedio",
+      "body": "Si un host recibe una máscara demasiado restrictiva (por ejemplo /30 en lugar de /24), creerá que su propia puerta de enlace (10.21.1.1 desde 10.21.1.10/30) está fuera de su subred local y no podrá enviarle paquetes por ARP. Asimismo, un gateway mal escrito (10.21.1.99) impide salir hacia otras redes.",
+      "keyPoints": [
+        "Verifica siempre que la IP del host y su gateway pertenezcan a la misma subred IPv4."
+      ]
+    },
+    {
+      "title": "Automatización para prevenir fallas repetitivas",
+      "level": "avanzado",
+      "body": "La causa raíz de errores de máscara/gateway suele ser la configuración estática manual en clientes. Usar DHCP centralizado con reservas para servidores/impresoras elimina prácticamente estos fallos humanos.",
+      "keyPoints": [
+        "Documenta la solución en la base de conocimiento de fallas."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Reparación de PC-1 incomunicado con PC-2",
+    "statement": "PC-1 tiene IP 10.21.1.10, máscara 255.255.255.252 (/30) y gateway 10.21.1.99, pero R-GW tiene Gi0/0 en 10.21.1.1/24.",
+    "steps": [
+      {
+        "step": "1. Identificar ambos errores en PC-1",
+        "detail": "Con /30, 10.21.1.10 está en el rango 10.21.1.8–.11 (no ve a .1), y .99 no existe.",
+        "result": "Máscara y gateway erróneos."
+      },
+      {
+        "step": "2. Corregir a /24 y gateway 10.21.1.1",
+        "detail": "Configurar máscara 255.255.255.0 y gateway 10.21.1.1 en PC-1.",
+        "result": "Ping exitoso de PC-1 a PC-2 (10.21.2.10)."
+      }
+    ],
+    "conclusion": "Corregir máscara y gateway restaura inmediatamente la comunicación inter-subred."
+  },
+  "diagrams": [
+    {
+      "title": "Corrección de máscara y gateway en PC-1",
+      "caption": "Al alinear PC-1 con /24 y gateway 10.21.1.1 se restablece la ruta hacia PC-2.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  PC1[\"PC-1\\n10.21.1.10/24 -> GW 10.21.1.1\"] --> R[\"R-GW\\n10.21.1.1 | 10.21.2.1\"]\n  R --> PC2[\"PC-2\\n10.21.2.10/24\"]"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "PC-1 no puede comunicarse con PC-2 debido a errores en su configuración IP.",
+    "challenge": "Repara la máscara de subred (255.255.255.0) y la puerta de enlace (10.21.1.1) en PC-1 y verifica ping exitoso hacia PC-2.",
+    "hints": [
+      "Revisa la interfaz eth0 de PC-1: tiene máscara 255.255.255.252 y gateway 10.21.1.99.",
+      "Cámbialos a 255.255.255.0 y 10.21.1.1."
+    ],
+    "solutionSummary": "Configura máscara 255.255.255.0 y gateway 10.21.1.1 en PC-1 y valida ping a PC-2."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Cambiar la IP del router para adaptarla a un error de un solo PC.",
+      "why": "Romperías todos los demás equipos configurados correctamente en esa subred.",
+      "fix": "Corrige siempre el cliente que se desvía del plan IP."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué significan las siglas FCAPS?",
+      "options": [
+        "Firewall, Control, Access, Ping, Switch",
+        "Fault, Configuration, Accounting, Performance, Security",
+        "Fiber, Copper, ATM, PON, SDH",
+        "Frame, Cell, ARP, PPP, SNMP"
+      ],
+      "correctIndex": 1,
+      "explanation": "FCAPS corresponde a Fallas, Configuración, Contabilidad, Rendimiento y Seguridad."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "FCAPS",
+      "definition": "Marco de referencia de la UIT-T (M.3400) e ISO para las cinco áreas funcionales de gestión de redes."
+    }
+  ],
+  "sources": [
+    {
+      "title": "ITU-T Recommendation M.3400 — TMN management functions (FCAPS)",
+      "reference": "ITU-T M.3400",
+      "url": "https://www.itu.int/rec/T-REC-M.3400",
+      "verified": true
+    }
+  ]
+}

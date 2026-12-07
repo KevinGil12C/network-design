@@ -66,6 +66,9 @@ export interface DeviceInterface {
   ip?: string;
   mask?: string;
   gateway?: string;
+  ipv6?: string;
+  ipv6Prefix?: number;
+  ipv6Gateway?: string;
   vlan?: number;
   mode?: SwitchportMode;
   dhcp?: boolean;
@@ -362,6 +365,14 @@ export interface RackInfo {
   units: number;
 }
 
+export interface SnmpConfig {
+  enabled: boolean;
+  community: string;
+  trapsEnabled?: boolean;
+  trapTarget?: string;
+  pollIntervalSeconds?: number;
+}
+
 export interface DeviceConfig {
   hostname: string;
   enableSecret?: string;
@@ -374,6 +385,7 @@ export interface DeviceConfig {
   bgp: BgpConfig;
   wanFailover: WanFailoverConfig;
   stp: StpConfig;
+  snmp?: SnmpConfig;
   firewallRules: FirewallRule[];
   services: DeviceServices;
   notes?: string;
@@ -640,6 +652,7 @@ export interface LabObjective {
   description: string;
   hint?: string;
   validate: (ctx: TutorialContext) => boolean;
+  diagnose?: (ctx: TutorialContext) => string;
 }
 
 export interface LabScenario {

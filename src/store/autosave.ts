@@ -26,11 +26,30 @@ export function setupAutosave(): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let lastSaved = '';
 
+  const flush = () => {
+    if (timer) {
+      clearTimeout(timer);
+      timer = undefined;
+    }
+    try {
+      const payload = serialize(useNetworkStore.getState());
+      if (payload === lastSaved) return;
+      localStorage.setItem(AUTOSAVE_KEY, payload);
+      lastSaved = payload;
+    } catch {
+      // Ignorar errores de cuota/almacenamiento.
+    }
+  };
+
   try {
     const raw = localStorage.getItem(AUTOSAVE_KEY);
     if (raw) {
       const restored = useNetworkStore.getState().importJson(raw, true);
-      if (restored) lastSaved = raw;
+      if (restored) {
+        lastSaved = raw;
+        useNetworkStore.getState().refreshTutorials();
+        useNetworkStore.getState().refreshLabs();
+      }
     }
   } catch {
     // El almacenamiento puede estar deshabilitado (modo privado).
@@ -46,20 +65,32 @@ export function setupAutosave(): () => void {
     if (!changed) return;
 
     if (timer) clearTimeout(timer);
-    timer = setTimeout(() => {
-      try {
-        const payload = serialize(useNetworkStore.getState());
-        if (payload === lastSaved) return;
-        localStorage.setItem(AUTOSAVE_KEY, payload);
-        lastSaved = payload;
-      } catch {
-        // Ignorar errores de cuota/almacenamiento.
-      }
-    }, 700);
+    timer = setTimeout(flush, 700);
   });
 
+  const handleVisibility = () => {
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+      flush();
+    }
+  };
+
+  if (typeof window !== 'undefined') {
+    window.addEventListener('beforeunload', flush);
+    window.addEventListener('pagehide', flush);
+  }
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', handleVisibility);
+  }
+
   return () => {
-    if (timer) clearTimeout(timer);
+    flush();
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('beforeunload', flush);
+      window.removeEventListener('pagehide', flush);
+    }
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', handleVisibility);
+    }
     unsubscribe();
   };
 }

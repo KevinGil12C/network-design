@@ -1,0 +1,94 @@
+{
+  "id": "C7.1",
+  "subject": "C",
+  "title": "Internet de las Cosas (IoT)",
+  "subtitle": "Conectar un sensor para que reporte telemetría a un servidor a través de un gateway",
+  "support": "N",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en navegador",
+  "labScenarioId": "lesson-c7-1",
+  "objectives": [
+    "Comprender la arquitectura típica IoT: nodo sensor → gateway → servidor/broker.",
+    "Diferenciar protocolos ligeros IoT como MQTT (TCP, pub/sub) y CoAP (UDP, REST).",
+    "Configurar la salida por gateway de un sensor para entregar telemetría al servidor."
+  ],
+  "prerequisites": [
+    "Enrutamiento básico L3 (C3.3) y UDP/TCP (C5.2)."
+  ],
+  "theory": [
+    {
+      "title": "Arquitectura de una red IoT (nivel básico)",
+      "level": "basico",
+      "body": "Los sensores IoT suelen tener poca memoria y batería limitada. En lugar de exponer cada sensor directo a Internet, reportan en una red aislada hacia un gateway local que los comunica con el servidor o broker de telemetría.",
+      "keyPoints": [
+        "Separar sensores en su propia subred/VLAN evita que un sensor comprometido alcance servidores internos."
+      ]
+    },
+    {
+      "title": "Protocolos ligeros: MQTT y CoAP (nivel intermedio)",
+      "level": "intermedio",
+      "body": "MQTT (puerto TCP 1883 / TLS 8883) usa un modelo publicar/suscribir (pub/sub) con un broker central: el sensor publica en un tópico como 'aula/temperatura'. CoAP (puerto UDP 5683) ofrece peticiones tipo HTTP (GET/POST) optimizadas para dispositivos muy restringidos.",
+      "keyPoints": [
+        "Cabecera fija mínima de MQTT: solo 2 bytes."
+      ]
+    },
+    {
+      "title": "Seguridad y monitoreo de telemetría (nivel avanzado)",
+      "level": "avanzado",
+      "body": "Todo despliegue IoT debe validar conectividad al servidor, cifrar credenciales/datos (MQTTS/DTLS) y generar alertas si un sensor deja de reportar dentro de su intervalo esperado.",
+      "keyPoints": [
+        "Sin gateway configurado en el sensor, las lecturas nunca salen de la subred local hacia el servidor central."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Reporte de temperatura desde SENSOR-TEMP-01",
+    "statement": "SENSOR-TEMP-01 (10.71.10.15/24) publica hacia SRV-TELEMETRIA (10.71.20.10/24) vía GW-IOT.",
+    "steps": [
+      { "step": "1. Gateway", "detail": "SENSOR-TEMP-01 apunta su gateway a 10.71.10.1 (GW-IOT).", "result": "Salida a otra subred habilitada." },
+      { "step": "2. Envío", "detail": "GW-IOT enruta hacia 10.71.20.10.", "result": "Telemetría recibida en SRV-TELEMETRIA." }
+    ],
+    "conclusion": "Un gateway correctamente configurado permite aislar sensores sin perder telemetría."
+  },
+  "diagrams": [
+    {
+      "title": "Flujo IoT Sensor → Gateway → Servidor",
+      "caption": "El sensor reporta desde la subred 10.71.10.0/24 hacia 10.71.20.10.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 130\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"110\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><rect x=\"24\" y=\"40\" width=\"150\" height=\"48\" rx=\"4\" fill=\"#0284c7\"/><text x=\"36\" y=\"60\" fill=\"#fff\" font-size=\"10\" font-weight=\"bold\">SENSOR-TEMP-01</text><text x=\"36\" y=\"76\" fill=\"#bae6fd\" font-size=\"9\">10.71.10.15/24</text><line x1=\"174\" y1=\"64\" x2=\"260\" y2=\"64\" stroke=\"#38bdf8\" stroke-width=\"2\"/><rect x=\"260\" y=\"40\" width=\"120\" height=\"48\" rx=\"6\" fill=\"#059669\"/><text x=\"292\" y=\"60\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">GW-IOT</text><text x=\"272\" y=\"76\" fill=\"#d1fae5\" font-size=\"9\">.10.1 | .20.1</text><line x1=\"380\" y1=\"64\" x2=\"466\" y2=\"64\" stroke=\"#34d399\" stroke-width=\"2\"/><rect x=\"466\" y=\"40\" width=\"150\" height=\"48\" rx=\"4\" fill=\"#7c3aed\"/><text x=\"478\" y=\"60\" fill=\"#fff\" font-size=\"10\" font-weight=\"bold\">SRV-TELEMETRIA</text><text x=\"478\" y=\"76\" fill=\"#ddd6fe\" font-size=\"9\">10.71.20.10/24</text></svg>"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "SENSOR-TEMP-01 tiene su IP 10.71.10.15/24 pero carece de gateway y sus paquetes no alcanzan SRV-TELEMETRIA.",
+    "challenge": "Configura 10.71.10.1 como gateway de SENSOR-TEMP-01 y verifica la conectividad hacia SRV-TELEMETRIA.",
+    "hints": ["En el inspector de SENSOR-TEMP-01 escribe 10.71.10.1 en el campo Gateway de eth0."],
+    "solutionSummary": "SENSOR-TEMP-01 reporta correctamente hacia SRV-TELEMETRIA a través de GW-IOT."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Colocar sensores IoT en la misma VLAN que servidores críticos o estaciones de trabajo.",
+      "why": "Muchos dispositivos IoT no reciben parches frecuentes y amplían el riesgo lateral.",
+      "fix": "Ubica los sensores en una subred/VLAN dedicada filtrada por el gateway."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "c71-q1",
+      "prompt": "¿Qué patrón de comunicación utiliza MQTT?",
+      "options": ["Token Passing", "Publicar / Suscribir (Pub/Sub)", "Broadcast ARP", "Circuitos virtuales DLCI"],
+      "correctIndex": 1,
+      "explanation": "MQTT funciona mediante publicadores, suscriptores y un broker por tópicos."
+    }
+  ],
+  "glossary": [
+    { "term": "MQTT", "definition": "Message Queuing Telemetry Transport: protocolo ligero pub/sub muy usado en IoT." }
+  ],
+  "sources": [
+    {
+      "title": "RFC 7252 — The Constrained Application Protocol (CoAP)",
+      "reference": "IETF RFC 7252",
+      "url": "https://datatracker.ietf.org/doc/html/rfc7252",
+      "verified": true
+    }
+  ]
+}

@@ -1,0 +1,113 @@
+{
+  "id": "A1.4",
+  "subject": "A",
+  "title": "Control y diagnóstico de conectividad mediante pruebas y alertas",
+  "subtitle": "Metodología estructurada (de capa física a aplicación) para aislar y restaurar enlaces caídos",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en motor propio",
+  "labScenarioId": "lesson-a1-4",
+  "objectives": [
+    "Aplicar pruebas sistemáticas de ping y verificación de estado de enlaces para localizar una falla.",
+    "Distinguir entre falla de tramo local (PC → Router) y tramo remoto (Router → Servidor).",
+    "Restablecer el enlace afectado y verificar conectividad extremo a extremo."
+  ],
+  "prerequisites": [
+    "Uso básico de ping y direccionamiento IPv4."
+  ],
+  "theory": [
+    {
+      "title": "La función de Control en administración de redes",
+      "level": "basico",
+      "body": "El control operativo consiste en supervisar en tiempo real que el estado real de la red coincida con el estado esperado. Ante una alerta de pérdida de conectividad, el administrador aisla el segmento exacto mediante pruebas paso a paso en lugar de reiniciar equipos al azar.",
+      "keyPoints": [
+        "Divide y vencerás: prueba primero tu propia IP, luego tu gateway y después el destino remoto."
+      ]
+    },
+    {
+      "title": "Aislamiento de fallas con ICMP (Ping) y estado de interfaz",
+      "level": "intermedio",
+      "body": "Si PC-CTRL (10.14.1.10) responde al ping hacia su gateway R-CTRL (10.14.1.1), pero falla hacia SRV-CTRL (10.14.2.10), sabemos que el tramo PC → Router está sano y el problema radica en el router o en el enlace hacia la subred del servidor.",
+      "keyPoints": [
+        "Verifica siempre estado físico/administrativo (up/down) del enlace antes de modificar rutas."
+      ]
+    },
+    {
+      "title": "Correlación con alertas del NOC",
+      "level": "avanzado",
+      "body": "En entornos reales, la consola de alertas marca inmediatamente el enlace caído (`linkDown`), permitiendo despachar reparación física o habilitar puertos sin esperar reportes de usuarios.",
+      "keyPoints": [
+        "Registra la causa de la falla y su solución en la bitácora operativa."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Localización de corte entre R-CTRL y SRV-CTRL",
+    "statement": "PC-CTRL (10.14.1.10) no alcanza a SRV-CTRL (10.14.2.10).",
+    "steps": [
+      {
+        "step": "1. Probar gateway local",
+        "detail": "Ping a 10.14.1.1 responde correctamente; enlace a14-l1 está up.",
+        "result": "LAN de PC-CTRL operativa."
+      },
+      {
+        "step": "2. Inspeccionar enlace hacia servidor",
+        "detail": "El enlace a14-l2 entre R-CTRL y SRV-CTRL aparece en estado down.",
+        "result": "Se levanta a14-l2 -> ping a 10.14.2.10 exitoso."
+      }
+    ],
+    "conclusion": "El método de aislamiento por tramos ubicó el enlace caído en dos pasos."
+  },
+  "diagrams": [
+    {
+      "title": "Aislamiento de tramo caído entre R-CTRL y SRV-CTRL",
+      "caption": "Tramo 1 sano vs Tramo 2 caído detectado por ping.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  PC[\"PC-CTRL\\n10.14.1.10\"] -->|\"a14-l1 (UP)\"| R[\"R-CTRL\\n10.14.1.1 / 10.14.2.1\"]\n  R -.->|\"a14-l2 (DOWN -> UP)\"| SRV[\"SRV-CTRL\\n10.14.2.10\"]"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "PC-CTRL perdió comunicación con SRV-CTRL debido a un enlace desconectado en la topología.",
+    "challenge": "Identifica qué enlace está en estado down, restablécelo a estado up y comprueba ping exitoso desde PC-CTRL hacia SRV-CTRL.",
+    "hints": [
+      "Revisa los enlaces conectados a R-CTRL: a14-l2 figura como caído (down).",
+      "Cambia a14-l2 a estado up y verifica conectividad entre PC-CTRL y SRV-CTRL."
+    ],
+    "solutionSummary": "Restaura el enlace a14-l2 a estado up y verifica ping de PC-CTRL a SRV-CTRL."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Cambiar direcciones IP o reglas de firewall cuando el problema es un enlace físico caído.",
+      "why": "Introduce errores nuevos encima de una falla de capa 1/2.",
+      "fix": "Comprueba siempre el estado up/down de enlaces e interfaces primero."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "Si un PC alcanza su puerta de enlace por ping pero no alcanza un servidor tras el router, ¿qué queda descartado?",
+      "options": [
+        "El enlace entre el PC y el router (capa 1/2 local)",
+        "El enlace entre el router y el servidor",
+        "El estado del servidor destino",
+        "La tabla de rutas hacia el servidor"
+      ],
+      "correctIndex": 0,
+      "explanation": "El ping exitoso al gateway confirma que la NIC, cable y enlace local hacia el router funcionan."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Aislamiento de fallas",
+      "definition": "Proceso sistemático para acotar el segmento exacto donde ocurre una interrupción."
+    }
+  ],
+  "sources": [
+    {
+      "title": "RFC 792 — Internet Control Message Protocol (ICMP)",
+      "reference": "IETF RFC 792",
+      "url": "https://datatracker.ietf.org/doc/html/rfc792",
+      "verified": true
+    }
+  ]
+}

@@ -1,0 +1,138 @@
+{
+  "id": "D2.4",
+  "subject": "D",
+  "title": "Servicios de seguridad (ITU-T X.800)",
+  "subtitle": "Correspondencia práctica entre autenticación, control de acceso, confidencialidad, integridad y no repudio",
+  "support": "G",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada con evaluación",
+  "objectives": [
+    "Definir los cinco servicios de seguridad fundamentales de la arquitectura OSI (ITU-T X.800).",
+    "Asignar el servicio de seguridad correcto ante distintos escenarios operativos y de comunicaciones.",
+    "Relacionar cada servicio con los mecanismos técnicos que lo implementan."
+  ],
+  "prerequisites": [
+    "Tríada CIA (D1.1)."
+  ],
+  "theory": [
+    {
+      "title": "Arquitectura de seguridad X.800",
+      "level": "basico",
+      "body": "La recomendación ITU-T X.800 (equivalente a ISO 7498-2) clasifica las funciones que una red debe ofrecer en cinco servicios principales: Autenticación (confirmar identidad), Control de Acceso (restringir quién usa qué recurso), Confidencialidad de datos, Integridad de datos y No Repudio (impedir que el emisor o receptor niegue haber enviado o recibido un mensaje).",
+      "keyPoints": [
+        "Los servicios definen el 'qué' se protege; los mecanismos (cifrado, firma, ACL) definen el 'cómo'."
+      ]
+    },
+    {
+      "title": "Diferencia entre Autenticación, Control de Acceso y No Repudio",
+      "level": "intermedio",
+      "body": "Autenticación responde '¿quién eres?' (ej. certificado TLS o MFA). Control de Acceso responde '¿qué tienes permitido hacer?' (ej. RBAC o regla ACL). No Repudio aporta prueba criptográfica verificable por terceros (ej. firma digital asimétrica) de que el remitente originó el documento.",
+      "keyPoints": [
+        "Un hash simple sin clave privada verifica integridad accidental, pero no da no repudio."
+      ]
+    },
+    {
+      "title": "Composición de servicios en protocolos reales",
+      "level": "avanzado",
+      "body": "Protocolos como HTTPS/TLS 1.3 o IPsec combinan varios servicios a la vez: autenticación del servidor por certificado X.509, confidencialidad mediante AES-GCM/ChaCha20 e integridad mediante AEAD.",
+      "keyPoints": [
+        "AEAD (Authenticated Encryption with Associated Data) garantiza confidencialidad e integridad simultáneamente."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Asignación de servicios X.800 en firma de contrato",
+    "statement": "Un usuario inicia sesión con MFA, descarga un contrato cifrado con TLS y lo firma con su certificado digital personal.",
+    "steps": [
+      {
+        "step": "1. Inicio de sesión MFA",
+        "detail": "Prueba la identidad del usuario.",
+        "result": "Autenticación."
+      },
+      {
+        "step": "2. Transporte TLS y firma digital",
+        "detail": "TLS protege confidencialidad/integridad; la firma digital garantiza integridad + no repudio.",
+        "result": "No repudio e integridad cubiertos."
+      }
+    ],
+    "conclusion": "Cada control responde a un servicio X.800 específico."
+  },
+  "diagrams": [
+    {
+      "title": "Cinco servicios de seguridad ITU-T X.800",
+      "caption": "Servicios fundamentales y mecanismos típicos que los implementan.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  X[\"Servicios X.800\"] --> S1[\"Autenticación (MFA / X.509)\"]\n  X --> S2[\"Control de Acceso (ACL / RBAC)\"]\n  X --> S3[\"Confidencialidad (AES / TLS)\"]\n  X --> S4[\"Integridad (SHA-256 / HMAC)\"]\n  X --> S5[\"No Repudio (Firma Digital)\"]"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Relaciona cada situación con el servicio de seguridad X.800 correspondiente.",
+    "tasks": [
+      {
+        "id": "d24-t1",
+        "prompt": "Un sistema exige firma digital con clave privada del autor para que posteriormente no pueda negar haber aprobado una transferencia bancaria. ¿Qué servicio de seguridad se aplica?",
+        "kind": "choice",
+        "choices": [
+          "No repudio",
+          "Disponibilidad",
+          "Compresión de datos",
+          "Enrutamiento dinámico"
+        ],
+        "expectedChoiceIndex": 0,
+        "hint": "Impide que el emisor niegue la autoría ante terceros.",
+        "feedbackOk": "Correcto: el No Repudio garantiza prueba irrefutable de origen o entrega mediante firma digital.",
+        "feedbackError": "Cuando se impide negar una acción realizada, el servicio se llama No Repudio."
+      },
+      {
+        "id": "d24-t2",
+        "prompt": "Tras verificar la identidad de un usuario, el servidor consulta su rol para decidir si puede leer o modificar la carpeta de nómina. ¿Qué servicio actúa en ese paso?",
+        "kind": "choice",
+        "choices": [
+          "Control de acceso",
+          "Confidencialidad física",
+          "Esteganografía",
+          "Resolución DNS"
+        ],
+        "expectedChoiceIndex": 0,
+        "hint": "Autorización sobre recursos según privilegios.",
+        "feedbackOk": "Exacto: corresponde al servicio de Control de Acceso.",
+        "feedbackError": "Verificar qué puede hacer un usuario autenticado sobre un recurso es Control de Acceso."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Creer que autenticar a un usuario equivale automáticamente a autorizarlo para todo.",
+      "why": "La autenticación solo identifica quién es; sin control de acceso (autorización), cualquier usuario válido tendría privilegios totales.",
+      "fix": "Separa siempre autenticación (AuthN) de autorización/control de acceso (AuthZ)."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué recomendación de la UIT-T define los servicios y mecanismos de seguridad OSI?",
+      "options": [
+        "ITU-T X.800",
+        "ITU-T G.711",
+        "IEEE 802.11",
+        "RFC 1918"
+      ],
+      "correctIndex": 0,
+      "explanation": "ITU-T X.800 sistematiza los servicios y mecanismos de seguridad en comunicaciones."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "No repudio",
+      "definition": "Servicio que aporta evidencia verificable de que un participante envió o recibió un mensaje, impidiendo que lo niegue."
+    }
+  ],
+  "sources": [
+    {
+      "title": "ITU-T Recommendation X.800 — Security architecture for Open Systems Interconnection",
+      "reference": "ITU-T X.800",
+      "url": "https://www.itu.int/rec/T-REC-X.800",
+      "verified": true
+    }
+  ]
+}

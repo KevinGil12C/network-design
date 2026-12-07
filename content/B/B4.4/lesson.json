@@ -1,0 +1,122 @@
+{
+  "id": "B4.4",
+  "subject": "B",
+  "title": "Trayectorias de cableado estructurado y límites de distancia",
+  "subtitle": "Norma ANSI/TIA-568: 90 m de enlace permanente en cobre y uso de fibra en backbone",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en motor propio",
+  "labScenarioId": "lesson-b4-4",
+  "objectives": [
+    "Aplicar el límite de 90 m para el enlace permanente en cobre (100 m de canal con latiguillos).",
+    "Seleccionar fibra óptica para enlaces troncales (backbone) o trayectorias mayores a 90 m.",
+    "Validar que las rutas entre armarios y estaciones respeten las restricciones físicas."
+  ],
+  "prerequisites": [
+    "Diferencia entre cableado horizontal y cableado vertical/backbone.",
+    "Medios de transmisión: par trenzado Cat6/Cat6A y fibra óptica."
+  ],
+  "theory": [
+    {
+      "title": "Cableado horizontal y regla de los 90 metros",
+      "level": "basico",
+      "body": "La norma ANSI/TIA-568 establece que el cableado horizontal en par trenzado de cobre (del panel de parcheo en el IDF hasta la roseta del usuario) no debe exceder los 90 metros. Sumando hasta 10 metros combinados de cordones de parcheo (patch cords) en ambos extremos, la longitud máxima total del canal es de 100 metros.",
+      "keyPoints": [
+        "90 m enlace permanente + 10 m latiguillos = 100 m canal máximo.",
+        "Exceder los 100 m incrementa la atenuación, diafonía y errores de trama."
+      ]
+    },
+    {
+      "title": "Backbone en fibra óptica para distancias mayores",
+      "level": "intermedio",
+      "body": "Cuando la distancia entre el MDF y un IDF o edificio remoto supera los 90 m de cobre, o se requieren enlaces de 10 Gbps+ con inmunidad electromagnética, se debe usar fibra óptica. La fibra multimodo OM3/OM4 cubre cientos de metros (hasta ~300-400 m a 10 Gbps), mientras que la monomodo OS2 alcanza kilómetros.",
+      "keyPoints": [
+        "La fibra óptica también evita lazos de tierra entre edificios distintos.",
+        "Nunca encadenes repetidores improvisados para estirar cobre más allá de 100 m si puedes colocar un IDF o usar fibra."
+      ]
+    },
+    {
+      "title": "Trayectorias, radio de curvatura y canalización",
+      "level": "avanzado",
+      "body": "Al diseñar bandejas portacables y ductos se debe respetar el radio mínimo de curvatura (al menos 4 veces el diámetro exterior en cobre UTP y 10-20 veces en fibra bajo tensión), separar cables de datos de líneas eléctricas de potencia para evitar interferencia electromagnética (EMI) y documentar las distancias reales incluyendo subidas y bajadas verticales.",
+      "keyPoints": [
+        "La distancia en plano en línea recta suele subestimar la longitud real del cable en 20-30 % por bajadas de muro y curvas.",
+        "Deja capacidad de reserva en canalizaciones (llenado inicial máximo recomendado ~40 %)."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Reemplazo de enlace de cobre excedido entre edificios",
+    "statement": "Un enlace entre MDF y el almacén B mide 140 m por bandeja aérea. Actualmente está proyectado en Cat6. ¿Es válido y cómo se corrige?",
+    "steps": [
+      {
+        "step": "1. Comparar con el límite ANSI/TIA-568",
+        "detail": "140 m > 90 m de enlace permanente (y > 100 m de canal en cobre).",
+        "result": "No cumple la norma en cobre."
+      },
+      {
+        "step": "2. Seleccionar medio adecuado",
+        "detail": "Cambiar el enlace troncal a fibra óptica multimodo OM3/OM4 o monomodo OS2.",
+        "result": "Fibra óptica cumple holgadamente 140 m y aísla eléctricamente."
+      }
+    ],
+    "conclusion": "Todo tramo superior a 90 m de enlace horizontal o entre edificios debe implementarse en fibra óptica o acercar un IDF."
+  },
+  "diagrams": [
+    {
+      "title": "Límites de canal horizontal vs. backbone en fibra",
+      "caption": "Regla de 90 m enlace permanente + 10 m latiguillos en cobre y uso de fibra para distancias mayores.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  MDF[\"MDF\"] -->|\"Fibra óptica (> 90 m permitido)\"| IDF[\"IDF Piso 2\"]\n  IDF -->|\"Cobre Cat6 <= 90 m\"| PC[\"Puesto de trabajo\"]"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "Tienes un router R-MDF, un switch SW-BODEGA y una estación PC-BODEGA. El enlace entre R-MDF y SW-BODEGA supera los 90 m, mientras que el acceso hacia PC-BODEGA está dentro de norma.",
+    "challenge": "Corrige el tipo de medio en la topología para que el tramo largo (> 90 m) use fibra óptica, mantén el tramo corto de acceso en cobre ≤ 90 m y verifica la conectividad IP de PC-BODEGA hacia R-MDF.",
+    "hints": [
+      "Revisa la distancia del enlace entre R-MDF y SW-BODEGA: al ser mayor de 90 m no debe quedar como cable de cobre UTP.",
+      "Asegúrate de que el enlace hacia PC-BODEGA tenga longitud válida en cobre (<= 90 m) y su IP en 10.44.0.10/24 con gateway 10.44.0.1.",
+      "Realiza ping desde PC-BODEGA hacia 10.44.0.1."
+    ],
+    "solutionSummary": "Usa fibra óptica en el enlace troncal R-MDF — SW-BODEGA (> 90 m), cobre <= 90 m hacia PC-BODEGA y configura IP 10.44.0.10/24 con gateway 10.44.0.1."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Medir en línea recta sobre el plano sin sumar la altura del techo y bajadas de pared.",
+      "why": "Un tramo horizontal de 82 m en planta puede superar fácilmente los 100 m reales al bajar a la roseta y subir al rack.",
+      "fix": "Suma las longitudes verticales y holguras de servicio antes de aprobar la ruta."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "Según ANSI/TIA-568, ¿cuál es la longitud máxima del enlace permanente de cableado horizontal en cobre?",
+      "options": [
+        "50 metros",
+        "90 metros",
+        "120 metros",
+        "300 metros"
+      ],
+      "correctIndex": 1,
+      "explanation": "El enlace permanente (de patch panel a toma de usuario) tiene un límite de 90 m, dejando hasta 10 m para cordones de parcheo (100 m de canal total)."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Enlace permanente (Permanent Link)",
+      "definition": "Tramo fijo de cableado instalado entre el panel de parcheo en el rack y la roseta del puesto de trabajo."
+    },
+    {
+      "term": "Backbone",
+      "definition": "Cableado troncal que interconecta cuartos de telecomunicaciones (MDF e IDF) o edificios."
+    }
+  ],
+  "sources": [
+    {
+      "title": "ANSI/TIA-568.1-E — Commercial Building Telecommunications Infrastructure Standard",
+      "reference": "TIA-568.1-E",
+      "url": "https://www.tiaonline.org/standards/",
+      "verified": true
+    }
+  ]
+}

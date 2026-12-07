@@ -1,0 +1,127 @@
+{
+  "id": "B4.3",
+  "subject": "B",
+  "title": "Integración del diseño físico y el diseño lógico",
+  "subtitle": "Correspondencia entre racks, cableado estructurado, VLANs, subredes y enrutamiento",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en motor propio",
+  "labScenarioId": "lesson-b4-3",
+  "objectives": [
+    "Alinear la ubicación física de switches y routers en racks con la segmentación lógica de la red.",
+    "Asignar nombres, posiciones de rack e interfaces coherentes entre MDF, IDF y puestos de trabajo.",
+    "Verificar conectividad IP extremo a extremo respetando la topología física y lógica."
+  ],
+  "prerequisites": [
+    "Subredes IPv4 y puerta de enlace predeterminada.",
+    "Concepto de cuarto de telecomunicaciones MDF e IDF."
+  ],
+  "theory": [
+    {
+      "title": "De la planta física a la topología lógica",
+      "level": "basico",
+      "body": "El diseño físico define dónde se instalan los gabinetes (MDF principal e IDF por piso o área), cuántas unidades de rack (U) ocupa cada equipo y qué medios los conectan (fibra entre racks, par trenzado hacia el puesto). El diseño lógico superpone sobre esa infraestructura las VLANs, subredes IP y rutas.",
+      "keyPoints": [
+        "Cada enlace físico debe estar documentado con origen, destino, puerto y medio.",
+        "La nomenclatura física (ej. RACK1-U10-SW) facilita localizar fallos en campo."
+      ]
+    },
+    {
+      "title": "Mapeo de racks, interfaces y subredes",
+      "level": "intermedio",
+      "body": "En un rack de 42U típico, los paneles de parcheo se intercalan con organizadores y switches de acceso para usar latiguillos cortos y ordenados. El router o switch core suele ubicarse en el MDF, conectado mediante fibra óptica hacia los switches de acceso en los IDF. Cada departamento o piso recibe una subred coherente.",
+      "keyPoints": [
+        "Las unidades de rack (1U = 44.45 mm) deben registrarse en el inventario del proyecto.",
+        "Evita mezclar puertos de gestión y usuarios sin segmentación adecuada."
+      ]
+    },
+    {
+      "title": "Verificación cruzada físico-lógica",
+      "level": "avanzado",
+      "body": "Un diseño integrado sin errores garantiza que cada equipo ubicado en un rack tenga espacio asignado sin colisiones de U, alimentación eléctrica respaldada, enlaces físicos activos en ambos extremos y direccionamiento IP consistente con su puerta de enlace y tablas de enrutamiento.",
+      "keyPoints": [
+        "Si un enlace físico está caído o mal mapeado, la subred lógica no puede alcanzar su gateway.",
+        "La documentación integrada une plano de rack, matriz de cableado y tabla de direccionamiento IP."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Integración MDF-IDF para dos subredes",
+    "statement": "En el rack del MDF se instala R-MDF en U1 (1U) y SW-IDF en U3 (1U), interconectados por fibra óptica en 10.43.0.0/24. Desde SW-IDF se conecta PC-1 en la misma subred.",
+    "steps": [
+      {
+        "step": "1. Asignar posiciones de rack",
+        "detail": "R-MDF en U1 (1U) y SW-IDF en U3 (1U), dejando U2 libre para organizador de cables.",
+        "result": "Sin traslapes de unidades de rack."
+      },
+      {
+        "step": "2. Definir direccionamiento lógico",
+        "detail": "R-MDF = 10.43.0.1/24; PC-1 = 10.43.0.10/24 con gateway 10.43.0.1.",
+        "result": "Subred 10.43.0.0/24 coherente."
+      },
+      {
+        "step": "3. Verificar enlace físico y prueba IP",
+        "detail": "Enlace fibra MDF-IDF activo y ping de PC-1 a 10.43.0.1.",
+        "result": "Integración físico-lógica validada."
+      }
+    ],
+    "conclusion": "La coherencia entre unidades de rack, enlaces físicos e IPs elimina ambigüedades durante la implementación."
+  },
+  "diagrams": [
+    {
+      "title": "Correspondencia MDF - IDF y subred lógica",
+      "caption": "Equipos distribuidos en rack con enlace troncal y estación final conectada.",
+      "kind": "mermaid",
+      "code": "flowchart TB\n  subgraph MDF[\"Rack MDF\"]\n    R[\"R-MDF (U1) - 10.43.0.1/24\"]\n  end\n  subgraph IDF[\"Rack IDF\"]\n    SW[\"SW-IDF (U3) - Acceso\"]\n  end\n  R -->|\"Fibra óptica\"| SW\n  SW -->|\"Cat6\"| PC[\"PC-1 - 10.43.0.10/24\"]"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "El escenario incluye R-MDF, SW-IDF y PC-1 sin asignación de rack completa ni direccionamiento configurado en PC-1.",
+    "challenge": "Asigna posiciones de rack válidas (sin superposición) a R-MDF y SW-IDF, configura PC-1 en la subred 10.43.0.0/24 con puerta de enlace 10.43.0.1 y verifica conectividad mediante ping hacia R-MDF.",
+    "hints": [
+      "Asigna a R-MDF y SW-IDF su posición en rack (por ejemplo U1 y U3) desde la configuración o propiedades del equipo.",
+      "Configura PC-1 con IP 10.43.0.10, máscara 255.255.255.0 y gateway 10.43.0.1.",
+      "Ejecuta ping desde PC-1 hacia 10.43.0.1."
+    ],
+    "solutionSummary": "Asigna unidades de rack sin traslape a R-MDF y SW-IDF, configura 10.43.0.10/24 en PC-1 con gateway 10.43.0.1 y comprueba conectividad a R-MDF."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Asignar la misma unidad U de rack a dos equipos distintos.",
+      "why": "Físicamente es imposible montar dos chasis en la misma posición del gabinete.",
+      "fix": "Lleva un diagrama de elevación de rack y deja al menos 1U para organizadores entre switches."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Cuál es la función principal del MDF respecto a los IDF?",
+      "options": [
+        "Reemplazar los puntos de acceso Wi-Fi",
+        "Centralizar el núcleo de red y la acometida WAN hacia donde convergen los armarios IDF",
+        "Limitar la longitud de fibra a 10 metros",
+        "Asignar direcciones MAC físicas"
+      ],
+      "correctIndex": 1,
+      "explanation": "El Main Distribution Frame (MDF) aloja el núcleo, servidores locales y enlaces externos, conectándose hacia los Intermediate Distribution Frames (IDF)."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "MDF (Main Distribution Frame)",
+      "definition": "Cuarto o rack principal de distribución donde convergen los enlaces troncales y acometidas externas."
+    },
+    {
+      "term": "Unidad de rack (U)",
+      "definition": "Medida estándar de altura para equipos montables en rack de 19 pulgadas, equivalente a 44.45 mm."
+    }
+  ],
+  "sources": [
+    {
+      "title": "ANSI/TIA-569-E — Telecommunications Pathways and Spaces",
+      "reference": "TIA-569-E",
+      "url": "https://www.tiaonline.org/standards/",
+      "verified": true
+    }
+  ]
+}

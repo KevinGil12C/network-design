@@ -1,0 +1,143 @@
+{
+  "id": "B5.5",
+  "subject": "B",
+  "title": "Evaluación comparativa de propuestas de red",
+  "subtitle": "Cálculo de puntajes ponderados para múltiples ofertas sobre una matriz común",
+  "support": "N",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada con evaluación",
+  "objectives": [
+    "Aplicar pesos porcentuales a las calificaciones individuales de tres propuestas competidoras.",
+    "Calcular con precisión el puntaje final ponderado de cada propuesta.",
+    "Identificar fortalezas y debilidades relativas más allá del precio."
+  ],
+  "prerequisites": [
+    "Definición de criterios y ponderación sumando 100 % (B5.4)."
+  ],
+  "theory": [
+    {
+      "title": "Cálculo de la suma ponderada",
+      "level": "basico",
+      "body": "Dada una rúbrica con k criterios de peso w_i (con suma de w_i = 1) y calificaciones s_i en escala 0-100, el puntaje total de una propuesta es P = sumatoria(w_i * s_i).",
+      "keyPoints": [
+        "Usa la misma escala (por ejemplo 0 a 100) en todos los criterios antes de multiplicar por los pesos.",
+        "Documenta la evidencia que respalda cada puntaje asignado."
+      ]
+    },
+    {
+      "title": "Análisis de sensibilidad ante cambios de peso",
+      "level": "intermedio",
+      "body": "Cuando dos propuestas quedan muy cerca en puntaje total (por ejemplo 84.5 vs. 85.0), conviene revisar qué criterio marcó la diferencia y verificar si un pequeño ajuste razonable de pesos invierte el orden o si la ganadora es robusta.",
+      "keyPoints": [
+        "Un ganador robusto mantiene el primer lugar bajo variaciones moderadas de pesos.",
+        "Las descalificaciones por incumplimiento obligatorio deben separarse de la puntuación."
+      ]
+    },
+    {
+      "title": "Detección de riesgos ocultos en ofertas",
+      "level": "avanzado",
+      "body": "Una propuesta con calificación económica de 100 puntos pero 40 puntos en seguridad o soporte puede exponer a la organización a interrupciones costosas. Establecer umbrales mínimos por criterio técnico evita que un precio muy bajo compense una arquitectura deficiente.",
+      "keyPoints": [
+        "Combina puntaje ponderado global con umbrales mínimos en criterios críticos."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Evaluación de dos propuestas con tres criterios",
+    "statement": "Pesos: Técnico 50 % (0.50), Seguridad 30 % (0.30), Costo 20 % (0.20). Oferta X obtiene (90, 80, 70).",
+    "steps": [
+      {
+        "step": "1. Multiplicar cada calificación por su peso",
+        "detail": "0.50x90 = 45; 0.30x80 = 24; 0.20x70 = 14",
+        "result": "45 + 24 + 14"
+      },
+      {
+        "step": "2. Sumar aportes ponderados",
+        "detail": "45 + 24 + 14",
+        "result": "83.0 puntos"
+      }
+    ],
+    "conclusion": "La Oferta X obtiene 83.0 sobre 100."
+  },
+  "diagrams": [
+    {
+      "title": "Flujo de evaluación de tres propuestas",
+      "caption": "Filtro de cumplimiento obligatorio seguido de suma ponderada.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  P1[\"Propuesta A\"] --> M[\"Matriz Ponderada\\n40% Tec + 30% Seg + 30% Costo\"]\n  P2[\"Propuesta B\"] --> M\n  P3[\"Propuesta C\"] --> M\n  M --> R[\"Ranking Final\"]"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Evalúa tres propuestas (A, B y C) usando la matriz: Técnico = 40 % (0.40), Seguridad = 30 % (0.30), Costo TCO = 30 % (0.30). Calificaciones (Técnico, Seguridad, Costo): Propuesta A = (90, 90, 70); Propuesta B = (80, 70, 100); Propuesta C = (85, 85, 80).",
+    "tasks": [
+      {
+        "id": "b55-t1",
+        "prompt": "Calcula el puntaje ponderado final de la Propuesta A (0-100):",
+        "kind": "number",
+        "expectedNumber": 84,
+        "tolerance": 0.2,
+        "unit": "puntos",
+        "hint": "0.40x90 + 0.30x90 + 0.30x70.",
+        "feedbackOk": "Correcto: 36 + 27 + 21 = 84.0 puntos.",
+        "feedbackError": "Revisa: 0.40x90 = 36, 0.30x90 = 27, 0.30x70 = 21."
+      },
+      {
+        "id": "b55-t2",
+        "prompt": "Calcula el puntaje ponderado final de la Propuesta B (0-100):",
+        "kind": "number",
+        "expectedNumber": 83,
+        "tolerance": 0.2,
+        "unit": "puntos",
+        "hint": "0.40x80 + 0.30x70 + 0.30x100.",
+        "feedbackOk": "Correcto: 32 + 21 + 30 = 83.0 puntos.",
+        "feedbackError": "Revisa: 0.40x80 = 32, 0.30x70 = 21, 0.30x100 = 30."
+      },
+      {
+        "id": "b55-t3",
+        "prompt": "Calcula el puntaje ponderado final de la Propuesta C (0-100):",
+        "kind": "number",
+        "expectedNumber": 83.5,
+        "tolerance": 0.2,
+        "unit": "puntos",
+        "hint": "0.40x85 + 0.30x85 + 0.30x80.",
+        "feedbackOk": "Correcto: 34 + 25.5 + 24 = 83.5 puntos. La Propuesta A gana por 0.5 puntos.",
+        "feedbackError": "Revisa: 0.40x85 = 34, 0.30x85 = 25.5, 0.30x80 = 24."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Promediar aritméticamente los criterios ignorando los pesos definidos.",
+      "why": "Trata igual un criterio menor y uno crítico, anulando la rúbrica.",
+      "fix": "Multiplica cada calificación por su peso porcentual antes de sumar."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Por qué conviene exigir un puntaje mínimo en criterios técnicos o de seguridad?",
+      "options": [
+        "Para hacer más largo el documento",
+        "Para impedir que un precio muy bajo haga ganar una arquitectura insegura o inviable",
+        "Para eliminar el cálculo de TCO",
+        "Para favorecer siempre al proveedor más caro"
+      ],
+      "correctIndex": 1,
+      "explanation": "Los umbrales mínimos protegen al proyecto contra ofertas baratas que comprometen operación o seguridad."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Puntaje ponderado",
+      "definition": "Resultado de sumar el producto de cada calificación por el peso asignado a su criterio."
+    }
+  ],
+  "sources": [
+    {
+      "title": "NIST SP 800-160 Vol. 1 — Engineering Trustworthy Secure Systems",
+      "reference": "NIST SP 800-160",
+      "url": "https://csrc.nist.gov/publications/detail/sp/800-160/vol-1/final",
+      "verified": true
+    }
+  ]
+}

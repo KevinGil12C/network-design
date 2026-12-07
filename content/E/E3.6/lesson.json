@@ -1,0 +1,139 @@
+{
+  "id": "E3.6",
+  "subject": "E",
+  "title": "SONET y SDH: jerarquía óptica síncrona (STM-1 / OC-3)",
+  "subtitle": "Tramas síncronas de 125 µs, multiplexación add-drop (ADM), anillos autorrecuperables y equivalencias",
+  "support": "G",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada con evaluación",
+  "objectives": [
+    "Relacionar las jerarquías equivalentes de SONET (Norteamérica) y SDH (ITU-T internacional).",
+    "Verificar que STM-1 equivale a OC-3 / STS-3 con tasa bruta de 155.52 Mbps.",
+    "Comprender las ventajas de los anillos ópticos síncronos con conmutación de protección (< 50 ms)."
+  ],
+  "prerequisites": [
+    "Jerarquía PDH (E1/T1) y concepto de trama de 8,000 Hz."
+  ],
+  "theory": [
+    {
+      "title": "Sincronismo maestro y extracción directa (Add-Drop)",
+      "level": "basico",
+      "body": "A diferencia de PDH, SONET (Synchronous Optical Network) y SDH (Synchronous Digital Hierarchy) sincronizan toda la red mediante relojes atómicos maestros y punteros internos. Esto permite extraer o insertar (Add-Drop Multiplexer, ADM) un único tributario E1 o T1 directamente dentro de un flujo de Gbps sin demultiplexar todo el enlace.",
+      "keyPoints": [
+        "Todos los niveles mantienen exactamente 8,000 tramas por segundo (125 µs por trama)."
+      ]
+    },
+    {
+      "title": "Equivalencias clave entre SONET y SDH",
+      "level": "intermedio",
+      "body": "La unidad base de SONET es STS-1 / OC-1 (51.84 Mbps). La unidad base de SDH es STM-1 (Synchronous Transport Module 1), cuya tasa es exactamente 3 veces OC-1: 3 x 51.84 = 155.52 Mbps, equivalente a SONET OC-3 / STS-3. A partir de ahí escalan por múltiplos de 4: STM-4 = OC-12 (622.08 Mbps), STM-16 = OC-48 (2.488 Gbps) y STM-64 = OC-192 (9.953 Gbps).",
+      "keyPoints": [
+        "STM-1 = OC-3 = 155.52 Mbps (trama de 9 filas x 270 columnas x 8 bits x 8,000 Hz).",
+        "STM-16 = OC-48 ≈ 2.488 Gbps; STM-64 = OC-192 ≈ 9.953 Gbps."
+      ]
+    },
+    {
+      "title": "Anillos autorrecuperables (< 50 ms)",
+      "level": "avanzado",
+      "body": "Los anillos SDH/SONET (UPSR / BLSR / MS-SPRING) supervisan continuamente la señal óptica y conmutan el tráfico hacia la fibra de respaldo en menos de 50 milisegundos ante un corte, manteniendo llamadas y circuitos críticos sin desconexión.",
+      "keyPoints": [
+        "El límite de 50 ms se volvió la referencia histórica de alta disponibilidad en telecomunicaciones."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Cálculo de la tasa bruta de STM-1 desde su matriz de bytes",
+    "statement": "Una trama STM-1 tiene 9 filas por 270 columnas de bytes y se transmite a 8,000 tramas/segundo. Verifica su tasa de 155.52 Mbps.",
+    "steps": [
+      {
+        "step": "1. Calcular bytes por trama",
+        "detail": "9 filas x 270 columnas = 2,430 bytes/trama",
+        "result": "2,430 bytes (19,440 bits)"
+      },
+      {
+        "step": "2. Multiplicar por 8,000 tramas/s",
+        "detail": "19,440 bits x 8,000 /s",
+        "result": "155,520,000 bps = 155.52 Mbps (equivalente a OC-3)"
+      }
+    ],
+    "conclusion": "STM-1 y OC-3 comparten exactamente la tasa de línea de 155.52 Mbps."
+  },
+  "diagrams": [
+    {
+      "title": "Equivalencia de tasas SONET y SDH",
+      "caption": "Correspondencia entre módulos STM-N (SDH) y portadoras ópticas OC-M (SONET).",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  OC1[\"OC-1 (51.84 Mbps)\"] -->|\"x 3\"| STM1[\"STM-1 / OC-3 (155.52 Mbps)\"]\n  STM1 -->|\"x 4\"| STM4[\"STM-4 / OC-12 (622.08 Mbps)\"]\n  STM4 -->|\"x 4\"| STM16[\"STM-16 / OC-48 (2488.32 Mbps)\"]\n  STM16 -->|\"x 4\"| STM64[\"STM-64 / OC-192 (9953.28 Mbps)\"]"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Completa las equivalencias y tasas de la jerarquía SONET/SDH.",
+    "tasks": [
+      {
+        "id": "e36-t1",
+        "prompt": "¿A qué portadora óptica SONET equivale un módulo SDH STM-1?",
+        "kind": "choice",
+        "choices": [
+          "OC-1",
+          "OC-3",
+          "OC-12",
+          "OC-48"
+        ],
+        "expectedChoiceIndex": 1,
+        "hint": "STM-1 triplica la tasa base OC-1 de 51.84 Mbps.",
+        "feedbackOk": "Correcto: STM-1 equivale a OC-3 (3 x 51.84 = 155.52 Mbps).",
+        "feedbackError": "Revisa: OC-1 = 51.84 Mbps, por lo que 155.52 Mbps corresponde a OC-3."
+      },
+      {
+        "id": "e36-t2",
+        "prompt": "¿Cuál es la velocidad bruta de línea de STM-1 / OC-3 en Mbps (usa dos decimales)?",
+        "kind": "number",
+        "expectedNumber": 155.52,
+        "tolerance": 0.05,
+        "unit": "Mbps",
+        "hint": "Multiplica 2,430 bytes x 8 bits x 8,000 tramas/s.",
+        "feedbackOk": "Exacto: 155.52 Mbps.",
+        "feedbackError": "Calcula 3 x 51.84 Mbps = 155.52 Mbps."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Confundir STM-1 con OC-1 pensando que ambos valen 51.84 Mbps.",
+      "why": "STM-1 parte en 155.52 Mbps (OC-3), mientras que OC-1 de SONET es un tercio (51.84 Mbps).",
+      "fix": "Recuerda la regla 1 STM-1 = 3 OC-1 = OC-3."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿En cuánto tiempo máximo típico conmuta un anillo de protección SDH/SONET ante un corte de fibra?",
+      "options": [
+        "< 50 ms",
+        "5 segundos",
+        "30 segundos",
+        "2 minutos"
+      ],
+      "correctIndex": 0,
+      "explanation": "La protección automática de anillo SDH/SONET conmuta en menos de 50 ms."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "STM-1",
+      "definition": "Módulo de transporte síncrono base de SDH a 155.52 Mbps."
+    },
+    {
+      "term": "ADM (Add-Drop Multiplexer)",
+      "definition": "Multiplexor SDH/SONET capaz de insertar o extraer tributarios de baja velocidad sin demultiplexar todo el flujo."
+    }
+  ],
+  "sources": [
+    {
+      "title": "ITU-T Recommendation G.707 — Network node interface for the synchronous digital hierarchy (SDH)",
+      "reference": "ITU-T G.707",
+      "url": "https://www.itu.int/rec/T-REC-G.707",
+      "verified": true
+    }
+  ]
+}

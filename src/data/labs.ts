@@ -1,3 +1,4 @@
+import { LESSON_LAB_SCENARIOS } from './lessonLabs';
 import type {
   Device,
   DeviceType,
@@ -1131,6 +1132,11 @@ export const LAB_SCENARIOS: LabScenario[] = [
   ),
 ];
 
+export const ALL_LAB_SCENARIOS: LabScenario[] = [
+  ...LAB_SCENARIOS,
+  ...LESSON_LAB_SCENARIOS,
+];
+
 export function getLabScenario(id: string): LabScenario | undefined {
-  return LAB_SCENARIOS.find((scenario) => scenario.id === id);
+  return ALL_LAB_SCENARIOS.find((scenario) => scenario.id === id);
 }

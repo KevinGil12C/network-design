@@ -150,7 +150,16 @@ def main() -> int:
         print(f"[OK] {relative_name(path)}: {files} enlaces y {anchors} anclas revisados")
 
     if args.tests is not None:
-        check_counts(paths, args, errors)
+        count_paths = [
+            path
+            for path in (
+                ROOT / "README.md",
+                ROOT / "docs" / "EMULACION_REAL.md",
+                ROOT / "docs" / "FASES_0_4.md",
+            )
+            if path.is_file()
+        ]
+        check_counts(count_paths, args, errors)
         print(
             f"[OK] Conteos exigidos: {args.tests} tests, {args.files} archivos, "
             f"{args.python} pruebas Python"

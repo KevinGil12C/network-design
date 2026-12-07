@@ -1,0 +1,119 @@
+{
+  "id": "A4.2",
+  "subject": "A",
+  "title": "MIB-II y estructura jerárquica de OIDs (sysName, ifOperStatus)",
+  "subtitle": "Árbol de identificadores de objetos (ISO/ITU/IETF), MIB-II estándar y lectura de estado de interfaces",
+  "support": "N",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en motor snmpEngine.ts",
+  "labScenarioId": "lesson-a4-2",
+  "objectives": [
+    "Navegar la jerarquía estándar de OIDs desde raíz iso(1).org(3).dod(6).internet(1).mgmt(2).mib-2(1).",
+    "Consultar objetos escalares como sysName.0 (1.3.6.1.2.1.1.5.0) y tablas como ifOperStatus.<idx> (1.3.6.1.2.1.2.2.1.8.<idx>).",
+    "Interpretar valores numéricos de MIB-II (ifOperStatus: 1 = up, 2 = down)."
+  ],
+  "prerequisites": [
+    "Agente y comunidad SNMP (A4.1)."
+  ],
+  "theory": [
+    {
+      "title": "Qué es una MIB (Management Information Base)",
+      "level": "basico",
+      "body": "La MIB es una base de datos jerárquica en forma de árbol definida en formato SMI (Structure of Management Information) que describe qué variables expone un dispositivo, su tipo de dato (entero, cadena, contador) y si es de solo lectura o escritura.",
+      "keyPoints": [
+        "Cada nodo del árbol tiene un nombre simbólico y un identificador numérico único llamado OID."
+      ]
+    },
+    {
+      "title": "Rama MIB-II estándar (1.3.6.1.2.1)",
+      "level": "intermedio",
+      "body": "Todos los dispositivos estándar implementan MIB-II bajo el prefijo 1.3.6.1.2.1: el grupo system (.1) incluye sysDescr.0 (.1.1.0) y sysName.0 (.1.5.0); el grupo interfaces (.2) incluye ifNumber.0 (.2.1.0) y la tabla ifTable (.2.2.1), donde ifDescr.<n> (.2.2.1.2.<n>) da el nombre y ifOperStatus.<n> (.2.2.1.8.<n>) devuelve 1 (up) o 2 (down).",
+      "keyPoints": [
+        "Los objetos escalares terminan siempre en instancia .0 (ej. 1.3.6.1.2.1.1.5.0).",
+        "Las columnas de tablas terminan en el índice de fila (ej. .1, .2 para cada interfaz)."
+      ]
+    },
+    {
+      "title": "MIBs privadas (enterprises .1.3.6.1.4.1)",
+      "level": "avanzado",
+      "body": "Además de MIB-II estándar, cada fabricante registra su propia rama bajo 1.3.6.1.4.1 (enterprises) para exponer temperatura de chasis, consumo PoE o tablas específicas.",
+      "keyPoints": [
+        "Siempre prioriza OIDs estándar MIB-II/IF-MIB para scripts portables entre marcas."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Consulta de sysName.0 e ifOperStatus.1 en R-MIB-01",
+    "statement": "Un gestor consulta al router R-MIB-01 con comunidad 'mib-ro' los OIDs 1.3.6.1.2.1.1.5.0 y 1.3.6.1.2.1.2.2.1.8.1.",
+    "steps": [
+      {
+        "step": "1. Leer sysName.0 (1.3.6.1.2.1.1.5.0)",
+        "detail": "Devuelve el hostname configurado en el equipo.",
+        "result": "sysName.0 = 'R-MIB-01'"
+      },
+      {
+        "step": "2. Leer ifOperStatus.1 (1.3.6.1.2.1.2.2.1.8.1)",
+        "detail": "La interfaz Gi0/0 (índice 1) tiene enlace activo.",
+        "result": "ifOperStatus.1 = 1 (up)"
+      }
+    ],
+    "conclusion": "Los OIDs MIB-II permiten inspeccionar identidad y estado de interfaces de manera uniforme."
+  },
+  "diagrams": [
+    {
+      "title": "Árbol jerárquico MIB-II (1.3.6.1.2.1)",
+      "caption": "Ruta numérica desde iso(1) hasta sysName.0 e ifOperStatus.<n>.",
+      "kind": "mermaid",
+      "code": "flowchart TB\n  MIB2[\"mib-2 (1.3.6.1.2.1)\"] --> SYS[\"system (.1)\"]\n  MIB2 --> IF[\"interfaces (.2)\"]\n  SYS --> SN[\"sysName.0 (.1.5.0)\"]\n  IF --> IFT[\"ifTable.ifEntry (.2.1)\"]\n  IFT --> OP[\"ifOperStatus (.8.<idx>)\"]"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "R-MIB-01 tiene el agente SNMP deshabilitado y con comunidad incorrecta ('wrong'), impidiendo consultar MIB-II.",
+    "challenge": "Habilita SNMP en R-MIB-01 con comunidad 'mib-ro' para responder los OIDs sysName.0 (1.3.6.1.2.1.1.5.0) e ifOperStatus.1 (1.3.6.1.2.1.2.2.1.8.1).",
+    "hints": [
+      "Activa snmp.enabled = true y community = 'mib-ro' en R-MIB-01."
+    ],
+    "solutionSummary": "Configura SNMP activo con comunidad 'mib-ro' en R-MIB-01 para devolver 'R-MIB-01' y 1 (up)."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Omitir el sufijo .0 al hacer SNMP GET sobre un objeto escalar como sysName.",
+      "why": "1.3.6.1.2.1.1.5 es el nodo de definición; la instancia consultable es 1.3.6.1.2.1.1.5.0.",
+      "fix": "Agrega .0 en objetos escalares o usa snmpwalk para recorrer subárboles."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "En MIB-II (IF-MIB), ¿qué valor numérico de ifOperStatus indica que la interfaz está operativa (up)?",
+      "options": [
+        "0",
+        "1",
+        "2",
+        "255"
+      ],
+      "correctIndex": 1,
+      "explanation": "En IF-MIB (RFC 2863), ifOperStatus = 1 significa up(1) y 2 significa down(2)."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "OID (Object Identifier)",
+      "definition": "Secuencia numérica jerárquica que identifica de manera única un objeto gestionable en una MIB."
+    }
+  ],
+  "sources": [
+    {
+      "title": "RFC 1213 — Management Information Base for Network Management (MIB-II)",
+      "reference": "IETF RFC 1213",
+      "url": "https://datatracker.ietf.org/doc/html/rfc1213",
+      "verified": true
+    },
+    {
+      "title": "RFC 2863 — The Interfaces Group MIB (IF-MIB)",
+      "reference": "IETF RFC 2863",
+      "url": "https://datatracker.ietf.org/doc/html/rfc2863",
+      "verified": true
+    }
+  ]
+}

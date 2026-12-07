@@ -1,0 +1,112 @@
+{
+  "id": "A4.3",
+  "subject": "A",
+  "title": "Polling SNMP periódico y detección de caídas",
+  "subtitle": "Sondeo activo por intervalos (ej. 60 s), ventana máxima de detección y compromiso con tráfico/CPU",
+  "support": "N",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en motor snmpEngine.ts",
+  "labScenarioId": "lesson-a4-3",
+  "objectives": [
+    "Explicar cómo funciona el sondeo periódico (polling) desde el NMS hacia los agentes SNMP.",
+    "Relacionar el intervalo de polling (ej. 60 s vs 300 s) con el tiempo máximo de detección de una falla.",
+    "Configurar sondeo de 60 s para detectar la caída de una interfaz en el siguiente ciclo."
+  ],
+  "prerequisites": [
+    "SNMP y lectura de ifOperStatus (A4.1, A4.2)."
+  ],
+  "theory": [
+    {
+      "title": "Qué es el polling SNMP",
+      "level": "basico",
+      "body": "En el monitoreo por polling, el servidor NMS consulta activamente a cada dispositivo cada T segundos (por ejemplo cada 60 s o 300 s) preguntando el estado de sus interfaces, CPU o contadores de tráfico. Es confiable porque si un equipo se apaga o pierde conectividad total, dejará de responder al siguiente ciclo.",
+      "keyPoints": [
+        "El polling funciona incluso si un mensaje de alerta puntual se perdió en el camino."
+      ]
+    },
+    {
+      "title": "Intervalo de sondeo vs tiempo de detección",
+      "level": "intermedio",
+      "body": "Si sondeas cada 60 segundos y una interfaz cae justo después de una consulta, la caída se detectará en el siguiente ciclo (hasta 60 s después). Sondear cada 5 segundos detecta fallas más rápido, pero multiplica por 12 la carga de CPU en los routers y el tráfico de gestión si hay miles de interfaces.",
+      "keyPoints": [
+        "Práctica habitual: 60 s para estado de disponibilidad y equipos críticos; 300 s (5 min) para gráficas históricas de ancho de banda."
+      ]
+    },
+    {
+      "title": "Escalabilidad con GetBulk y múltiples recolectores",
+      "level": "avanzado",
+      "body": "En redes grandes, SNMPv2c/v3 usa GetBulkRequest para traer decenas de filas de ifTable en un solo paquete UDP en lugar de cientos de GetNextRequest secuenciales.",
+      "keyPoints": [
+        "Combina polling (para certeza de estado) con traps (para inmediatez)."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Detección de caída en Gi0/1 mediante ciclo de 60 s",
+    "statement": "R-POLL tiene conectada Gi0/1 hacia SW-REMOTO, cuyo enlace está down. El NMS sondea cada 60 s con comunidad 'poll-ro'.",
+    "steps": [
+      {
+        "step": "1. Configurar agente e intervalo de 60 s",
+        "detail": "Habilitar SNMP en R-POLL con comunidad 'poll-ro' y pollIntervalSeconds = 60.",
+        "result": "Equipo incorporado al ciclo de sondeo de 60 s."
+      },
+      {
+        "step": "2. Ejecutar ciclo en t = 60 s",
+        "detail": "pollSnmpDevices consulta ifOperStatus.1 y ifOperStatus.2.",
+        "result": "ifOperStatus.2 = 2 (down) -> Gi0/1 reportada caída en el siguiente sondeo."
+      }
+    ],
+    "conclusion": "El ciclo de polling de 60 s detecta automáticamente la interfaz caída sin depender de intervención manual."
+  },
+  "diagrams": [
+    {
+      "title": "Ciclo de polling SNMP cada 60 segundos",
+      "caption": "Al cumplirse t = 60 s el NMS consulta ifOperStatus y detecta Gi0/1 caída.",
+      "kind": "mermaid",
+      "code": "sequenceDiagram\n  participant NMS as NMS-POLL\n  participant R as R-POLL (Gi0/1 DOWN)\n  Note over NMS: t = 0 s -> Ciclo inicial\n  Note over NMS: t = 60 s -> Nuevo sondeo\n  NMS->>R: Get ifOperStatus.1, ifOperStatus.2\n  R-->>NMS: Gi0/0=up(1), Gi0/1=down(2) -> Alerta"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "R-POLL tiene la interfaz Gi0/1 caída hacia SW-REMOTO, pero el agente SNMP está deshabilitado y sin intervalo de 60 s.",
+    "challenge": "Habilita SNMP en R-POLL con comunidad 'poll-ro' e intervalo de sondeo de 60 s para que el motor de polling detecte la caída de Gi0/1.",
+    "hints": [
+      "Configura snmp.enabled = true, community = 'poll-ro' y pollIntervalSeconds = 60 en R-POLL."
+    ],
+    "solutionSummary": "Activa SNMP con comunidad 'poll-ro' y pollIntervalSeconds = 60 en R-POLL."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Configurar polling cada 1 segundo sobre miles de puertos de switches antiguos.",
+      "why": "Satura la CPU de control del switch y degrada protocolos como STP u OSPF.",
+      "fix": "Usa intervalos de 60 s (o 300 s) y combina con traps para eventos instantáneos."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "Si el intervalo de polling es de 300 segundos (5 minutos), ¿cuál es el retardo máximo aproximado para detectar la caída de una interfaz solo por polling?",
+      "options": [
+        "1 segundo",
+        "Hasta 300 segundos (el siguiente ciclo de sondeo)",
+        "24 horas",
+        "0 ms"
+      ],
+      "correctIndex": 1,
+      "explanation": "Si la falla ocurre inmediatamente después de un sondeo, no se verá hasta la siguiente consulta."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Polling SNMP",
+      "definition": "Mecanismo activo en el que el gestor interroga periódicamente a los agentes SNMP."
+    }
+  ],
+  "sources": [
+    {
+      "title": "RFC 3416 — SNMP GetBulkRequest & Polling Operations",
+      "reference": "IETF RFC 3416",
+      "url": "https://datatracker.ietf.org/doc/html/rfc3416",
+      "verified": true
+    }
+  ]
+}

@@ -1,0 +1,112 @@
+{
+  "id": "C5.3",
+  "subject": "C",
+  "title": "Programación con Sockets",
+  "subtitle": "Comprender y validar un servidor/cliente de eco TCP y UDP",
+  "support": "G",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada con código y rúbrica",
+  "objectives": [
+    "Distinguir el ciclo de vida de un socket TCP (socket, bind, listen, accept, recv/send) del de UDP (socket, bind, recvfrom/sendto).",
+    "Identificar qué parámetros requiere un socket para identificar un extremo (familia, tipo, IP y puerto).",
+    "Validar la lógica de un servidor de eco en Python."
+  ],
+  "prerequisites": [
+    "TCP, UDP y puertos (C5.1, C5.2)."
+  ],
+  "theory": [
+    {
+      "title": "Qué es un socket (nivel básico)",
+      "level": "basico",
+      "body": "Un socket es el punto final de comunicación que ofrece el sistema operativo a un programa para enviar y recibir datos por la red. Combina una dirección IP, un protocolo de transporte (TCP o UDP) y un número de puerto.",
+      "keyPoints": [
+        "SOCK_STREAM = TCP (flujo orientado a conexión).",
+        "SOCK_DGRAM = UDP (datagramas sin conexión)."
+      ]
+    },
+    {
+      "title": "Ciclo de vida TCP vs UDP (nivel intermedio)",
+      "level": "intermedio",
+      "body": "Un servidor TCP crea el socket, lo enlaza con bind(), escucha con listen() y acepta clientes con accept() generando un nuevo socket por conexión. Un servidor UDP solo hace bind() y recibe/responde directamente con recvfrom() y sendto().",
+      "keyPoints": [
+        "En TCP, recv() puede devolver datos fragmentados; en UDP cada recvfrom() lee un datagrama."
+      ]
+    },
+    {
+      "title": "Buenas prácticas y manejo de cierre (nivel avanzado)",
+      "level": "avanzado",
+      "body": "Siempre cierra los sockets (o usa bloques 'with' en Python), valida que recv() == b'' significa cierre ordenado del par en TCP, y usa SO_REUSEADDR para evitar esperas TIME_WAIT al reiniciar el servidor.",
+      "keyPoints": [
+        "Para escuchar en todas las interfaces locales se enlaza a '0.0.0.0'; para pruebas locales a '127.0.0.1'."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Servidor de eco TCP mínimo en Python",
+    "statement": "Un servidor escucha en 127.0.0.1:9000 y devuelve exactamente los bytes recibidos.",
+    "steps": [
+      { "step": "1. Crear y enlazar", "detail": "s = socket.socket(AF_INET, SOCK_STREAM); s.bind(('127.0.0.1', 9000)); s.listen()", "result": "Puerto 9000 en LISTEN" },
+      { "step": "2. Aceptar y responder", "detail": "conn, addr = s.accept(); data = conn.recv(1024); conn.sendall(data)", "result": "Eco devuelto íntegro al cliente." }
+    ],
+    "conclusion": "Con 6 primitivas estándar del sistema operativo se construye un servicio TCP funcional."
+  },
+  "diagrams": [
+    {
+      "title": "Primitivas de Sockets TCP vs UDP",
+      "caption": "TCP requiere listen/accept; UDP intercambia datagramas directo tras bind.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 135\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"115\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><rect x=\"24\" y=\"24\" width=\"285\" height=\"88\" rx=\"6\" fill=\"#1e293b\" stroke=\"#38bdf8\"/><text x=\"38\" y=\"44\" fill=\"#38bdf8\" font-size=\"11\" font-weight=\"bold\">TCP (SOCK_STREAM)</text><text x=\"38\" y=\"64\" fill=\"#e2e8f0\" font-size=\"10\">Srv: socket→bind→listen→accept</text><text x=\"38\" y=\"82\" fill=\"#e2e8f0\" font-size=\"10\">Cli: socket→connect</text><text x=\"38\" y=\"100\" fill=\"#34d399\" font-size=\"10\">Flujo: send() / recv()</text><rect x=\"330\" y=\"24\" width=\"285\" height=\"88\" rx=\"6\" fill=\"#1e293b\" stroke=\"#a78bfa\"/><text x=\"344\" y=\"44\" fill=\"#a78bfa\" font-size=\"11\" font-weight=\"bold\">UDP (SOCK_DGRAM)</text><text x=\"344\" y=\"64\" fill=\"#e2e8f0\" font-size=\"10\">Srv: socket→bind</text><text x=\"344\" y=\"82\" fill=\"#e2e8f0\" font-size=\"10\">Cli: socket</text><text x=\"344\" y=\"100\" fill=\"#fbbf24\" font-size=\"10\">Datagramas: sendto() / recvfrom()</text></svg>"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Completa la actividad guiada sobre programación de sockets TCP y UDP.",
+    "tasks": [
+      {
+        "id": "c53-t1",
+        "prompt": "¿Qué constante de tipo de socket se usa para crear un socket TCP en Python/C?",
+        "kind": "text",
+        "expectedText": "SOCK_STREAM",
+        "hint": "TCP es un flujo de bytes (stream), a diferencia de SOCK_DGRAM.",
+        "feedbackOk": "Correcto: SOCK_STREAM crea un socket TCP.",
+        "feedbackError": "Incorrecto: para TCP se usa SOCK_STREAM."
+      },
+      {
+        "id": "c53-t2",
+        "prompt": "¿Qué función del servidor TCP bloquea esperando una conexión entrante y devuelve un nuevo socket para ese cliente?",
+        "kind": "choice",
+        "choices": ["bind()", "listen()", "accept()", "recvfrom()"],
+        "expectedChoiceIndex": 2,
+        "hint": "Se llama después de listen().",
+        "feedbackOk": "Correcto: accept() acepta la conexión y devuelve el socket del cliente.",
+        "feedbackError": "Incorrecto: es accept() la función que acepta al cliente entrante."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Llamar a listen() o accept() sobre un socket UDP (SOCK_DGRAM).",
+      "why": "UDP no tiene concepto de conexión; listen() fallará con error de operación no soportada.",
+      "fix": "En UDP usa solo bind() + recvfrom()/sendto()."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "c53-q1",
+      "prompt": "¿Qué devuelve recv() en un socket TCP cuando el otro extremo cerró la conexión limpiamente?",
+      "options": ["-1 siempre", "Una cadena vacía (0 bytes)", "Un paquete ICMP", "El número de puerto"],
+      "correctIndex": 1,
+      "explanation": "Un retorno de 0 bytes (b'' en Python) indica fin de flujo (FIN recibido)."
+    }
+  ],
+  "glossary": [
+    { "term": "Socket", "definition": "Interfaz de programación (IP + protocolo + puerto) para comunicación en red." }
+  ],
+  "sources": [
+    {
+      "title": "Python Standard Library — socket (Low-level networking interface)",
+      "reference": "Python 3 Docs",
+      "url": "https://docs.python.org/3/library/socket.html",
+      "verified": true
+    }
+  ]
+}

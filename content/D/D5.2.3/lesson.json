@@ -1,0 +1,133 @@
+{
+  "id": "D5.2.3",
+  "subject": "D",
+  "title": "Gestión de aplicaciones móviles (MAM) y borrado selectivo",
+  "subtitle": "Catálogo de aplicaciones autorizadas, políticas DLP por app y retiro selectivo sin borrar datos personales",
+  "support": "N",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación en securityDefenseEngine.ts",
+  "objectives": [
+    "Distinguir MAM (gestión a nivel de aplicaciones) frente a MDM y MCM.",
+    "Aplicar políticas de protección de datos dentro de apps corporativas (impedir copiar/pegar hacia apps personales).",
+    "Ejecutar borrado selectivo (selective wipe) retirando únicamente aplicaciones y datos corporativos."
+  ],
+  "prerequisites": [
+    "MDM y MCM (D5.2.1, D5.2.2)."
+  ],
+  "theory": [
+    {
+      "title": "Qué es MAM (Mobile Application Management)",
+      "level": "basico",
+      "body": "MAM administra el ciclo de vida de las aplicaciones de trabajo en teléfonos corporativos o personales (BYOD): publica un catálogo privado de apps autorizadas, fuerza autenticación y cifrado dentro de cada app y restringe el intercambio de datos hacia aplicaciones personales no gestionadas.",
+      "keyPoints": [
+        "Permite asegurar la app de correo o ERP sin controlar todo el sistema del teléfono personal."
+      ]
+    },
+    {
+      "title": "Borrado selectivo (Selective Wipe) vs Borrado completo",
+      "level": "intermedio",
+      "body": "Cuando un colaborador termina su relación laboral o deja de usar BYOD, un borrado de fábrica completo eliminaría sus fotos y contactos personales. Con MAM (`selectiveWipeCorporateApp`), el administrador retira exclusivamente las aplicaciones corporativas y sus cachés cifrados dejando intactos los datos personales.",
+      "keyPoints": [
+        "Selective wipe equilibra seguridad empresarial con respeto a la privacidad en BYOD."
+      ]
+    },
+    {
+      "title": "Políticas DLP entre aplicaciones (App Protection Policies)",
+      "level": "avanzado",
+      "body": "Las políticas MAM impiden copiar texto de la app corporativa para pegarlo en mensajería personal, bloquean capturas de pantalla en datos sensibles y exigen PIN propio al abrir la aplicación laboral.",
+      "keyPoints": [
+        "Revoca tokens de sesión al mismo tiempo que ejecutas el borrado selectivo."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Borrado selectivo en selectiveWipeCorporateApp",
+    "statement": "Un teléfono tiene 3 apps: `correo-corp` (corporate: true), `erp-movil` (corporate: true) y `fotos-personales` (corporate: false).",
+    "steps": [
+      {
+        "step": "1. Ejecutar borrado selectivo MAM",
+        "detail": "selectiveWipeCorporateApp(apps)",
+        "result": "Retira `correo-corp` y `erp-movil`; conserva intacta `fotos-personales`."
+      }
+    ],
+    "conclusion": "La empresa recupera el control de sus datos sin invadir la información privada del usuario."
+  },
+  "diagrams": [
+    {
+      "title": "Borrado selectivo MAM en dispositivo BYOD",
+      "caption": "Elimina exclusivamente aplicaciones y datos corporativos conservando los personales.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  BYOD[\"Teléfono BYOD\"] --> CORP[\"Apps Corporativas -> RETIRADAS (Wipe)\"]\n  BYOD --> PERS[\"Apps Personales -> INTACTAS\"]"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Responde sobre políticas MAM y borrado selectivo.",
+    "tasks": [
+      {
+        "id": "d523-t1",
+        "prompt": "Un empleado con teléfono personal (BYOD) deja la empresa. ¿Qué acción MAM protege los datos corporativos sin destruir las fotos ni mensajes personales del usuario?",
+        "kind": "choice",
+        "choices": [
+          "Restablecimiento completo de fábrica (Full Wipe)",
+          "Borrado selectivo (Selective Wipe) de las aplicaciones y datos corporativos",
+          "Dejarle las sesiones activas por cortesía",
+          "Desinstalar solo el navegador"
+        ],
+        "expectedChoiceIndex": 1,
+        "hint": "Retira únicamente lo gestionado por la empresa.",
+        "feedbackOk": "Correcto: el borrado selectivo elimina solo apps y datos corporativos respetando los personales.",
+        "feedbackError": "En BYOD, el borrado selectivo (Selective Wipe) retira únicamente datos y apps corporativas."
+      },
+      {
+        "id": "d523-t2",
+        "prompt": "¿Qué control MAM evita que un usuario copie información confidencial desde la app corporativa hacia una app de chat personal?",
+        "kind": "choice",
+        "choices": [
+          "Política DLP de restricción de portapapeles entre apps gestionadas y no gestionadas",
+          "Aumentar la resolución de pantalla",
+          "Cambiar el tono de llamada",
+          "Usar DHCPv6"
+        ],
+        "expectedChoiceIndex": 0,
+        "hint": "Control de fuga de datos (DLP) entre contenedores.",
+        "feedbackOk": "Exacto: las políticas de protección de app restringen copiar/pegar hacia apps no autorizadas.",
+        "feedbackError": "Las políticas DLP de MAM bloquean copiar/pegar desde apps corporativas a apps personales."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Aplicar borrado total de fábrica sobre teléfonos personales BYOD sin consentimiento ni necesidad.",
+      "why": "Destruye información personal legítima y genera conflictos laborales/legales.",
+      "fix": "Usa perfiles de trabajo y borrado selectivo MAM."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué gestiona principalmente una solución MAM?",
+      "options": [
+        "Cables de fibra óptica",
+        "El despliegue, configuración, protección de datos y retiro selectivo de aplicaciones corporativas móviles",
+        "Enrutamiento OSPF",
+        "Fuentes PoE"
+      ],
+      "correctIndex": 1,
+      "explanation": "Mobile Application Management controla las aplicaciones corporativas y sus datos."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Selective Wipe (Borrado selectivo)",
+      "definition": "Eliminación remota exclusiva de aplicaciones y datos corporativos manteniendo intacta la información personal."
+    }
+  ],
+  "sources": [
+    {
+      "title": "NIST SP 800-124 Rev. 2 — Mobile Application Management (MAM)",
+      "reference": "NIST SP 800-124",
+      "url": "https://csrc.nist.gov/publications/detail/sp/800-124/rev-2/final",
+      "verified": true
+    }
+  ]
+}

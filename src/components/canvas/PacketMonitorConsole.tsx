@@ -6,6 +6,7 @@ import {
   ChevronDown,
   ChevronUp,
   Filter,
+  Layers,
   Network,
   ScrollText,
   Trash2,
@@ -14,6 +15,7 @@ import {
 import { useI18n } from '../../i18n';
 import { useNetworkStore } from '../../store/useNetworkStore';
 import { PcapViewer } from '../tools/PcapViewer';
+import { PduSimulationModal } from '../tools/PduSimulationModal';
 import { Badge, cn } from '../ui/primitives';
 
 type MonitorTab = 'packets' | 'syslog' | 'alerts';
@@ -56,6 +58,7 @@ export function PacketMonitorConsole() {
   const [source, setSource] = useState('all');
   const [query, setQuery] = useState('');
   const [pcapOpen, setPcapOpen] = useState(false);
+  const [pduOpen, setPduOpen] = useState(false);
 
   const bursts = useMemo(() => (lastBurst ? [lastBurst] : []), [lastBurst]);
 
@@ -164,6 +167,15 @@ export function PacketMonitorConsole() {
 
         {monitorOpen ? (
           <div className="ml-auto flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setPduOpen(true)}
+              className="flex items-center gap-1 rounded border border-ink-700 bg-ink-800 px-2 py-0.5 text-[10px] text-zinc-400 hover:text-white"
+              title="Simulación PDU paso a paso e inspector OSI"
+            >
+              <Layers size={10} />
+              PDU
+            </button>
             <button
               type="button"
               onClick={() => setPcapOpen(true)}
@@ -370,6 +382,7 @@ export function PacketMonitorConsole() {
         onClose={() => setPcapOpen(false)}
         source={{ logs: packetLogs, packets: simPackets, bursts }}
       />
+      <PduSimulationModal open={pduOpen} onClose={() => setPduOpen(false)} />
     </section>
   );
 }

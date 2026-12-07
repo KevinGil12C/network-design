@@ -1,0 +1,138 @@
+{
+  "id": "A1.3",
+  "subject": "A",
+  "title": "Dirección y escalamiento operativo de incidentes",
+  "subtitle": "Niveles de soporte (N1/N2/N3), matriz RACI, tiempos de respuesta (SLA) y flujo de escalamiento",
+  "support": "G",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada con evaluación",
+  "objectives": [
+    "Definir roles claros (RACI: Responsable, Aprobador, Consultado, Informado) en operación de redes.",
+    "Asignar nivel de soporte, responsable y plazo máximo de atención según la severidad del incidente.",
+    "Evitar cuellos de botella y escalamientos tardíos durante caídas críticas."
+  ],
+  "prerequisites": [
+    "Conceptos básicos de administración y soporte técnico de redes."
+  ],
+  "theory": [
+    {
+      "title": "Niveles de atención (Tier 1, Tier 2, Tier 3)",
+      "level": "basico",
+      "body": "La función de dirección organiza al equipo técnico por niveles: Nivel 1 (Mesa de ayuda / NOC básico) registra tickets, valida conectividad física y reinicios básicos; Nivel 2 (Ingenieros de red) diagnostica VLANs, OSPF, firewall y enlaces WAN; Nivel 3 (Especialistas/Arquitectos o fabricante) resuelve fallos complejos de protocolo o bugs.",
+      "keyPoints": [
+        "Cada incidente requiere un único responsable (owner) activo en cada momento."
+      ]
+    },
+    {
+      "title": "Severidad (P1–P4) y plazos de escalamiento",
+      "level": "intermedio",
+      "body": "Un incidente P1 (Crítico: caída total de sede o núcleo) exige respuesta inmediata (<= 15 min) y escalamiento a Nivel 2/3 si no se resuelve en 30 min. Un P2 (Alto: degradación parcial o caída de respaldo) admite respuesta en 30–60 min. Un P3/P4 (usuario individual o solicitud de cambio) se atiende en horas o días hábiles.",
+      "keyPoints": [
+        "El tiempo de escalamiento automático evita que un ticket crítico quede estancado en Nivel 1."
+      ]
+    },
+    {
+      "title": "Post-mortem sin culpa y mejora continua",
+      "level": "avanzado",
+      "body": "Tras resolver un incidente P1, la dirección coordina un informe post-incidente (RCA) documentando línea de tiempo, causa raíz y acciones preventivas (por ejemplo añadir alerta SNMP o redundancia), sin buscar culpables personales.",
+      "keyPoints": [
+        "Alineado con prácticas ITIL v4 de Gestión de Incidentes y Problemas."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Asignación de tres incidentes simultáneos en una jornada",
+    "statement": "Llegan 3 reportes: I1) Caída total del router core de sede central; I2) Enlace de respaldo WAN caído mientras el primario sigue activo; I3) Un usuario solicita cambio de puerto en su oficina.",
+    "steps": [
+      {
+        "step": "1. Clasificar I1 (Crítico P1)",
+        "detail": "Responsable: Nivel 2/3 Redes + NOC; plazo respuesta <= 15 min.",
+        "result": "Prioridad máxima inmediata."
+      },
+      {
+        "step": "2. Clasificar I2 (Alto P2) e I3 (Bajo P4)",
+        "detail": "I2 -> Nivel 2 Redes (apertura de caso con ISP, <= 1 h); I3 -> Nivel 1 Soporte (<= 24 h).",
+        "result": "Recursos asignados proporcionalmente al impacto."
+      }
+    ],
+    "conclusion": "Cada incidente recibe severidad, responsable y plazo objetivo evitando desatender la caída crítica."
+  },
+  "diagrams": [
+    {
+      "title": "Flujo de clasificación y escalamiento de incidentes",
+      "caption": "Ruta desde detección hasta Nivel 1, 2, 3 o proveedor externo según severidad y plazo.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  DET[\"Detección / Ticket\"] --> N1[\"Nivel 1 (NOC/Mesa)\\n<= 15 min P1\"]\n  N1 -->|\"No resuelto en 30 min\"| N2[\"Nivel 2 (Ing. Red)\"]\n  N2 -->|\"Falla externa / Bug\"| N3[\"Nivel 3 / ISP\"]"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Asigna la prioridad, el responsable y el plazo correcto a cada incidente operativo.",
+    "tasks": [
+      {
+        "id": "a13-t1",
+        "prompt": "Se cae el enlace principal y el respaldo simultáneamente dejando incomunicada toda la sede central (200 usuarios). ¿Qué nivel de prioridad y plazo inicial de respuesta corresponde?",
+        "kind": "choice",
+        "choices": [
+          "P4 (Baja), atender dentro de 5 días hábiles",
+          "P1 (Crítica), atención inmediata (<= 15 minutos) con escalamiento directo a Nivel 2/3",
+          "P3 (Media), esperar al mantenimiento del fin de semana",
+          "No requiere ticket ni responsable"
+        ],
+        "expectedChoiceIndex": 1,
+        "hint": "Una caída total de sede central es el máximo impacto operativo.",
+        "feedbackOk": "Correcto: caída total de sede es P1 Crítica con respuesta <= 15 minutos y escalamiento inmediato.",
+        "feedbackError": "Cuando toda una sede queda aislada, el incidente es P1 (Crítico) con atención inmediata."
+      },
+      {
+        "id": "a13-t2",
+        "prompt": "Un enlace WAN secundario falla mientras el enlace principal mantiene operando la sucursal al 100 %, pero se perdió la redundancia. ¿Quién debe gestionarlo y en qué prioridad?",
+        "kind": "choice",
+        "choices": [
+          "Prioridad P2 (Alta): Nivel 2 Redes abre caso con el ISP en < 1 hora",
+          "Ignorarlo porque aún hay Internet",
+          "P1 apagando el enlace principal para igualar",
+          "Enviar al área de contabilidad"
+        ],
+        "expectedChoiceIndex": 0,
+        "hint": "Aunque no hay caída total, operar sin respaldo es un riesgo alto.",
+        "feedbackOk": "Exacto: es P2 (Alta) para restaurar redundancia pronto mediante Nivel 2 e ISP.",
+        "feedbackError": "Perder la redundancia activa es P2 (Alta) y requiere seguimiento técnico con el operador."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Asignar un ticket crítico a 'todo el equipo' sin un responsable nominal.",
+      "why": "Cuando todos son responsables, nadie asume la coordinación y el MTTR se dispara.",
+      "fix": "Nombra siempre un único propietario (Incident Owner) por turno o incidente."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Cuál es la finalidad de definir tiempos máximos de escalamiento entre Nivel 1 y Nivel 2?",
+      "options": [
+        "Reducir el número de cables en el rack",
+        "Evitar que incidentes graves queden retenidos sin resolución experta",
+        "Eliminar los respaldos de configuración",
+        "Reemplazar el monitoreo SNMP"
+      ],
+      "correctIndex": 1,
+      "explanation": "Los límites de tiempo disparan la intervención de especialistas antes de violar el SLA."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Matriz RACI",
+      "definition": "Modelo de asignación de roles: Responsible, Accountable, Consulted, Informed."
+    }
+  ],
+  "sources": [
+    {
+      "title": "ISO/IEC 20000-1 — Information technology — Service management (Incident Management)",
+      "reference": "ISO/IEC 20000-1",
+      "url": "https://www.iso.org/standard/70636.html",
+      "verified": true
+    }
+  ]
+}

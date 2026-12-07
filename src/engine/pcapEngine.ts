@@ -1,10 +1,23 @@
 import type { PacketLogEntry, PingBurstResult, SimPacket } from '../types/network';
 import { ipInSubnet, ipToInt, parseCidr } from './subnetting';
 
+export interface CapturedPcapPacket {
+  timeAbsoluteMs: number;
+  source: string;
+  destination: string;
+  protocol: string;
+  length: number;
+  ttl?: number;
+  sourcePort?: number;
+  destinationPort?: number;
+  info: string;
+}
+
 export interface PcapSource {
   logs?: PacketLogEntry[];
   packets?: SimPacket[];
   bursts?: PingBurstResult[];
+  captured?: CapturedPcapPacket[];
   baseTime?: number;
 }
 
@@ -26,7 +39,7 @@ export interface PcapRow {
   ttl: number;
   hopCount?: number;
   latencyMs?: number;
-  origin: 'log' | 'packet' | 'burst';
+  origin: 'log' | 'packet' | 'burst' | 'capture';
 }
 
 export interface PcapFilter {
@@ -107,6 +120,7 @@ interface PcapDraft {
   ttl: number;
   hopCount?: number;
   latencyMs?: number;
+  length?: number;
   origin: PcapRow['origin'];
 }
 
@@ -254,6 +268,23 @@ function buildDrafts(source: PcapSource): PcapDraft[] {
     });
     order += burst.results.length;
   }
+  for (const packet of source.captured ?? []) {
+    drafts.push({
+      order,
+      timeAbsoluteMs: safeTimestamp(packet.timeAbsoluteMs, baseTime),
+      source: packet.source,
+      destination: packet.destination,
+      protocol: packet.protocol.toUpperCase(),
+      sourcePort: packet.sourcePort,
+      destinationPort: packet.destinationPort,
+      info: packet.info,
+      status: 'ok',
+      ttl: packet.ttl ?? IP_TTL_DEFAULT,
+      length: packet.length,
+      origin: 'capture',
+    });
+    order += 1;
+  }
 
   return drafts.sort((a, b) => a.timeAbsoluteMs - b.timeAbsoluteMs || a.order - b.order);
 }
@@ -292,7 +323,7 @@ export function buildPcapRows(source: PcapSource): PcapRow[] {
       source: draft.source,
       destination: draft.destination,
       protocol: draft.protocol,
-      length: syntheticLength(draft),
+      length: draft.length ?? syntheticLength(draft),
       info: draft.info,
       streamId: makeStreamId(draft),
       status: draft.status,

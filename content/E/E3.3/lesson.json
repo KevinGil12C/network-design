@@ -1,0 +1,141 @@
+{
+  "id": "E3.3",
+  "subject": "E",
+  "title": "ATM (Asynchronous Transfer Mode) y cálculo de celdas AAL5",
+  "subtitle": "Celdas fijas de 53 bytes (5 B cabecera + 48 B carga útil) y segmentación SAR con tráiler AAL5",
+  "support": "G",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada con evaluación",
+  "objectives": [
+    "Explicar por qué ATM utiliza celdas de tamaño fijo de 53 bytes (5 bytes de cabecera y 48 bytes de carga).",
+    "Calcular cuántas celdas ATM requiere un paquete IP usando la capa de adaptación AAL5 (tráiler de 8 bytes).",
+    "Comprender el concepto de impuesto de celdas (cell tax) en sobrecarga de ancho de banda."
+  ],
+  "prerequisites": [
+    "División entera con redondeo hacia arriba (función techo)."
+  ],
+  "theory": [
+    {
+      "title": "Estructura de la celda ATM de 53 bytes",
+      "level": "basico",
+      "body": "ATM divide toda la información (voz, video y datos) en celdas idénticas de exactamente 53 bytes: 5 bytes de cabecera (VPI/VCI, tipo de carga, prioridad de pérdida CLP y control de error de cabecera HEC) y 48 bytes de carga útil (payload).",
+      "keyPoints": [
+        "El tamaño pequeño y fijo reduce el jitter para voz/video en conmutación hardware.",
+        "Cada celda soporta al menos 5 / 53 ≈ 9.43 % de sobrecarga de cabecera."
+      ]
+    },
+    {
+      "title": "Capa de adaptación AAL5 para paquetes IP",
+      "level": "intermedio",
+      "body": "Para transportar un paquete IP variable (como una trama de 1,500 bytes) sobre celdas de 48 bytes, AAL5 (ATM Adaptation Layer 5) añade un tráiler de 8 bytes al final del paquete (longitud, CRC-32, etc.) y relleno (padding) de 0 a 47 bytes para que el total sea múltiplo exacto de 48 bytes.",
+      "keyPoints": [
+        "Fórmula exacta: N_celdas = techo((Tamaño_paquete_bytes + 8) / 48).",
+        "Para un paquete de 1,500 B: (1500 + 8) / 48 = 1508 / 48 = 31.416 -> 32 celdas."
+      ]
+    },
+    {
+      "title": "Impuesto de celdas (Cell Tax) y legado en DSL",
+      "level": "avanzado",
+      "body": "32 celdas de 53 bytes ocupan 32 x 53 = 1,696 bytes en la línea física para transportar 1,500 bytes de datos IP (≈ 13.1 % de sobrecarga total). Aunque ATM desapareció del núcleo WAN ante IP/MPLS y Ethernet, AAL5 siguió utilizándose durante años en enlaces ADSL (PPPoA/PPPoE sobre ATM).",
+      "keyPoints": [
+        "El último bit del campo PTI en la cabecera ATM indica la última celda de la PDU AAL5."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Segmentación AAL5 de un paquete IP de 1,500 bytes",
+    "statement": "Calcula cuántas celdas ATM de 53 bytes genera un paquete IP de 1,500 bytes encapsulado con AAL5 y cuántos bytes totales se transmiten.",
+    "steps": [
+      {
+        "step": "1. Sumar tráiler AAL5 (8 bytes)",
+        "detail": "1,500 + 8 = 1,508 bytes.",
+        "result": "1,508 bytes antes de relleno"
+      },
+      {
+        "step": "2. Dividir entre 48 bytes útiles por celda",
+        "detail": "1,508 / 48 = 31.4166..., redondeando hacia arriba",
+        "result": "32 celdas ATM (con 28 bytes de padding)"
+      },
+      {
+        "step": "3. Calcular bytes totales en el enlace",
+        "detail": "32 celdas x 53 bytes",
+        "result": "1,696 bytes totales"
+      }
+    ],
+    "conclusion": "Un paquete IP de 1,500 bytes requiere exactamente 32 celdas ATM bajo AAL5."
+  },
+  "diagrams": [
+    {
+      "title": "Encapsulación AAL5 de paquete de 1,500 B en 32 celdas ATM",
+      "caption": "Paquete IP + tráiler AAL5 (8 B) + relleno (28 B) = 1,536 B = 32 x 48 B útiles.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  IP[\"Paquete IP (1500 B)\"] --> TR[\"AAL5 (+8 B tráiler + 28 B padding = 1536 B)\"]\n  TR --> SAR[\"Segmentación SAR: 32 celdas x 48 B payload\"]\n  SAR --> TX[\"32 celdas x 53 B = 1696 B en línea\"]"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Realiza los cálculos de segmentación ATM con AAL5 (celda = 5 B cabecera + 48 B payload; tráiler AAL5 = 8 B).",
+    "tasks": [
+      {
+        "id": "e33-t1",
+        "prompt": "¿Cuántas celdas ATM de 53 bytes se necesitan para transportar un paquete IP de 1,500 bytes con AAL5?",
+        "kind": "number",
+        "expectedNumber": 32,
+        "tolerance": 0,
+        "unit": "celdas",
+        "hint": "Calcula techo((1500 + 8) / 48).",
+        "feedbackOk": "Correcto: (1500 + 8) / 48 = 31.42 -> 32 celdas ATM.",
+        "feedbackError": "Suma los 8 bytes del tráiler AAL5 (1,508 B), divide entre 48 B útiles y redondea hacia arriba."
+      },
+      {
+        "id": "e33-t2",
+        "prompt": "¿Cuántos bytes totales en la línea física ocupan esas 32 celdas ATM?",
+        "kind": "number",
+        "expectedNumber": 1696,
+        "tolerance": 0,
+        "unit": "bytes",
+        "hint": "Multiplica 32 celdas por 53 bytes por celda.",
+        "feedbackOk": "Exacto: 32 x 53 = 1,696 bytes.",
+        "feedbackError": "Cada celda ATM mide 53 bytes completos (5 de cabecera + 48 de carga): 32 x 53."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Dividir 1,500 entre 53 en lugar de sumar 8 B de AAL5 y dividir entre 48 B.",
+      "why": "Los 5 bytes de cabecera son por celda y no llevan datos de usuario; solo 48 bytes transportan carga AAL5.",
+      "fix": "Usa siempre techo((Tamaño + 8) / 48)."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Cuál es la longitud fija de una celda ATM estándar?",
+      "options": [
+        "48 bytes",
+        "53 bytes",
+        "64 bytes",
+        "1500 bytes"
+      ],
+      "correctIndex": 1,
+      "explanation": "Toda celda ATM mide exactamente 53 bytes: 5 de cabecera y 48 de carga útil."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "AAL5 (ATM Adaptation Layer 5)",
+      "definition": "Capa de adaptación ligera usada para segmentar y reensamblar paquetes de datos IP sobre celdas ATM."
+    },
+    {
+      "term": "VPI / VCI",
+      "definition": "Identificadores de ruta virtual y canal virtual presentes en la cabecera ATM de 5 bytes."
+    }
+  ],
+  "sources": [
+    {
+      "title": "RFC 2684 — Multiprotocol Encapsulation over ATM Adaptation Layer 5",
+      "reference": "IETF RFC 2684",
+      "url": "https://datatracker.ietf.org/doc/html/rfc2684",
+      "verified": true
+    }
+  ]
+}

@@ -1,0 +1,109 @@
+{
+  "id": "C2.4b",
+  "subject": "C",
+  "title": "HDLC y PPP",
+  "subtitle": "Levantar un enlace serial punto a punto con autenticación CHAP",
+  "support": "N",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en navegador",
+  "labScenarioId": "lesson-c2-4b",
+  "objectives": [
+    "Comparar los protocolos de enlace serial HDLC y PPP.",
+    "Comprender las fases de PPP (LCP, autenticación PAP/CHAP y NCP).",
+    "Configurar un enlace serial /30 punto a punto en el simulador."
+  ],
+  "prerequisites": [
+    "Capa 2 del modelo OSI y prefijo /30."
+  ],
+  "theory": [
+    {
+      "title": "Enlaces seriales punto a punto: HDLC vs PPP (nivel básico)",
+      "level": "basico",
+      "body": "En enlaces WAN seriales dedicados no hay múltiples vecinos ni direcciones MAC. HDLC es un protocolo síncrono simple, pero su campo de tipo varía entre fabricantes. PPP (Point-to-Point Protocol) es un estándar abierto interoperable que soporta múltiples protocolos de red y autenticación.",
+      "keyPoints": [
+        "HDLC estándar no incluye autenticación ni negociación multiprotocolo nativa.",
+        "PPP funciona entre equipos de distintos fabricantes."
+      ]
+    },
+    {
+      "title": "Fases de PPP y autenticación CHAP (nivel intermedio)",
+      "level": "intermedio",
+      "body": "PPP negocia primero el enlace físico/lógico mediante LCP (Link Control Protocol), luego autentica con PAP (contraseña en texto claro) o CHAP (Challenge Handshake Authentication Protocol, basado en reto + hash MD5 sin enviar la contraseña por el cable), y finalmente negocia IP con IPCP/NCP.",
+      "keyPoints": [
+        "CHAP usa un desafío de 3 mensajes (Challenge → Response → Success/Failure).",
+        "Ambos extremos deben compartir el mismo secreto para validar el hash."
+      ]
+    },
+    {
+      "title": "Direccionamiento /30 en enlaces punto a punto (nivel avanzado)",
+      "level": "avanzado",
+      "body": "Como un enlace serial solo tiene dos extremos, basta una subred /30 (2 IPs utilizables) o incluso /31 (RFC 3021). En la práctica de laboratorio, usar /30 evita desperdiciar direcciones IPv4.",
+      "keyPoints": [
+        "10.10.10.0/30 → extremos .1 y .2."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Enlace serial PPP/CHAP entre R1-SERIAL y R2-SERIAL",
+    "statement": "Conecta R1 (10.10.10.1/30) con R2 (10.10.10.2/30) usando PPP y CHAP.",
+    "steps": [
+      { "step": "1. LCP", "detail": "Ambos routers negocian MTU y autenticación CHAP.", "result": "LCP Open" },
+      { "step": "2. CHAP", "detail": "R1 envía reto aleatorio; R2 responde con hash(ID + secreto + reto).", "result": "CHAP Success" },
+      { "step": "3. IPCP y Ping", "detail": "Se activan 10.10.10.1/30 y 10.10.10.2/30.", "result": "Ping 10.10.10.1 ↔ 10.10.10.2 exitoso" }
+    ],
+    "conclusion": "CHAP autentica sin exponer la contraseña en el enlace serial."
+  },
+  "diagrams": [
+    {
+      "title": "Negociación PPP con CHAP en 3 pasos",
+      "caption": "La contraseña compartida nunca viaja en texto claro por el enlace serial.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 140\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"120\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><rect x=\"30\" y=\"42\" width=\"120\" height=\"44\" rx=\"4\" fill=\"#0284c7\"/><text x=\"50\" y=\"62\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">R1-SERIAL</text><text x=\"50\" y=\"78\" fill=\"#bae6fd\" font-size=\"9\">10.10.10.1/30</text><rect x=\"490\" y=\"42\" width=\"120\" height=\"44\" rx=\"4\" fill=\"#059669\"/><text x=\"510\" y=\"62\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">R2-SERIAL</text><text x=\"510\" y=\"78\" fill=\"#d1fae5\" font-size=\"9\">10.10.10.2/30</text><text x=\"210\" y=\"38\" fill=\"#38bdf8\" font-size=\"10\">1. CHAP Challenge (reto aleatorio) ────→</text><text x=\"210\" y=\"66\" fill=\"#fbbf24\" font-size=\"10\">←──── 2. CHAP Response (hash del secreto)</text><text x=\"245\" y=\"96\" fill=\"#34d399\" font-size=\"10\">3. CHAP Success → IPCP Up</text></svg>"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "R1-SERIAL tiene 10.10.10.1/30 en Serial0/0/0, pero R2-SERIAL no tiene IP configurada.",
+    "challenge": "Configura 10.10.10.2 con máscara /30 (255.255.255.252) en Serial0/0/0 de R2-SERIAL y verifica el ping hacia R1-SERIAL.",
+    "hints": ["Selecciona R2-SERIAL en el lienzo y edita Serial0/0/0 con 10.10.10.2 /30."],
+    "solutionSummary": "Ambos extremos seriales responden correctamente dentro de 10.10.10.0/30."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Usar PAP en enlaces no cifrados.",
+      "why": "PAP envía usuario y contraseña en texto plano.",
+      "fix": "Prefiere siempre CHAP."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "c24b-q1",
+      "prompt": "¿Por qué CHAP es más seguro que PAP en PPP?",
+      "options": [
+        "Porque usa cables de fibra",
+        "Porque envía un hash sobre un reto en vez de la contraseña en texto claro",
+        "Porque asigna direcciones IP",
+        "Porque bloquea puertos TCP"
+      ],
+      "correctIndex": 1,
+      "explanation": "CHAP valida mediante desafío y hash sin transmitir la clave en claro."
+    }
+  ],
+  "glossary": [
+    { "term": "PPP", "definition": "Point-to-Point Protocol: protocolo estándar de Capa 2 para enlaces seriales." },
+    { "term": "CHAP", "definition": "Challenge Handshake Authentication Protocol: autenticación mediante reto y hash." }
+  ],
+  "sources": [
+    {
+      "title": "RFC 1661 — The Point-to-Point Protocol (PPP)",
+      "reference": "IETF RFC 1661",
+      "url": "https://datatracker.ietf.org/doc/html/rfc1661",
+      "verified": true
+    },
+    {
+      "title": "RFC 1994 — PPP Challenge Handshake Authentication Protocol (CHAP)",
+      "reference": "IETF RFC 1994",
+      "url": "https://datatracker.ietf.org/doc/html/rfc1994",
+      "verified": true
+    }
+  ]
+}

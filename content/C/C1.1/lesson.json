@@ -1,0 +1,127 @@
+{
+  "id": "C1.1",
+  "subject": "C",
+  "title": "Protocolos y sociedad",
+  "subtitle": "Rastrear qué protocolos intervienen al abrir una página web (DNS, TCP y HTTP)",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en navegador",
+  "labScenarioId": "lesson-c1-1",
+  "objectives": [
+    "Identificar la secuencia de protocolos necesaria para cargar una página web.",
+    "Distinguir la función de DNS (resolución de nombres), TCP (transporte confiable) y HTTP (aplicación).",
+    "Configurar un registro DNS tipo A y verificar la conectividad hacia el servidor web."
+  ],
+  "prerequisites": [
+    "Conocimientos básicos de navegación web y direcciones IP."
+  ],
+  "theory": [
+    {
+      "title": "Por qué las redes necesitan protocolos (nivel básico)",
+      "level": "basico",
+      "body": "Un protocolo es un conjunto de reglas acordadas que permite a dos equipos entenderse sin ambigüedad: quién habla primero, cómo se pide un recurso y cómo se confirma que llegó completo. Al abrir una página web en tu navegador intervienen varios protocolos en cadena.",
+      "keyPoints": [
+        "Los navegadores trabajan con nombres legibles (portal.edu.local), pero la red enruta usando direcciones IP.",
+        "Cada protocolo resuelve un problema específico de la comunicación."
+      ]
+    },
+    {
+      "title": "La secuencia DNS → TCP → HTTP (nivel intermedio)",
+      "level": "intermedio",
+      "body": "Primero, el cliente consulta al servidor DNS (puerto 53) para traducir el nombre de dominio a una IP. Con la IP obtenida, abre una conexión TCP (saludo de tres vías: SYN, SYN-ACK, ACK) al puerto 80 (HTTP) o 443 (HTTPS). Finalmente, envía la petición HTTP GET y recibe el documento HTML.",
+      "keyPoints": [
+        "DNS suele usar UDP/53 para consultas rápidas.",
+        "TCP garantiza entrega ordenada y sin pérdidas antes de enviar HTTP."
+      ]
+    },
+    {
+      "title": "Impacto en servicios modernos y diagnóstico (nivel avanzado)",
+      "level": "avanzado",
+      "body": "Cuando un sitio 'no abre', el fallo puede estar en cualquiera de los eslabones: si falla DNS el navegador no conoce la IP; si falla TCP el servidor no responde o un firewall bloquea el puerto; si falla HTTP el servidor devuelve códigos 4xx/5xx. Separar estas capas acelera el diagnóstico.",
+      "keyPoints": [
+        "nslookup / dig prueban DNS sin tocar HTTP.",
+        "ping prueba conectividad IP básica (ICMP), mientras curl/navegador prueban TCP + HTTP."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Carga de http://portal.edu.local desde PC-ALUMNO",
+    "statement": "Un estudiante escribe http://portal.edu.local en el navegador. ¿Qué ocurre paso a paso?",
+    "steps": [
+      {
+        "step": "1. Resolución DNS",
+        "detail": "PC-ALUMNO envía una consulta DNS tipo A para portal.edu.local hacia 192.168.10.20.",
+        "result": "Respuesta DNS: 192.168.10.20"
+      },
+      {
+        "step": "2. Conexión TCP",
+        "detail": "PC-ALUMNO inicia el saludo de 3 vías (SYN → SYN-ACK → ACK) hacia 192.168.10.20:80.",
+        "result": "Sesión TCP establecida"
+      },
+      {
+        "step": "3. Petición y respuesta HTTP",
+        "detail": "El navegador envía GET / HTTP/1.1 y el servidor responde HTTP/1.1 200 OK con el HTML.",
+        "result": "Página renderizada en pantalla"
+      }
+    ],
+    "conclusion": "Sin DNS, TCP y HTTP coordinados, el usuario no podría acceder por nombre a la web."
+  },
+  "diagrams": [
+    {
+      "title": "Secuencia DNS → TCP → HTTP",
+      "caption": "Flujo completo de mensajes entre cliente, DNS y servidor web.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 175\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"155\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><rect x=\"30\" y=\"25\" width=\"120\" height=\"30\" rx=\"4\" fill=\"#0284c7\"/><text x=\"46\" y=\"44\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">PC-ALUMNO</text><rect x=\"260\" y=\"25\" width=\"120\" height=\"30\" rx=\"4\" fill=\"#7c3aed\"/><text x=\"286\" y=\"44\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">DNS (53)</text><rect x=\"490\" y=\"25\" width=\"120\" height=\"30\" rx=\"4\" fill=\"#059669\"/><text x=\"512\" y=\"44\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">WEB (80)</text><text x=\"162\" y=\"82\" fill=\"#38bdf8\" font-size=\"10\">1. DNS Query A portal.edu.local →</text><text x=\"162\" y=\"100\" fill=\"#a78bfa\" font-size=\"10\">← 2. 192.168.10.20</text><text x=\"162\" y=\"122\" fill=\"#34d399\" font-size=\"10\">3. TCP SYN / SYN-ACK / ACK ──────────→</text><text x=\"162\" y=\"144\" fill=\"#fde047\" font-size=\"10\">4. HTTP GET /  ←→  200 OK HTML ──────→</text></svg>"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "PC-ALUMNO no puede abrir portal.edu.local porque falta el registro DNS A en SRV-WEB-DNS y PC-ALUMNO no tiene servidor DNS configurado.",
+    "challenge": "Agrega el registro A portal.edu.local → 192.168.10.20 en SRV-WEB-DNS, configura 192.168.10.20 como DNS en PC-ALUMNO y verifica la conectividad.",
+    "hints": [
+      "Abre Servicios → DNS en SRV-WEB-DNS y crea el registro A.",
+      "En el inspector de PC-ALUMNO, asigna DNS 192.168.10.20 en eth0."
+    ],
+    "solutionSummary": "PC-ALUMNO resuelve portal.edu.local y alcanza el servicio HTTP."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Culpar al servidor web cuando falla la resolución DNS.",
+      "why": "Si DNS no responde, el navegador ni siquiera intenta abrir TCP contra el servidor web.",
+      "fix": "Verifica primero con nslookup y luego la conectividad IP/TCP."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "c11-q1",
+      "prompt": "¿Qué protocolo traduce 'portal.edu.local' a '192.168.10.20'?",
+      "options": ["HTTP", "TCP", "DNS", "ARP"],
+      "correctIndex": 2,
+      "explanation": "DNS (Domain Name System) resuelve nombres de dominio a direcciones IP."
+    },
+    {
+      "id": "c11-q2",
+      "prompt": "¿Qué puerto usa HTTP por defecto?",
+      "options": ["22", "53", "80", "443"],
+      "correctIndex": 2,
+      "explanation": "HTTP usa el puerto TCP 80; HTTPS usa el 443."
+    }
+  ],
+  "glossary": [
+    { "term": "DNS", "definition": "Sistema de nombres de dominio que traduce nombres a direcciones IP." },
+    { "term": "HTTP", "definition": "Protocolo de transferencia de hipertexto para páginas web." }
+  ],
+  "sources": [
+    {
+      "title": "RFC 1035 — Domain Names - Implementation and Specification",
+      "reference": "IETF RFC 1035",
+      "url": "https://datatracker.ietf.org/doc/html/rfc1035",
+      "verified": true
+    },
+    {
+      "title": "RFC 9110 — HTTP Semantics",
+      "reference": "IETF RFC 9110",
+      "url": "https://datatracker.ietf.org/doc/html/rfc9110",
+      "verified": true
+    }
+  ]
+}

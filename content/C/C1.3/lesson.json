@@ -1,0 +1,99 @@
+{
+  "id": "C1.3",
+  "subject": "C",
+  "title": "Topologías de red",
+  "subtitle": "Comparar estrella, anillo y malla ante la falla de un enlace",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en navegador",
+  "labScenarioId": "lesson-c1-3",
+  "objectives": [
+    "Distinguir topología física (cableado) de topología lógica (flujo de datos).",
+    "Evaluar el impacto de una falla de enlace en estrella, anillo y malla.",
+    "Habilitar enlaces redundantes con STP para mantener conectividad ante cortes."
+  ],
+  "prerequisites": [
+    "Concepto básico de switch y enlace Ethernet."
+  ],
+  "theory": [
+    {
+      "title": "Topologías básicas: estrella, bus, anillo y malla (nivel básico)",
+      "level": "basico",
+      "body": "La topología describe cómo se conectan los nodos. En estrella todos convergen a un nodo central; en anillo cada nodo se une a dos vecinos; en malla existen múltiples caminos alternos entre nodos.",
+      "keyPoints": [
+        "Estrella: fácil de cablear, pero el nodo central es punto único de falla.",
+        "Malla: máxima tolerancia a fallos, mayor costo de enlaces."
+      ]
+    },
+    {
+      "title": "Impacto de fallas y bucles de Capa 2 (nivel intermedio)",
+      "level": "intermedio",
+      "body": "Al cerrar un anillo o malla de switches Ethernet se crea un bucle físico que provocaría tormentas de broadcast si todos los enlaces estuvieran activos a la vez. Spanning Tree Protocol (STP) bloquea el enlace redundante en operación normal y lo activa automáticamente si cae el enlace principal.",
+      "keyPoints": [
+        "Enlace único: 0 % tolerancia a cortes.",
+        "Triángulo con STP: tolera 1 corte de enlace sin bucle."
+      ]
+    },
+    {
+      "title": "Cálculo de enlaces en malla completa (nivel avanzado)",
+      "level": "avanzado",
+      "body": "Una malla completa de N nodos requiere N·(N - 1) / 2 enlaces. Por ello en redes reales se usa malla parcial en el núcleo/distribución y estrella en la capa de acceso.",
+      "keyPoints": [
+        "Para N = 4 nodos: 4×3/2 = 6 enlaces.",
+        "Malla parcial optimiza costo y redundancia en puntos críticos."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Comparación ante corte de un enlace entre SW-1 y SW-2",
+    "statement": "Dos switches atienden a PC-A y PC-B. ¿Qué pasa si se corta el enlace directo?",
+    "steps": [
+      { "step": "1. Sin respaldo", "detail": "Solo existe SW-1 ↔ SW-2.", "result": "Pérdida total de comunicación." },
+      { "step": "2. Con SW-3 en triángulo", "detail": "SW-1 ↔ SW-3 y SW-3 ↔ SW-2 existen con STP.", "result": "STP desbloquea la ruta por SW-3 y el ping continúa." }
+    ],
+    "conclusion": "La topología redundante con STP convierte un corte crítico en una reconvergencia transparente."
+  },
+  "diagrams": [
+    {
+      "title": "Estrella vs Triángulo redundante con STP",
+      "caption": "La ruta alterna por SW-3 entra en servicio al fallar el enlace directo.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 160\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"140\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><line x1=\"180\" y1=\"45\" x2=\"460\" y2=\"45\" stroke=\"#ef4444\" stroke-width=\"2\" stroke-dasharray=\"5 4\"/><line x1=\"180\" y1=\"45\" x2=\"320\" y2=\"115\" stroke=\"#22c55e\" stroke-width=\"2\"/><line x1=\"460\" y1=\"45\" x2=\"320\" y2=\"115\" stroke=\"#22c55e\" stroke-width=\"2\"/><rect x=\"130\" y=\"28\" width=\"90\" height=\"32\" rx=\"4\" fill=\"#0284c7\"/><text x=\"156\" y=\"48\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">SW-1</text><rect x=\"420\" y=\"28\" width=\"90\" height=\"32\" rx=\"4\" fill=\"#0284c7\"/><text x=\"446\" y=\"48\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">SW-2</text><rect x=\"275\" y=\"100\" width=\"90\" height=\"32\" rx=\"4\" fill=\"#059669\"/><text x=\"301\" y=\"120\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">SW-3</text><text x=\"265\" y=\"36\" fill=\"#fca5a5\" font-size=\"10\">Corte simulado</text></svg>"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "Los enlaces hacia SW-3 están apagados (down), dejando a PC-A y PC-B dependientes de un único enlace SW-1 ↔ SW-2.",
+    "challenge": "Enciende los enlaces hacia SW-3 para formar el triángulo redundante y comprueba que PC-A sigue alcanzando a PC-B aunque caiga el enlace directo.",
+    "hints": [
+      "Selecciona los enlaces apagados hacia SW-3 en el lienzo y cámbialos a estado 'up'."
+    ],
+    "solutionSummary": "Con los tres enlaces activos y STP habilitado, la topología soporta el corte del enlace directo."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Conectar enlaces redundantes sin STP en switches L2.",
+      "why": "Las tramas de broadcast circulan indefinidamente consumiendo todo el ancho de banda.",
+      "fix": "Mantener STP/RSTP habilitado en todos los switches."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "c13-q1",
+      "prompt": "¿Cuántos enlaces necesita una malla completa de 5 nodos?",
+      "options": ["5", "8", "10", "20"],
+      "correctIndex": 2,
+      "explanation": "N(N-1)/2 = 5×4/2 = 10 enlaces."
+    }
+  ],
+  "glossary": [
+    { "term": "STP", "definition": "Spanning Tree Protocol: protocolo que evita bucles en topologías con enlaces redundantes." }
+  ],
+  "sources": [
+    {
+      "title": "IEEE 802.1D / 802.1w (RSTP) — Spanning Tree",
+      "reference": "IEEE 802.1",
+      "url": "https://standards.ieee.org/",
+      "verified": true
+    }
+  ]
+}

@@ -1,0 +1,173 @@
+{
+  "id": "B4.2",
+  "subject": "B",
+  "title": "Selección de tecnologías WAN según requisitos del negocio",
+  "subtitle": "Comparativa técnica y económica de MPLS, Metro Ethernet, fibra dedicada, SD-WAN y enlaces inalámbricos",
+  "support": "N",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada con evaluación",
+  "objectives": [
+    "Evaluar tecnologías de interconexión WAN según ancho de banda, latencia, disponibilidad (SLA) y costo.",
+    "Seleccionar el tipo de enlace adecuado para sede central, sucursales críticas y sitios remotos.",
+    "Justificar arquitecturas híbridas (por ejemplo fibra + respaldo LTE/5G bajo SD-WAN)."
+  ],
+  "prerequisites": [
+    "Diferencia entre red LAN y red WAN.",
+    "Conceptos de latencia, jitter, pérdida de paquetes y SLA."
+  ],
+  "theory": [
+    {
+      "title": "Criterios de decisión para enlaces WAN",
+      "level": "basico",
+      "body": "La elección de una tecnología WAN no depende solo de los megabits por segundo contratados. Deben ponderarse la latencia ida y vuelta (RTT), la simetría de subida/bajada, el acuerdo de nivel de servicio (SLA) con tiempo medio de reparación (MTTR) y la disponibilidad geográfica de la infraestructura del operador.",
+      "keyPoints": [
+        "Aplicaciones de voz y video en tiempo real exigen baja latencia (< 150 ms) y bajo jitter (< 30 ms).",
+        "Un enlace asimétrico barato suele saturarse cuando las sucursales suben respaldos o tráfico en tiempo real."
+      ]
+    },
+    {
+      "title": "Principales tecnologías de acceso WAN",
+      "level": "intermedio",
+      "body": "Metro Ethernet / Carrier Ethernet ofrece interfaces RJ45 o fibra nativas con altas tasas simétricas y SLA estricto. MPLS privado garantiza clases de servicio (CoS) extremo a extremo entre múltiples sedes. La banda ancha empresarial (FTTH) ofrece gran ancho de banda a menor costo pero sin SLA estricto. SD-WAN abstrae múltiples enlaces heterogéneos (fibra + banda ancha + 4G/5G) aplicando cifrado IPsec y selección dinámica de ruta.",
+      "keyPoints": [
+        "Metro Ethernet y fibra dedicada son ideales para la sede central o centros de datos.",
+        "4G/5G o enlace satelital LEO sirven como respaldo de contingencia o en zonas sin tendido de fibra."
+      ]
+    },
+    {
+      "title": "Disponibilidad compuesta y redundancia multi-operador",
+      "level": "avanzado",
+      "body": "Un único enlace con SLA del 99.5 % puede estar fuera de servicio ~43.8 horas al año. Al combinar dos enlaces independientes de operadores distintos (por ejemplo fibra principal 99.9 % y respaldo LTE 99.0 %), la disponibilidad conjunta en paralelo supera el 99.999 %, siempre que se evite un punto único de fallo físico en la acometida.",
+      "keyPoints": [
+        "La diversidad de ruta física (acometidas separadas) es tan importante como contratar dos operadores distintos.",
+        "El cálculo de disponibilidad paralela es A_total = 1 - (1 - A1) * (1 - A2)."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Cálculo de disponibilidad compuesta con enlace de respaldo",
+    "statement": "Una sucursal tiene un enlace principal de fibra con disponibilidad 99.5 % (0.995) y un respaldo celular 5G con disponibilidad 98 % (0.98). Calcula la indisponibilidad combinada y la disponibilidad resultante.",
+    "steps": [
+      {
+        "step": "1. Calcular indisponibilidad individual",
+        "detail": "U1 = 1 - 0.995 = 0.005; U2 = 1 - 0.98 = 0.02",
+        "result": "U1 = 0.005, U2 = 0.02"
+      },
+      {
+        "step": "2. Multiplicar indisponibilidades independientes",
+        "detail": "U_total = 0.005 x 0.02",
+        "result": "0.0001 (0.01 %)"
+      },
+      {
+        "step": "3. Obtener disponibilidad compuesta",
+        "detail": "A_total = 1 - 0.0001",
+        "result": "0.9999 (99.99 %, menos de 53 minutos al año)"
+      }
+    ],
+    "conclusion": "Combinar fibra con respaldo celular reduce las horas de caída anuales de ~43.8 h a menos de 1 hora."
+  },
+  "diagrams": [
+    {
+      "title": "Arquitectura WAN híbrida con doble operador",
+      "caption": "Sede con enlace primario de fibra y respaldo celular gestionados por router/SD-WAN.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  LAN[\"LAN Sucursal\"] --> EDGE[\"Router / SD-WAN Edge\"]\n  EDGE -->|\"Enlace Primario: Fibra Dedicada\"| ISP1[\"Operador A\"]\n  EDGE -->|\"Enlace Respaldo: 5G / LTE\"| ISP2[\"Operador B\"]\n  ISP1 --> HQ[\"Sede Central / Data Center\"]\n  ISP2 --> HQ"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Resuelve los siguientes cálculos y decisiones de selección WAN para una empresa con sede central, 4 sucursales y un almacén rural.",
+    "tasks": [
+      {
+        "id": "b42-t1",
+        "prompt": "Una sucursal combina fibra (99 % = 0.99) y respaldo LTE (95 % = 0.95) independientes. ¿Cuál es la disponibilidad compuesta en porcentaje (usa dos decimales, ej. 99.95)?",
+        "kind": "number",
+        "expectedNumber": 99.95,
+        "tolerance": 0.02,
+        "unit": "%",
+        "hint": "Calcula 1 - (1 - 0.99) * (1 - 0.95) y multiplica por 100.",
+        "feedbackOk": "Correcto: 1 - (0.01 x 0.05) = 0.9995, equivalente a 99.95 %.",
+        "feedbackError": "Revisa el producto de indisponibilidades: (1 - 0.99) = 0.01 y (1 - 0.95) = 0.05; 0.01 x 0.05 = 0.0005."
+      },
+      {
+        "id": "b42-t2",
+        "prompt": "¿Qué tecnología es la más adecuada como enlace principal para la sede central que aloja servidores críticos y requiere tráfico simétrico con SLA estricto?",
+        "kind": "choice",
+        "choices": [
+          "ADSL residencial",
+          "Metro Ethernet / Fibra dedicada simétrica con SLA",
+          "Enlace satelital geoestacionario único",
+          "Bluetooth PAN"
+        ],
+        "expectedChoiceIndex": 1,
+        "hint": "Busca la opción con simetría garantizada, baja latencia y acuerdo de nivel de servicio.",
+        "feedbackOk": "Exacto: Metro Ethernet o fibra dedicada ofrece simetría, baja latencia y SLA formal para la sede central.",
+        "feedbackError": "La sede central requiere simetría y SLA; las opciones residenciales o satelitales GEO no cumplen esos requisitos."
+      },
+      {
+        "id": "b42-t3",
+        "prompt": "Un almacén rural sin cobertura de fibra ni cable requiere conectividad rápida de respaldo para inventario en la nube. ¿Qué tecnología conviene priorizar?",
+        "kind": "choice",
+        "choices": [
+          "4G/5G fijo inalámbrico o satélite LEO según cobertura",
+          "Token Ring",
+          "Cable coaxial sin amplificador a 5 km",
+          "Enlace serial RS-232"
+        ],
+        "expectedChoiceIndex": 0,
+        "hint": "Piensa en tecnologías inalámbricas de rápida instalación donde no llega la fibra.",
+        "feedbackOk": "Correcto: 4G/5G fijo inalámbrico (y satélite LEO donde no haya señal celular) resuelve zonas rurales sin fibra.",
+        "feedbackError": "Sin tendido de fibra o cobre cercano, la alternativa práctica actual es acceso celular 4G/5G o satélite LEO."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Contratar dos enlaces de distintos proveedores que comparten la misma canalización física.",
+      "why": "Una excavación o corte de poste rompe ambos cables simultáneamente, anulando la redundancia.",
+      "fix": "Solicita diversidad de última milla o usa un respaldo inalámbrico (4G/5G) independiente del tendido enterrado."
+    },
+    {
+      "mistake": "Elegir satélite geoestacionario (GEO) para telefonía VoIP o escritorio remoto interactivo.",
+      "why": "La órbita GEO introduce > 550-650 ms de latencia RTT solo por propagación.",
+      "fix": "Emplea enlaces terrestres o, si no hay alternativa, constelaciones LEO (~30-60 ms)."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué ventaja principal aporta SD-WAN frente a un único enlace MPLS tradicional?",
+      "options": [
+        "Elimina la necesidad de routers en las sucursales",
+        "Permite combinar múltiples enlaces (fibra, banda ancha, LTE) con selección inteligente por aplicación",
+        "Garantiza 0 ms de latencia física",
+        "Reemplaza el protocolo IPv4 e IPv6 por Frame Relay"
+      ],
+      "correctIndex": 1,
+      "explanation": "SD-WAN abstrae el transporte físico y dirige cada flujo según latencia, pérdida o políticas sobre enlaces heterogéneos."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "SLA (Service Level Agreement)",
+      "definition": "Acuerdo contractual con el operador que garantiza métricas de disponibilidad, latencia y tiempo de reparación."
+    },
+    {
+      "term": "SD-WAN",
+      "definition": "Arquitectura de red de área amplia definida por software que gestiona de forma centralizada múltiples enlaces WAN."
+    }
+  ],
+  "sources": [
+    {
+      "title": "MEF 4 / Carrier Ethernet Architecture Overview",
+      "reference": "MEF Forum Standards",
+      "url": "https://www.mef.net/resources/technical-specifications/",
+      "verified": true
+    },
+    {
+      "title": "RFC 3031 — Multiprotocol Label Switching Architecture",
+      "reference": "IETF RFC 3031",
+      "url": "https://datatracker.ietf.org/doc/html/rfc3031",
+      "verified": true
+    }
+  ]
+}

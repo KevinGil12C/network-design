@@ -1,0 +1,94 @@
+{
+  "id": "B1.2.2",
+  "subject": "B",
+  "title": "Diseño de capa de Acceso",
+  "subtitle": "Configurar puertos de acceso y enlaces troncales VLAN de extremo a extremo",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en navegador",
+  "labScenarioId": "lesson-b1-2-2",
+  "objectives": [
+    "Configurar puertos de acceso con la VLAN correcta para usuarios finales.",
+    "Asegurar la continuidad de VLANs a través de enlaces troncales entre switches.",
+    "Validar conectividad L2 en VLAN 30 entre dos switches de acceso."
+  ],
+  "prerequisites": [
+    "VLAN y troncales 802.1Q (C2.4c)."
+  ],
+  "theory": [
+    {
+      "title": "Rol de la capa de Acceso (nivel básico)",
+      "level": "basico",
+      "body": "La capa de Acceso es la puerta de entrada de PCs, impresoras, teléfonos IP y puntos de acceso Wi-Fi. Sus puertos de usuario deben configurarse en modo access asignados a su VLAN correspondiente.",
+      "keyPoints": [
+        "Nunca conectes usuarios finales en puertos trunk salvo casos especiales (teléfono+PC o hipervisores)."
+      ]
+    },
+    {
+      "title": "Consistencia de VLANs entre switches (nivel intermedio)",
+      "level": "intermedio",
+      "body": "Para que PC-V1 en SW-ACC-1 hable con PC-V2 en SW-ACC-2 dentro de la VLAN 30, ambos switches deben tener creada la VLAN 30, el enlace entre ellos debe ser trunk y ambos puertos de acceso deben pertenecer a VLAN 30.",
+      "keyPoints": [
+        "Si uno de los puertos queda en VLAN 1 por defecto, las tramas no se ven aunque tengan IPs de la misma subred."
+      ]
+    },
+    {
+      "title": "Seguridad en puertos de acceso (nivel avanzado)",
+      "level": "avanzado",
+      "body": "En producción se aplican PortFast/Edge en puertos de usuario para evitar demoras de 30 s de STP y Port Security / DHCP Snooping para impedir suplantaciones en Acceso.",
+      "keyPoints": [
+        "Deshabilitar puertos no usados evita conexiones no autorizadas."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Extender VLAN 30 (VENTAS) entre SW-ACC-1 y SW-ACC-2",
+    "statement": "PC-V1 está en VLAN 30 en SW-ACC-1, pero PC-V2 no responde en SW-ACC-2.",
+    "steps": [
+      { "step": "1. Revisar puerto", "detail": "Fa0/1 de SW-ACC-2 está en VLAN 1 en vez de VLAN 30.", "result": "Desajuste de VLAN." },
+      { "step": "2. Corregir", "detail": "Asignar Fa0/1 de SW-ACC-2 a VLAN 30.", "result": "PC-V1 ↔ PC-V2 responden por VLAN 30." }
+    ],
+    "conclusion": "La consistencia de VLAN de extremo a extremo es indispensable en Capa de Acceso."
+  },
+  "diagrams": [
+    {
+      "title": "Continuidad VLAN 30 en Capa de Acceso",
+      "caption": "Puertos access en VLAN 30 unidos por enlace trunk 802.1Q.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 125\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"105\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><rect x=\"24\" y=\"38\" width=\"105\" height=\"42\" rx=\"4\" fill=\"#0284c7\"/><text x=\"36\" y=\"63\" fill=\"#fff\" font-size=\"10\">PC-V1 (V30)</text><rect x=\"180\" y=\"38\" width=\"110\" height=\"42\" rx=\"4\" fill=\"#334155\"/><text x=\"198\" y=\"63\" fill=\"#fff\" font-size=\"10\">SW-ACC-1</text><line x1=\"290\" y1=\"59\" x2=\"350\" y2=\"59\" stroke=\"#38bdf8\" stroke-width=\"3\"/><text x=\"300\" y=\"46\" fill=\"#38bdf8\" font-size=\"9\">Trunk</text><rect x=\"350\" y=\"38\" width=\"110\" height=\"42\" rx=\"4\" fill=\"#334155\"/><text x=\"368\" y=\"63\" fill=\"#fff\" font-size=\"10\">SW-ACC-2</text><rect x=\"510\" y=\"38\" width=\"105\" height=\"42\" rx=\"4\" fill=\"#0284c7\"/><text x=\"522\" y=\"63\" fill=\"#fff\" font-size=\"10\">PC-V2 (V30)</text><line x1=\"129\" y1=\"59\" x2=\"180\" y2=\"59\" stroke=\"#94a3b8\" stroke-width=\"2\"/><line x1=\"460\" y1=\"59\" x2=\"510\" y2=\"59\" stroke=\"#94a3b8\" stroke-width=\"2\"/></svg>"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "PC-V2 quedó conectado al puerto Fa0/1 de SW-ACC-2 en la VLAN 1 en lugar de VLAN 30.",
+    "challenge": "Configura Fa0/1 de SW-ACC-2 en VLAN 30 y verifica la conectividad con PC-V1.",
+    "hints": ["Selecciona SW-ACC-2 y cambia la VLAN de Fa0/1 a 30."],
+    "solutionSummary": "Ambos equipos quedan en VLAN 30 comunicándose a través de la troncal."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Crear la VLAN en un switch y olvidar crearla en el segundo switch.",
+      "why": "El segundo switch descarta las tramas de una VLAN que no existe en su base local.",
+      "fix": "Verifica que la VLAN exista en todos los switches por donde pasa la troncal."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "b122-q1",
+      "prompt": "¿En qué modo debe configurarse un puerto al que se conecta una computadora de escritorio?",
+      "options": ["Trunk", "Access", "Routed", "Monitor"],
+      "correctIndex": 1,
+      "explanation": "Los equipos finales de usuario se conectan en puertos en modo access."
+    }
+  ],
+  "glossary": [
+    { "term": "Capa de Acceso", "definition": "Nivel de la arquitectura jerárquica donde se conectan los dispositivos finales." }
+  ],
+  "sources": [
+    {
+      "title": "IEEE 802.1Q — Bridges and Bridged Networks",
+      "reference": "IEEE 802.1Q",
+      "url": "https://standards.ieee.org/",
+      "verified": true
+    }
+  ]
+}

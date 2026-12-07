@@ -1,0 +1,138 @@
+{
+  "id": "D5.2.1",
+  "subject": "D",
+  "title": "Gestión de dispositivos móviles (MDM) y acceso condicionado",
+  "subtitle": "Políticas de cumplimiento (PIN, cifrado, parches, sin root/jailbreak) para autorizar acceso corporativo",
+  "support": "N",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación en securityDefenseEngine.ts",
+  "objectives": [
+    "Comprender el rol de MDM (Mobile Device Management) en seguridad corporativa y BYOD.",
+    "Evaluar el cumplimiento de un smartphone antes de otorgarle acceso a la red/VPN corporativa.",
+    "Denegar acceso automáticamente a dispositivos no conformes (sin cifrado, sin PIN o rooteados)."
+  ],
+  "prerequisites": [
+    "Políticas de acceso remoto (D3.1) y control de acceso."
+  ],
+  "theory": [
+    {
+      "title": "Qué es MDM y por qué se necesita",
+      "level": "basico",
+      "body": "Los teléfonos y tabletas salen del perímetro físico de la oficina y contienen correo, mensajería y acceso VPN. MDM (Mobile Device Management) administra el ciclo de vida completo del dispositivo: aplica políticas de bloqueo de pantalla, exige cifrado del almacenamiento, distribuye certificados y bloquea o borra equipos perdidos.",
+      "keyPoints": [
+        "Un teléfono sin PIN ni cifrado perdido en la calle expone toda la información corporativa alojada."
+      ]
+    },
+    {
+      "title": "Acceso condicionado (Conditional Access)",
+      "level": "intermedio",
+      "body": "En lugar de confiar ciegamente en una contraseña válida, la red consulta el estado de cumplimiento MDM del dispositivo (`evaluateMdmCompliance`): requiere bloqueo PIN/biometría activo, disco cifrado, sistema operativo con parches vigentes y ausencia de root/jailbreak. Si falla cualquier requisito, se niega el acceso a la VPN o correo.",
+      "keyPoints": [
+        "Root o jailbreak desactiva el aislamiento de aplicaciones del sistema operativo."
+      ]
+    },
+    {
+      "title": "MDM en modelos corporativos vs BYOD",
+      "level": "avanzado",
+      "body": "En equipos propiedad de la empresa (COPE) MDM controla todo el dispositivo; en equipos personales (BYOD) se combina con perfiles de trabajo separados (Android Work Profile / iOS User Enrollment) para proteger privacidad personal del empleado.",
+      "keyPoints": [
+        "El acceso condicionado es pieza clave de arquitecturas Zero Trust."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Evaluación de dos móviles en evaluateMdmCompliance",
+    "statement": "Móvil A tiene PIN, cifrado, parches al día y no está rooteado. Móvil B tiene PIN y parches pero tiene almacenamiento sin cifrar (`diskEncrypted = false`).",
+    "steps": [
+      {
+        "step": "1. Evaluar Móvil A",
+        "detail": "Todos los controles cumplen.",
+        "result": "compliant: true, networkAccess: true."
+      },
+      {
+        "step": "2. Evaluar Móvil B",
+        "detail": "Falla diskEncrypted.",
+        "result": "compliant: false, networkAccess: false (acceso condicionado denegado)."
+      }
+    ],
+    "conclusion": "El acceso condicionado impide que dispositivos vulnerables conecten a recursos corporativos."
+  },
+  "diagrams": [
+    {
+      "title": "Control de acceso condicionado MDM",
+      "caption": "Solo dispositivos conformes reciben acceso a VPN y aplicaciones corporativas.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  M[\"Smartphone\"] --> MDM{\"¿PIN + Cifrado + Parches + Sin Root?\"}\n  MDM -->|\"Sí\"| OK[\"Acceso Corporativo Permitido\"]\n  MDM -->|\"No\"| NO[\"Acceso Denegado (Remediar)\"]"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Evalúa decisiones de cumplimiento MDM y acceso condicionado.",
+    "tasks": [
+      {
+        "id": "d521-t1",
+        "prompt": "Un smartphone tiene contraseña de usuario correcta pero presenta el sistema rooteado/jailbreak y almacenamiento sin cifrar. ¿Qué debe hacer la política MDM?",
+        "kind": "choice",
+        "choices": [
+          "Permitir acceso completo porque la contraseña es válida",
+          "Negar el acceso a recursos corporativos hasta que cumpla los requisitos de seguridad",
+          "Desactivar también el PIN",
+          "Dar privilegios de administrador"
+        ],
+        "expectedChoiceIndex": 1,
+        "hint": "El acceso condicionado exige cumplimiento del dispositivo además de identidad.",
+        "feedbackOk": "Correcto: el acceso condicionado bloquea al móvil no conforme hasta remediar su estado.",
+        "feedbackError": "Un dispositivo rooteado o sin cifrar incumple la política MDM y debe recibir acceso denegado."
+      },
+      {
+        "id": "d521-t2",
+        "prompt": "¿Qué medida permite en BYOD separar las aplicaciones y datos de la empresa de los archivos personales del empleado?",
+        "kind": "choice",
+        "choices": [
+          "Perfil de trabajo / contenedor corporativo gestionado",
+          "Compartir la cuenta personal de iCloud/Google con toda la empresa",
+          "Eliminar las fotos personales al instalar el correo",
+          "Usar Wi-Fi abierto sin cifrado"
+        ],
+        "expectedChoiceIndex": 0,
+        "hint": "Mantiene separados el espacio laboral y el personal.",
+        "feedbackOk": "Exacto: el perfil de trabajo separa datos corporativos y respeta la privacidad personal.",
+        "feedbackError": "Los perfiles de trabajo (Work Profile / User Enrollment) aíslan lo corporativo de lo personal."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Permitir acceso a correo y VPN corporativa desde teléfonos sin bloqueo de pantalla ni cifrado.",
+      "why": "Cualquier robo o extravío expone de inmediato documentos y sesiones activas.",
+      "fix": "Exige cumplimiento MDM antes de emitir certificados o tokens de acceso."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Por qué un dispositivo con root o jailbreak representa un riesgo grave en MDM?",
+      "options": [
+        "Porque gasta más datos 5G",
+        "Porque rompe el modelo de permisos y sandbox del sistema operativo permitiendo a otras apps acceder a secretos",
+        "Porque impide conectarse por Bluetooth",
+        "Porque reduce el brillo de la pantalla"
+      ],
+      "correctIndex": 1,
+      "explanation": "El root/jailbreak elimina las barreras de aislamiento entre aplicaciones y sistema."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "MDM (Mobile Device Management)",
+      "definition": "Plataforma para configurar, supervisar, asegurar y aplicar cumplimiento sobre dispositivos móviles."
+    }
+  ],
+  "sources": [
+    {
+      "title": "NIST SP 800-124 Rev. 2 — Guidelines for Managing the Security of Mobile Devices in the Enterprise",
+      "reference": "NIST SP 800-124",
+      "url": "https://csrc.nist.gov/publications/detail/sp/800-124/rev-2/final",
+      "verified": true
+    }
+  ]
+}

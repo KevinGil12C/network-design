@@ -1,0 +1,114 @@
+{
+  "id": "E5.2",
+  "subject": "E",
+  "title": "SD-WAN: enrutamiento dinámico por aplicación y SLA",
+  "subtitle": "Selección de ruta sensible a latencia, jitter y pérdida para proteger tráfico de voz y aplicaciones críticas",
+  "support": "N",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en motor propio",
+  "labScenarioId": "lesson-e5-2",
+  "objectives": [
+    "Diferenciar el failover tradicional por enlace caído frente a políticas SD-WAN por degradación (brownout).",
+    "Configurar failover WAN y redirección de voz hacia un enlace sano cumpliendo umbrales SLA.",
+    "Validar conectividad sin pérdida crítica entre terminales VoIP y servidor SIP."
+  ],
+  "prerequisites": [
+    "Enrutamiento IP y túneles VPN entre sedes (E5.1)."
+  ],
+  "theory": [
+    {
+      "title": "Limitación del failover clásico ante degradaciones (brownout)",
+      "level": "basico",
+      "body": "Un enlace WAN puede seguir físicamente encendido ('link up') y respondiendo algunos pings, pero sufrir 15 % de pérdida de paquetes o 260 ms de latencia. El enrutamiento estático tradicional no detecta esa degradación y continúa enviando llamadas VoIP por el enlace dañado, arruinando la calidad.",
+      "keyPoints": [
+        "Brownout: enlace activo pero degradado en latencia, jitter o pérdida.",
+        "SD-WAN mide continuamente el SLA de cada túnel con sondas activas (BFD/probes)."
+      ]
+    },
+    {
+      "title": "Políticas orientadas a aplicación (Application-Aware Routing)",
+      "level": "intermedio",
+      "body": "SD-WAN clasifica el tráfico por aplicación (SIP/RTP voz, videoconferencia, ERP, navegación general). Si el enlace MPLS/WAN1 viola el umbral de voz (ej. pérdida > 2 % o latencia > 50 ms), el router SD-WAN-EDGE conmuta dinámicamente las llamadas hacia WAN2 (ej. fibra secundaria o 5G) sin cortar la sesión.",
+      "keyPoints": [
+        "El tráfico masivo menos sensible puede mantenerse en el otro enlace para balancear carga."
+      ]
+    },
+    {
+      "title": "Plano de control centralizado y Zero-Touch Provisioning",
+      "level": "avanzado",
+      "body": "Un controlador SD-WAN distribuye políticas de seguridad, QoS y rutas IPsec hacia cientos de sucursales desde una consola única (Zero-Touch Provisioning), reduciendo errores manuales.",
+      "keyPoints": [
+        "Combina enlaces heterogéneos (MPLS + FTTH + LTE/5G) bajo una sola red superpuesta (overlay)."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Conmutación de voz en SDWAN-EDGE por pérdida de 15 %",
+    "statement": "SDWAN-EDGE dispone de wan1 (172.16.1.2, 260 ms, 15 % pérdida) y wan2 (172.16.2.2, 12 ms, 0 % pérdida, QoS activo).",
+    "steps": [
+      {
+        "step": "1. Detectar incumplimiento SLA en wan1",
+        "detail": "15 % de pérdida y 260 ms superan el umbral de voz (< 2 % y < 50 ms).",
+        "result": "wan1 marcado como fuera de SLA."
+      },
+      {
+        "step": "2. Activar wanFailover y redirigir por wan2",
+        "detail": "Habilitar wanFailover en SDWAN-EDGE y apuntar la ruta hacia 172.16.2.2.",
+        "result": "TEL-VOIP alcanza a SRV-SIP por el enlace sano con 0 % de pérdida."
+      }
+    ],
+    "conclusion": "La política SD-WAN protege la telefonía VoIP cambiando de ruta antes de que el enlace caiga por completo."
+  },
+  "diagrams": [
+    {
+      "title": "Redirección SD-WAN ante enlace primario degradado",
+      "caption": "Tráfico de voz conmuta de WAN1 degradado hacia WAN2 sano con QoS.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  TEL[\"TEL-VOIP\"] --> EDGE[\"SDWAN-EDGE\\n(Failover + SLA)\"]\n  EDGE -.->|\"WAN1 Degradado (15% loss)\"| HUB[\"SDWAN-HUB\"]\n  EDGE ==>|\"WAN2 Sano (12 ms, 0% loss)\"| HUB\n  HUB --> PBX[\"SRV-SIP\"]"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "SDWAN-EDGE envía el tráfico hacia SRV-SIP por WAN1 (172.16.1.2), que presenta 15 % de pérdida y 260 ms de latencia, con wanFailover deshabilitado.",
+    "challenge": "Habilita wanFailover en SDWAN-EDGE, redirige la ruta de 10.52.2.0/24 hacia el enlace sano 172.16.2.2 (WAN2) y verifica conectividad entre TEL-VOIP y SRV-SIP.",
+    "hints": [
+      "En SDWAN-EDGE activa wanFailover (enabled: true).",
+      "Cambia el nextHop de la ruta estática hacia 10.52.2.0/24 a 172.16.2.2."
+    ],
+    "solutionSummary": "Activa wanFailover y cambia el salto siguiente a 172.16.2.2 en SDWAN-EDGE; verifica ping de TEL-VOIP a SRV-SIP."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Confiar solo en la caída física del puerto Ethernet para conmutar enlaces WAN.",
+      "why": "Muchos problemas de ISP ocurren por congestión o pérdida interna manteniendo la interfaz física 'up'.",
+      "fix": "Usa sondas de latencia/pérdida (SLA probes) y failover sensible a calidad."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué diferencia a SD-WAN del failover estático tradicional?",
+      "options": [
+        "SD-WAN solo funciona con cables coaxiales",
+        "SD-WAN mide latencia, jitter y pérdida para mover aplicaciones incluso cuando el enlace sigue encendido",
+        "SD-WAN desactiva el cifrado entre sedes",
+        "SD-WAN prohíbe usar más de un operador"
+      ],
+      "correctIndex": 1,
+      "explanation": "El enrutamiento consciente de aplicaciones reacciona ante degradaciones de calidad (brownouts), no solo cortes totales."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Brownout",
+      "definition": "Degradación parcial de un enlace WAN (alta latencia o pérdida de paquetes) sin caída física total."
+    }
+  ],
+  "sources": [
+    {
+      "title": "MEF 70.1 — SD-WAN Service Attributes and Service Framework",
+      "reference": "MEF 70.1",
+      "url": "https://www.mef.net/resources/technical-specifications/",
+      "verified": true
+    }
+  ]
+}

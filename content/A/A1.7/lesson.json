@@ -1,0 +1,113 @@
+{
+  "id": "A1.7",
+  "subject": "A",
+  "title": "Estrategias de alta disponibilidad y redundancia con STP",
+  "subtitle": "Topologías de switches sin punto único de fallo y conmutación automática ante corte de enlace",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en motor propio",
+  "labScenarioId": "lesson-a1-7",
+  "objectives": [
+    "Diseñar una estrategia de redundancia en capa 2 interconectando tres switches en triángulo.",
+    "Habilitar STP para prevenir bucles mientras se conserva un camino de respaldo.",
+    "Verificar conectividad continua entre estaciones finales."
+  ],
+  "prerequisites": [
+    "Fundamentos de STP (IEEE 802.1D/802.1w)."
+  ],
+  "theory": [
+    {
+      "title": "Eliminación de puntos únicos de fallo (SPOF)",
+      "level": "basico",
+      "body": "Una topología en cadena lineal o árbol sin enlaces redundantes falla por completo si se corta un solo cable troncal. La estrategia de redundancia agrega enlaces alternativos entre switches de núcleo, distribución y respaldo para garantizar continuidad operativa.",
+      "keyPoints": [
+        "La redundancia física en capa 2 exige obligatoriamente un protocolo de prevención de bucles como STP."
+      ]
+    },
+    {
+      "title": "Prioridad de Root Bridge en el núcleo",
+      "level": "intermedio",
+      "body": "En administración estratégica, nunca se deja la elección del Root Bridge al azar de la menor dirección MAC. Se configura manualmente una prioridad baja (ej. 4096) en SW-CORE para asegurar que el tráfico siga el camino óptimo por el núcleo.",
+      "keyPoints": [
+        "Menor prioridad numérica = mayor precedencia para ser elegido Root Bridge."
+      ]
+    },
+    {
+      "title": "Pruebas programadas de conmutación por falla",
+      "level": "avanzado",
+      "body": "Un diseño redundante no validado en pruebas es un riesgo oculto. Las ventanas de mantenimiento incluyen pruebas controladas de corte de enlace para medir la reconvergencia y confirmar que las rutas de respaldo asumen el tráfico.",
+      "keyPoints": [
+        "RSTP (802.1w) reduce la reconvergencia de ~30–50 s (802.1D) a < 1 s."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Activación de STP en triángulo SW-CORE, SW-DIST, SW-RESP",
+    "statement": "Tres switches están enlazados en anillo sin STP activo.",
+    "steps": [
+      {
+        "step": "1. Habilitar STP en los 3 switches",
+        "detail": "Activar stp.enabled = true con prioridad 4096 en SW-CORE y 32768 en los demás.",
+        "result": "SW-CORE elegido Root Bridge; enlace redundante bloqueado lógicamente."
+      },
+      {
+        "step": "2. Validar conectividad",
+        "detail": "Ping entre PC-A y PC-B.",
+        "result": "Conectividad limpia sin bucle."
+      }
+    ],
+    "conclusion": "La red tolera un corte de enlace sin sufrir tormentas de broadcast."
+  },
+  "diagrams": [
+    {
+      "title": "Triángulo redundante con STP convergente",
+      "caption": "SW-CORE como Root Bridge y enlace redundante en bloqueo preventivo.",
+      "kind": "mermaid",
+      "code": "flowchart TB\n  CORE[\"SW-CORE (Root, prio 4096)\"] --- DIST[\"SW-DIST\"]\n  CORE --- RESP[\"SW-RESP\"]\n  DIST -.-|\"Bloqueado STP\"| RESP"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "SW-CORE, SW-DIST y SW-RESP forman un triángulo L2 redundante pero tienen STP deshabilitado.",
+    "challenge": "Habilita STP en los tres switches y verifica conectividad entre PC-A y PC-B.",
+    "hints": [
+      "Activa stp.enabled en SW-CORE, SW-DIST y SW-RESP.",
+      "Ejecuta ping desde PC-A hacia PC-B (10.17.0.20)."
+    ],
+    "solutionSummary": "Habilita STP en los 3 switches y verifica ping PC-A ↔ PC-B."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Dejar la prioridad por defecto (32768) en todos los switches.",
+      "why": "Un switch antiguo de borde con MAC menor puede terminar como Root Bridge, forzando desvíos subóptimos.",
+      "fix": "Asigna prioridad 4096 al switch núcleo (SW-CORE)."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué valor de prioridad STP tiene mayor probabilidad de ganar la elección de Root Bridge?",
+      "options": [
+        "65535",
+        "32768",
+        "4096",
+        "61440"
+      ],
+      "correctIndex": 2,
+      "explanation": "En STP gana el menor Bridge ID, por lo que una prioridad menor (4096) tiene precedencia."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "SPOF (Single Point of Failure)",
+      "definition": "Componente único cuya falla provoca la caída total del servicio o segmento de red."
+    }
+  ],
+  "sources": [
+    {
+      "title": "IEEE 802.1Q — Bridges and Bridged Networks (RSTP)",
+      "reference": "IEEE Std 802.1Q",
+      "url": "https://standards.ieee.org/ieee/802.1Q/10323/",
+      "verified": true
+    }
+  ]
+}

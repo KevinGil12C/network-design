@@ -1,0 +1,94 @@
+{
+  "id": "B1.1.1",
+  "subject": "B",
+  "title": "Arquitectura convergente de voz y datos",
+  "subtitle": "Conectar PC y teléfono IP en VLAN separadas con switch PoE",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en navegador",
+  "labScenarioId": "lesson-b1-1-1",
+  "objectives": [
+    "Comprender las ventajas de converger voz y datos sobre la misma infraestructura física.",
+    "Separar lógicamente los dominios de broadcast en VLAN de Datos (10) y VLAN de Voz (20).",
+    "Asignar correctamente los puertos de acceso en el simulador."
+  ],
+  "prerequisites": [
+    "VLANs y troncales (C2.4c)."
+  ],
+  "theory": [
+    {
+      "title": "Convergencia física con separación lógica (nivel básico)",
+      "level": "basico",
+      "body": "En una red convergente moderna, computadoras y teléfonos VoIP comparten los switches y el cableado del edificio, pero nunca deben mezclarse en la misma VLAN.",
+      "keyPoints": [
+        "Separar voz y datos facilita aplicar QoS solo a la voz y protege la telefonía frente a broadcasts o malware de PCs."
+      ]
+    },
+    {
+      "title": "Alimentación PoE y puertos de voz (nivel intermedio)",
+      "level": "intermedio",
+      "body": "Un switch PoE (IEEE 802.3af/at) entrega energía eléctrica por el mismo cable Cat6 al teléfono IP, evitando adaptadores de corriente en cada escritorio.",
+      "keyPoints": [
+        "VLAN 10: Datos (192.168.10.0/24). VLAN 20: Voz (192.168.20.0/24)."
+      ]
+    },
+    {
+      "title": "Enrutamiento y DHCP por VLAN (nivel avanzado)",
+      "level": "avanzado",
+      "body": "El enlace del switch al router se configura como trunk 802.1Q para que cada VLAN tenga su propio gateway (subinterfaz .10 y .20) y alcance la central PBX.",
+      "keyPoints": [
+        "En producción se usa LLDP-MED o CDP para anunciar automáticamente la Voice VLAN al teléfono."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Separación de PC-DATOS y TEL-VOZ en SW-POE-ACCESO",
+    "statement": "Ambos equipos están conectados a SW-POE-ACCESO, pero el teléfono quedó en VLAN 10.",
+    "steps": [
+      { "step": "1. Verificar puertos", "detail": "Fa0/1 (PC-DATOS) → VLAN 10; Fa0/2 (TEL-VOZ) → VLAN 20.", "result": "Cada equipo cae en su subred." },
+      { "step": "2. Troncal al router", "detail": "Gi0/1 en modo trunk hacia R1-INTERVLAN.", "result": "Ambas VLANs tienen gateway." }
+    ],
+    "conclusion": "La convergencia mantiene cableado único con aislamiento lógico entre voz y datos."
+  },
+  "diagrams": [
+    {
+      "title": "Arquitectura convergente Voz + Datos",
+      "caption": "PC en VLAN 10 y Teléfono IP en VLAN 20 sobre un mismo switch PoE.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 135\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"115\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><rect x=\"24\" y=\"22\" width=\"135\" height=\"36\" rx=\"4\" fill=\"#0284c7\"/><text x=\"36\" y=\"44\" fill=\"#fff\" font-size=\"10\">PC-DATOS (V10)</text><rect x=\"24\" y=\"76\" width=\"135\" height=\"36\" rx=\"4\" fill=\"#059669\"/><text x=\"36\" y=\"98\" fill=\"#fff\" font-size=\"10\">TEL-VOZ (V20/PoE)</text><rect x=\"240\" y=\"42\" width=\"150\" height=\"50\" rx=\"4\" fill=\"#334155\"/><text x=\"256\" y=\"68\" fill=\"#fff\" font-size=\"10\" font-weight=\"bold\">SW-POE-ACCESO</text><rect x=\"470\" y=\"42\" width=\"145\" height=\"50\" rx=\"6\" fill=\"#7c3aed\"/><text x=\"488\" y=\"68\" fill=\"#fff\" font-size=\"10\" font-weight=\"bold\">R1-INTERVLAN</text><line x1=\"159\" y1=\"40\" x2=\"240\" y2=\"58\" stroke=\"#38bdf8\" stroke-width=\"2\"/><line x1=\"159\" y1=\"94\" x2=\"240\" y2=\"76\" stroke=\"#34d399\" stroke-width=\"2\"/><line x1=\"390\" y1=\"67\" x2=\"470\" y2=\"67\" stroke=\"#fbbf24\" stroke-width=\"3\"/><text x=\"398\" y=\"56\" fill=\"#fbbf24\" font-size=\"9\">Trunk</text></svg>"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "TEL-VOZ quedó conectado en VLAN 10 (Datos) en vez de VLAN 20 (Voz) en el puerto Fa0/2 de SW-POE-ACCESO.",
+    "challenge": "Configura el puerto Fa0/2 de SW-POE-ACCESO en VLAN 20 para separar voz y datos.",
+    "hints": ["Selecciona SW-POE-ACCESO en el lienzo y cambia la VLAN de Fa0/2 a 20."],
+    "solutionSummary": "PC-DATOS queda en VLAN 10 y TEL-VOZ en VLAN 20."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Dejar los teléfonos IP en la VLAN por defecto (VLAN 1) junto con las PCs.",
+      "why": "Impide priorizar voz con QoS y expone la telefonía a congestión o ataques en la LAN de usuarios.",
+      "fix": "Asigna una VLAN de voz dedicada (ej. VLAN 20)."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "b111-q1",
+      "prompt": "¿Qué estándar IEEE entrega alimentación eléctrica por el cable Ethernet a teléfonos IP y APs?",
+      "options": ["IEEE 802.1Q", "IEEE 802.3af/at (PoE)", "IEEE 802.11", "IEEE 802.5"],
+      "correctIndex": 1,
+      "explanation": "PoE (802.3af/at) suministra energía por el mismo cable de par trenzado."
+    }
+  ],
+  "glossary": [
+    { "term": "PoE", "definition": "Power over Ethernet: alimentación eléctrica sobre cableado UTP hacia teléfonos IP, cámaras y APs." }
+  ],
+  "sources": [
+    {
+      "title": "IEEE 802.3af/at — Power over Ethernet",
+      "reference": "IEEE 802.3",
+      "url": "https://standards.ieee.org/",
+      "verified": true
+    }
+  ]
+}

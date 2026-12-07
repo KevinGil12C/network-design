@@ -1,0 +1,134 @@
+{
+  "id": "D4.4",
+  "subject": "D",
+  "title": "Criptografía cuántica: protocolo BB84 de distribución de claves (QKD)",
+  "subtitle": "Polarización de fotones, bases rectilínea/diagonal, tamizado y detección física de espía por errores (QBER)",
+  "support": "N",
+  "implementationLevel": "didactic-simulation",
+  "implementationLabel": "Simulación didáctica en cryptoLabEngine.ts",
+  "objectives": [
+    "Comprender el principio físico de BB84 (teorema de no clonación cuántica y perturbación al medir).",
+    "Seguir las fases de BB84: envío en bases aleatorias (+ / x), medición de Bob, tamizado (sifting) y estimación de errores.",
+    "Detectar la presencia de un espía (Eva) cuando la tasa de error cuántico (QBER) supera el umbral seguro (~11 %)."
+  ],
+  "prerequisites": [
+    "Criptografía simétrica y concepto de intercambio de claves."
+  ],
+  "theory": [
+    {
+      "title": "Por qué QKD (BB84) detecta al espía",
+      "level": "basico",
+      "body": "En un cable clásico, alguien puede copiar pulsos eléctricos o luz sin que emisor y receptor lo noten. En el protocolo BB84 (Bennett y Brassard, 1984), Alicia envía fotones individuales polarizados en dos bases conjugadas: rectilínea (+: 0°/90°) o diagonal (x: 45°/135°). Según la mecánica cuántica, un estado desconocido no puede clonarse y medir en la base incorrecta altera aleatoriamente el fotón.",
+      "keyPoints": [
+        "QKD no cifra los datos directamente por el canal cuántico: distribuye una clave simétrica secreta para usar luego con AES o OTP."
+      ]
+    },
+    {
+      "title": "Fases de BB84 y tamizado de bases",
+      "level": "intermedio",
+      "body": "1) Alicia envía bits aleatorios eligiendo al azar base (+) o (x) por cada fotón. 2) Bob mide cada fotón eligiendo al azar base (+) o (x). 3) Por un canal clásico autenticado, ambos comparan únicamente qué bases usaron (sin revelar los bits) y descartan los fotones donde no coincidieron (~50 % restante = clave tamizada). 4) Sacrifican una muestra de la clave tamizada para calcular la tasa de error QBER.",
+      "keyPoints": [
+        "Sin espía en canal ideal, donde coinciden las bases de Alicia y Bob el QBER ≈ 0 %."
+      ]
+    },
+    {
+      "title": "Cálculo del error introducido por Eva (25 %)",
+      "level": "avanzado",
+      "body": "Si Eva intercepta y mide cada fotón con base aleatoria: 50 % de las veces elige la base incorrecta; cuando reenvía el fotón alterado a Bob (quien coincidió con la base de Alicia), Bob obtiene el bit contrario el 50 % de esas veces. Resultado: 0.5 x 0.5 = 25 % de error (QBER ≈ 25 %), muy por encima del límite teórico (~11 %), delatando la escucha y abortando la clave.",
+      "keyPoints": [
+        "Requiere un canal clásico autenticado para evitar ataques de intermediario (MitM)."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Simulación BB84 con y sin escucha de Eva",
+    "statement": "Ejecutamos simulateBb84(128) sin espía y con espía interceptando fotones.",
+    "steps": [
+      {
+        "step": "1. Canal sin espía",
+        "detail": "simulateBb84(128, false)",
+        "result": "QBER = 0 % -> clave aceptada."
+      },
+      {
+        "step": "2. Canal con espía (Eva)",
+        "detail": "simulateBb84(128, true)",
+        "result": "QBER elevado (~25 %, > 11 %) -> espía detectado y clave descartada."
+      }
+    ],
+    "conclusion": "La física cuántica revela al observador pasivo mediante el aumento de errores en la muestra."
+  },
+  "diagrams": [
+    {
+      "title": "Protocolo BB84: detección de espía por perturbación de base",
+      "caption": "Cuando Eva mide en base incorrecta, introduce ~25 % de error en los bits tamizados de Bob.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 165\" xmlns=\"http://www.w3.org/2000/svg\">\n  <rect x=\"8\" y=\"8\" width=\"624\" height=\"149\" rx=\"10\" fill=\"#0f172a\" stroke=\"#334155\"/>\n  <rect x=\"24\" y=\"48\" width=\"110\" height=\"56\" rx=\"8\" fill=\"#2563eb\"/><text x=\"56\" y=\"74\" fill=\"#fff\" font-weight=\"bold\">Alicia</text><text x=\"34\" y=\"92\" fill=\"#bfdbfe\" font-size=\"10\">Bases + / x al azar</text>\n  <line x1=\"134\" y1=\"76\" x2=\"260\" y2=\"76\" stroke=\"#38bdf8\" stroke-width=\"3\" stroke-dasharray=\"5,4\"/>\n  <rect x=\"260\" y=\"44\" width=\"120\" height=\"64\" rx=\"8\" fill=\"#ef4444\"/><text x=\"282\" y=\"70\" fill=\"#fff\" font-weight=\"bold\">Eva (Espía)</text><text x=\"272\" y=\"88\" fill=\"#fee2e2\" font-size=\"10\">Perturba ~25% bits</text>\n  <line x1=\"380\" y1=\"76\" x2=\"506\" y2=\"76\" stroke=\"#38bdf8\" stroke-width=\"3\" stroke-dasharray=\"5,4\"/>\n  <rect x=\"506\" y=\"48\" width=\"110\" height=\"56\" rx=\"8\" fill=\"#10b981\"/><text x=\"544\" y=\"74\" fill=\"#0f172a\" font-weight=\"bold\">Bob</text><text x=\"514\" y=\"92\" fill=\"#0f172a\" font-size=\"10\">QBER &gt; 11% = Alerta</text>\n</svg>"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Responde sobre el funcionamiento y la tasa de error del protocolo cuántico BB84.",
+    "tasks": [
+      {
+        "id": "d44-t1",
+        "prompt": "En un ataque simple de intercepción y reenvío sobre todos los fotones en BB84, ¿qué porcentaje teórico aproximado de errores (QBER) introduce Eva en los bits donde Alicia y Bob coincidieron de base?",
+        "kind": "number",
+        "expectedNumber": 25,
+        "tolerance": 2,
+        "unit": "%",
+        "hint": "Eva falla de base el 50 % de veces, y en esos casos Bob acierta/falla al 50 % -> 0.5 x 0.5.",
+        "feedbackOk": "Correcto: 50 % x 50 % = 25 % de tasa de error, muy por encima del umbral (~11 %).",
+        "feedbackError": "Calcula 0.5 (Eva elige base distinta) x 0.5 (Bob mide bit invertido) = 25 %."
+      },
+      {
+        "id": "d44-t2",
+        "prompt": "Tras comparar qué bases usaron por el canal clásico, ¿qué hacen Alicia y Bob cuando detectan un QBER superior al umbral seguro?",
+        "kind": "choice",
+        "choices": [
+          "Descartan la clave comprometida y reinician el proceso",
+          "Usan igualmente la clave para ahorrar tiempo",
+          "Envían la clave secreta en texto claro por correo",
+          "Apagan el canal clásico"
+        ],
+        "expectedChoiceIndex": 0,
+        "hint": "Una clave observada por Eva no es segura.",
+        "feedbackOk": "Exacto: al superar el umbral de QBER, la clave se aborta inmediatamente.",
+        "feedbackError": "Si el QBER indica posible espionaje, la clave debe desecharse."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Creer que BB84 evita la necesidad de autenticar el canal clásico entre Alicia y Bob.",
+      "why": "Sin autenticación del canal clásico, un atacante activo podría hacerse pasar por Bob ante Alicia y por Alicia ante Bob (MitM).",
+      "fix": "BB84 requiere siempre un canal clásico autenticado."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué principio físico impide que un espía copie exactamente un fotón polarizado sin alterarlo?",
+      "options": [
+        "Ley de Ohm",
+        "Teorema de no clonación cuántica y perturbación por medición",
+        "Teorema de Nyquist",
+        "Efecto Doppler"
+      ],
+      "correctIndex": 1,
+      "explanation": "El teorema de no clonación impide copiar estados cuánticos arbitrarios desconocidos."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "QBER (Quantum Bit Error Rate)",
+      "definition": "Porcentaje de discrepancias entre los bits tamizados de Alicia y Bob usado para detectar espionaje."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Bennett & Brassard (1984) — Quantum cryptography: Public key distribution and coin tossing (BB84 / IEEE)",
+      "reference": "Theoretical Computer Science / IEEE 1984",
+      "url": "https://doi.org/10.1016/j.tcs.2014.05.025",
+      "verified": true
+    }
+  ]
+}

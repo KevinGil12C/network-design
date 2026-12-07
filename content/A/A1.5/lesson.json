@@ -1,0 +1,138 @@
+{
+  "id": "A1.5",
+  "subject": "A",
+  "title": "Enfoques de administración: gestión reactiva vs proactiva",
+  "subtitle": "Transición de 'apagar incendios' al monitoreo de tendencias, umbrales tempranos y prevención",
+  "support": "G",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada con evaluación",
+  "objectives": [
+    "Comparar el enfoque reactivo frente al enfoque proactivo con métricas operativas.",
+    "Interpretar tendencias de utilización, errores CRC y latencia para actuar antes de la caída.",
+    "Justificar el retorno de inversión de herramientas de monitoreo proactivo."
+  ],
+  "prerequisites": [
+    "Conceptos básicos de utilización de enlaces y disponibilidad."
+  ],
+  "theory": [
+    {
+      "title": "Gestión reactiva ('Break-Fix')",
+      "level": "basico",
+      "body": "En la gestión reactiva, el equipo de TI actúa únicamente cuando un usuario llama quejándose de que la red está lenta o caída. Aunque parece no requerir inversión previa en monitoreo, genera largas interrupciones, alto MTTR y estrés constante.",
+      "keyPoints": [
+        "El usuario final actúa como 'sistema de monitoreo'."
+      ]
+    },
+    {
+      "title": "Gestión proactiva basada en tendencias y umbrales",
+      "level": "intermedio",
+      "body": "La gestión proactiva recolecta métricas periódicas (CPU, memoria, utilización de interfaz, errores CRC, latencia) y dispara alertas tempranas antes del colapso: por ejemplo, un aviso (warning) al superar 70 % de ancho de banda sostenido o al aparecer errores físicos crecientes en un puerto de fibra.",
+      "keyPoints": [
+        "Permite planificar ampliaciones en ventanas programadas sin afectar al negocio."
+      ]
+    },
+    {
+      "title": "Comparativa cuantitativa ante saturación progresiva",
+      "level": "avanzado",
+      "body": "Si un enlace WAN crece 10 % mensual y alcanza 75 % en hora pico, la gestión proactiva detecta la curva y programa actualización antes de llegar al 100 %. La gestión reactiva espera a que las colas descarten paquetes y fallen llamadas VoIP.",
+      "keyPoints": [
+        "Métricas clave proactivas: MTTD (Mean Time To Detect), MTTR, tasa de saturación y errores de interfaz."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Detección temprana de saturación en enlace WAN",
+    "statement": "Un enlace de 100 Mbps registra 55 Mbps en enero, 68 Mbps en febrero y 79 Mbps en marzo en hora pico.",
+    "steps": [
+      {
+        "step": "1. Analizar tendencia proactiva",
+        "detail": "Crecimiento ~12 Mbps/mes; al superar el umbral de 75 % (75 Mbps) en marzo se dispara alerta.",
+        "result": "Quedan ~1-2 meses antes de saturación total."
+      },
+      {
+        "step": "2. Acción preventiva",
+        "detail": "Solicitar upgrade a 200 Mbps o activar balanceo SD-WAN antes de abril.",
+        "result": "Cero impacto en usuarios ni pérdida de paquetes."
+      }
+    ],
+    "conclusion": "La lectura de tendencias convierte una crisis futura en un cambio programado."
+  },
+  "diagrams": [
+    {
+      "title": "Enfoque reactivo vs proactivo ante crecimiento de tráfico",
+      "caption": "La alerta temprana al 75 % permite ampliar antes de la zona de congestión.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  T[\"Uso crece: 55% -> 68% -> 79%\"] --> PRO[\"Proactivo: Alerta al 75% -> Upgrade programado (0 caídas)\"]\n  T --> REA[\"Reactivo: Sin alertas -> 100% saturado + llamadas cortadas\"]"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Analiza los siguientes escenarios comparando gestión reactiva y proactiva.",
+    "tasks": [
+      {
+        "id": "a15-t1",
+        "prompt": "Un enlace de 100 Mbps sube de 60 Mbps a 78 Mbps en hora pico en dos meses. ¿Qué acción representa gestión proactiva?",
+        "kind": "choice",
+        "choices": [
+          "Esperar a que los usuarios reporten lentitud extrema",
+          "Disparar alerta al superar 75 % y planificar ampliación o QoS antes de alcanzar 100 %",
+          "Apagar el monitoreo para ahorrar CPU",
+          "Reiniciar el router cada lunes sin revisar gráficas"
+        ],
+        "expectedChoiceIndex": 1,
+        "hint": "Actúa sobre la tendencia antes de que exista congestión real.",
+        "feedbackOk": "Correcto: fijar umbrales tempranos (ej. 75 %) y actuar por tendencia evita saturación.",
+        "feedbackError": "La gestión proactiva anticipa el colapso mediante umbrales y tendencias antes del 100 %."
+      },
+      {
+        "id": "a15-t2",
+        "prompt": "¿Qué métrica mejora directamente al automatizar alertas proactivas frente a esperar reportes telefónicos de usuarios?",
+        "kind": "choice",
+        "choices": [
+          "MTTD (Tiempo Medio de Detección)",
+          "Longitud del cable Cat6",
+          "Número de bits de una dirección MAC",
+          "Tamaño de una celda ATM"
+        ],
+        "expectedChoiceIndex": 0,
+        "hint": "Mide qué tan rápido se entera el equipo técnico de un problema.",
+        "feedbackOk": "Exacto: el MTTD baja de decenas de minutos a segundos.",
+        "feedbackError": "El monitoreo proactivo reduce drásticamente el MTTD (Mean Time To Detect)."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Configurar alertas solo para caída total (link down) sin umbrales de saturación o errores.",
+      "why": "Un puerto con errores CRC o al 98 % de uso degrada gravemente el servicio sin aparecer nunca como 'down'.",
+      "fix": "Configura umbrales escalonados (warning al 70-75 %, critical al 85-90 %)."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Cuál es la principal diferencia entre gestión reactiva y proactiva?",
+      "options": [
+        "La reactiva usa SNMP y la proactiva no",
+        "La proactiva monitorea tendencias para actuar antes de la falla; la reactiva actúa después de la interrupción",
+        "La proactiva prohíbe usar VLANs",
+        "No hay diferencia práctica"
+      ],
+      "correctIndex": 1,
+      "explanation": "La gestión proactiva previene incidentes analizando métricas y tendencias continuas."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "MTTD (Mean Time To Detect)",
+      "definition": "Tiempo promedio que transcurre desde que ocurre un fallo o degradación hasta que el equipo de operación lo detecta."
+    }
+  ],
+  "sources": [
+    {
+      "title": "RFC 3410 — Introduction and Applicability Statements for Internet-Standard Management Framework",
+      "reference": "IETF RFC 3410",
+      "url": "https://datatracker.ietf.org/doc/html/rfc3410",
+      "verified": true
+    }
+  ]
+}

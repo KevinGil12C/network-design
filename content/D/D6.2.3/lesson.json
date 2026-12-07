@@ -1,0 +1,138 @@
+{
+  "id": "D6.2.3",
+  "subject": "D",
+  "title": "Hardening de dispositivos móviles (Android / iOS)",
+  "subtitle": "Bloqueo de pantalla, cifrado nativo, permisos granulares de aplicaciones y actualizaciones de seguridad",
+  "support": "G",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada con evaluación",
+  "objectives": [
+    "Aplicar una lista de verificación completa de endurecimiento para teléfonos Android e iOS.",
+    "Evaluar riesgos de permisos excesivos, instalación desde orígenes desconocidos y Wi-Fi público.",
+    "Verificar vigencia de parches de seguridad, cifrado de almacenamiento y bloqueo biométrico/PIN."
+  ],
+  "prerequisites": [
+    "MDM/MAM (D5.2.1, D5.2.3) y MFA (D4.3)."
+  ],
+  "theory": [
+    {
+      "title": "Cuatro pilares de seguridad en Android e iOS",
+      "level": "basico",
+      "body": "Todo dispositivo móvil corporativo o personal con datos sensibles debe cumplir cuatro controles básicos: 1) Bloqueo de pantalla robusto (PIN >= 6 dígitos o contraseña + biometría) con tiempo corto de autobloqueo, 2) Cifrado completo del almacenamiento activado, 3) Parches mensuales de seguridad y sistema operativo vigente y 4) Instalación únicamente desde tiendas oficiales (Google Play / App Store).",
+      "keyPoints": [
+        "En dispositivos modernos el cifrado está activo por defecto al configurar bloqueo de pantalla."
+      ]
+    },
+    {
+      "title": "Control de permisos y superficie de red móvil",
+      "level": "intermedio",
+      "body": "Revisa permisos sensibles (ubicación continua, cámara, micrófono, contactos, accesibilidad) otorgando solo lo necesario ('Mientras se usa la app'). Desactiva la conexión automática a redes Wi-Fi abiertas no confiables, apaga Bluetooth/NFC cuando no se usen y activa localización/borrado remoto ('Buscar mi dispositivo').",
+      "keyPoints": [
+        "Permisos abusivos de 'Accesibilidad' en Android son aprovechados por troyanos bancarios."
+      ]
+    },
+    {
+      "title": "Ciclo de soporte del fabricante y MDM",
+      "level": "avanzado",
+      "body": "Un teléfono cuyo fabricante dejó de emitir parches de seguridad queda vulnerable a fallos públicos en kernel, navegador o módem celular. En entornos empresariales, MDM bloquea dispositivos fuera de soporte.",
+      "keyPoints": [
+        "Activa también protección contra robo y bloqueo SIM con PIN distinto al de pantalla."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Auditoría rápida de un teléfono antes de conectarlo a la VPN",
+    "statement": "Un usuario instala aplicaciones APKs desde enlaces de mensajes, tiene permisos de ubicación 'Siempre' en una linterna y no actualiza hace 18 meses.",
+    "steps": [
+      {
+        "step": "1. Corregir origen de apps y permisos",
+        "detail": "Desactivar orígenes desconocidos, desinstalar APK no oficial y revocar permisos innecesarios.",
+        "result": "Superficie de malware eliminada."
+      },
+      {
+        "step": "2. Parches, bloqueo y cifrado",
+        "detail": "Aplicar parches recientes, verificar cifrado activo y PIN robusto.",
+        "result": "Lista completa verificada."
+      }
+    ],
+    "conclusion": "Los cuatro controles (bloqueo, cifrado, permisos, parches) protegen tanto al usuario como a la red."
+  },
+  "diagrams": [
+    {
+      "title": "Lista de verificación de Hardening Móvil (Android / iOS)",
+      "caption": "Bloqueo + Cifrado + Permisos mínimos + Parches vigentes.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  M[\"Hardening Móvil\"] --> B[\"Bloqueo PIN >= 6 + Biometría\"]\n  M --> C[\"Cifrado de Almacenamiento\"]\n  M --> P[\"Permisos Mínimos + Tienda Oficial\"]\n  M --> U[\"Parches de Seguridad al Día\"]"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Verifica la lista completa de hardening para Android e iOS.",
+    "tasks": [
+      {
+        "id": "d623-t1",
+        "prompt": "Una aplicación de calculadora solicita permiso continuo de micrófono, contactos y servicios de accesibilidad. ¿Qué acción de hardening corresponde?",
+        "kind": "choice",
+        "choices": [
+          "Aceptar todos los permisos para que funcione",
+          "Denegar esos permisos innecesarios y desinstalar la app si insiste",
+          "Activar instalación de orígenes desconocidos",
+          "Quitar el PIN de bloqueo"
+        ],
+        "expectedChoiceIndex": 1,
+        "hint": "Una calculadora no necesita micrófono, contactos ni accesibilidad.",
+        "feedbackOk": "Correcto: aplica principio de mínimo privilegio denegando permisos injustificados y eliminando apps sospechosas.",
+        "feedbackError": "Permisos sin relación con la función (y más aún Accesibilidad) son señal de alerta y deben denegarse."
+      },
+      {
+        "id": "d623-t2",
+        "prompt": "¿Cuál conjunto reúne los cuatro controles fundamentales de hardening móvil?",
+        "kind": "choice",
+        "choices": [
+          "Bloqueo robusto de pantalla, cifrado activo, permisos mínimos/tienda oficial y parches de seguridad al día",
+          "Rootear el equipo, Wi-Fi abierto automático, sin PIN y sin actualizaciones",
+          "Solo cambiar el fondo de pantalla",
+          "Desactivar el cifrado para ahorrar batería"
+        ],
+        "expectedChoiceIndex": 0,
+        "hint": "Incluye bloqueo, cifrado, permisos y parches.",
+        "feedbackOk": "Exacto: bloqueo, cifrado, permisos mínimos y parches actualizados forman la base del hardening móvil.",
+        "feedbackError": "El hardening móvil requiere bloqueo robusto, cifrado, permisos mínimos y parches vigentes."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Instalar archivos APK o perfiles no verificados descargados fuera de las tiendas oficiales.",
+      "why": "Es la vía principal de infección por spyware y troyanos en móviles.",
+      "fix": "Mantén bloqueada la instalación desde orígenes desconocidos."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Por qué conviene deshabilitar la autoconexión a redes Wi-Fi abiertas conocidas en dispositivos móviles?",
+      "options": [
+        "Porque gasta el doble de memoria RAM",
+        "Porque un punto de acceso falso con el mismo nombre (Evil Twin) puede interceptar o manipular tráfico",
+        "Porque impide recibir llamadas celulares",
+        "Porque desactiva el GPS"
+      ],
+      "correctIndex": 1,
+      "explanation": "La autoconexión facilita ataques Evil Twin con SSIDs falsos conocidos."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Evil Twin",
+      "definition": "Punto de acceso Wi-Fi fraudulento que imita el nombre (SSID) de una red legítima para capturar tráfico."
+    }
+  ],
+  "sources": [
+    {
+      "title": "NIST SP 800-124 Rev. 2 — Guidelines for Managing the Security of Mobile Devices in the Enterprise",
+      "reference": "NIST SP 800-124",
+      "url": "https://csrc.nist.gov/publications/detail/sp/800-124/rev-2/final",
+      "verified": true
+    }
+  ]
+}

@@ -1,0 +1,144 @@
+{
+  "id": "D1.3",
+  "subject": "D",
+  "title": "Delitos informáticos y marco legal (CPF México arts. 211 bis 1–7)",
+  "subtitle": "Tipificación penal de acceso ilícito, modificación/destrucción de información y vía de denuncia",
+  "support": "G",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada con evaluación",
+  "objectives": [
+    "Reconocer las conductas tipificadas en materia de acceso ilícito a sistemas y equipos informáticos (CPF arts. 211 bis 1 a 211 bis 7).",
+    "Distinguir entre acceso sin autorización, modificación/destrucción de información y agravantes (sistemas del Estado o instituciones financieras).",
+    "Identificar la vía institucional correcta para preservar evidencia y presentar denuncia."
+  ],
+  "prerequisites": [
+    "Conceptos de confidencialidad, integridad y preservación forense (D1.1, D1.2)."
+  ],
+  "theory": [
+    {
+      "title": "Acceso ilícito a sistemas y equipos de informática",
+      "level": "basico",
+      "body": "En México, el Código Penal Federal (Título Noveno, Capítulo II: Acceso ilícito a sistemas y equipos de informática, artículos 211 bis 1 a 211 bis 7) sanciona a quien sin autorización modifique, destruya o provoque pérdida de información contenida en sistemas o equipos protegidos por algún mecanismo de seguridad, así como a quien sin autorización conozca o copie información contenida en ellos.",
+      "keyPoints": [
+        "La presencia de un mecanismo de seguridad (contraseña, ACL, cifrado) es elemento clave del tipo penal."
+      ]
+    },
+    {
+      "title": "Agravantes en sistemas del Estado e instituciones financieras",
+      "level": "intermedio",
+      "body": "Los artículos 211 bis 2 al 211 bis 5 agravan las penas cuando los sistemas afectados pertenecen al Estado o a instituciones que integran el sistema financiero, así como cuando el sujeto activo está autorizado para acceder al sistema pero abusa de sus privilegios para copiar, alterar o destruir información.",
+      "keyPoints": [
+        "Tener cuenta legítima no autoriza a extraer bases de datos ni sabotear sistemas (insider threat)."
+      ]
+    },
+    {
+      "title": "Actuación ante un presunto delito y vía de denuncia",
+      "level": "avanzado",
+      "body": "Ante un incidente con indicios delictivos: 1) No contraatacar (hack-back es ilegal); 2) Contener y preservar registros/PCAP con hash SHA-256 (D1.2); 3) Notificar al área jurídica y presentar denuncia ante el Ministerio Público / Fiscalía especializada o Policía Cibernética (y en incidentes financieros/bancarios o datos personales ante las autoridades competentes).",
+      "keyPoints": [
+        "El Convenio de Budapest sirve como referencia internacional de cooperación en ciberdelincuencia."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Análisis de acceso no autorizado por ex-empleado",
+    "statement": "Un ex-empleado usa una credencial no revocada para entrar al servidor protegido por contraseña y borrar registros de facturación.",
+    "steps": [
+      {
+        "step": "1. Tipificación del hecho",
+        "detail": "Acceso sin autorización vigente a sistema protegido + destrucción/pérdida de información (CPF art. 211 bis 1).",
+        "result": "Conducta ilícita de modificación/destrucción de información."
+      },
+      {
+        "step": "2. Vía de actuación y denuncia",
+        "detail": "Revocar credenciales, preservar bitácoras Syslog/PCAP con SHA-256 y denunciar ante el Ministerio Público / Fiscalía con apoyo de Policía Cibernética.",
+        "result": "Evidencia admisible y procedimiento legal correcto."
+      }
+    ],
+    "conclusion": "La respuesta técnica forense respalda la denuncia formal sin contaminar pruebas ni incurrir en represalias ilegales."
+  },
+  "diagrams": [
+    {
+      "title": "Ruta legal y técnica ante un presunto delito informático",
+      "caption": "Contención -> Preservación con SHA-256 -> Área Jurídica -> Ministerio Público / Policía Cibernética.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  INC[\"Incidente con indicios ilícitos\"] --> CON[\"Contención (sin contraataque)\"]\n  CON --> FOR[\"Preservación forense + SHA-256\"]\n  FOR --> DEN[\"Denuncia ante Ministerio Público / Fiscalía\"]"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Analiza las situaciones legales y de actuación ante delitos informáticos (contexto CPF México arts. 211 bis 1 a 7).",
+    "tasks": [
+      {
+        "id": "d13-t1",
+        "prompt": "Una persona vulnera la contraseña de un sistema empresarial protegido para copiar y alterar registros sin autorización. Conforme al CPF arts. 211 bis 1–7, ¿qué conducta describe?",
+        "kind": "choice",
+        "choices": [
+          "Uso legítimo de soporte técnico",
+          "Acceso ilícito a sistema protegido con copia y modificación no autorizada de información",
+          "Falta administrativa sin relevancia informática",
+          "Ejercicio de auditoría automática sin contrato"
+        ],
+        "expectedChoiceIndex": 1,
+        "hint": "Combina el acceso sin permiso a sistema con mecanismo de seguridad y la copia/alteración de datos.",
+        "feedbackOk": "Correcto: encuadra en acceso ilícito y modificación/copia no autorizada en sistema protegido (CPF art. 211 bis 1).",
+        "feedbackError": "El acceso sin autorización a un sistema protegido para copiar o alterar información está tipificado en el CPF art. 211 bis 1."
+      },
+      {
+        "id": "d13-t2",
+        "prompt": "Tras detectar la intrusión y preservar bitácoras con hash SHA-256, ¿cuál es la vía correcta para proceder legalmente?",
+        "kind": "choice",
+        "choices": [
+          "Lanzar un ataque de represalia contra la IP origen",
+          "Presentar denuncia formal ante el Ministerio Público / Fiscalía aportando la evidencia preservada",
+          "Formatear inmediatamente el servidor sin guardar registros",
+          "Publicar las contraseñas en redes sociales"
+        ],
+        "expectedChoiceIndex": 1,
+        "hint": "El contraataque destruye legalidad y formatear destruye la prueba.",
+        "feedbackOk": "Exacto: denunciar ante el Ministerio Público / Fiscalía con apoyo de Policía Cibernética y evidencia íntegra.",
+        "feedbackError": "Nunca se debe contraatacar ni borrar registros; procede denunciar ante el Ministerio Público con la evidencia preservada."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Realizar pruebas de intrusión o escaneos contra sistemas ajenos sin autorización escrita previa.",
+      "why": "Sin autorización formal y alcance firmado, cualquier acceso o prueba sobre sistemas de terceros puede constituir delito informático.",
+      "fix": "Practica únicamente en redes aisladas del laboratorio o con autorización contractual explícita."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Por qué está prohibido el 'hack-back' (contraataque) ante una intrusión?",
+      "options": [
+        "Porque es lento",
+        "Porque constituye a su vez un acceso ilícito ilegal y puede dañar a terceros inocentes (IPs comprometidas)",
+        "Porque los routers bloquean el ICMP",
+        "Porque consume mucha electricidad"
+      ],
+      "correctIndex": 1,
+      "explanation": "La IP atacante suele ser otro equipo víctima; responder atacando viola la ley."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Acceso ilícito",
+      "definition": "Ingreso, copia, modificación o destrucción no autorizada de información en sistemas protegidos por mecanismos de seguridad."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Código Penal Federal (México) — Arts. 211 bis 1 a 211 bis 7",
+      "reference": "Cámara de Diputados / CPF",
+      "url": "https://www.diputados.gob.mx/LeyesBiblio/ref/cpf.htm",
+      "verified": true
+    },
+    {
+      "title": "Convenio sobre la Ciberdelincuencia (Convenio de Budapest, ETS No. 185)",
+      "reference": "Consejo de Europa ETS 185",
+      "url": "https://www.coe.int/en/web/cybercrime/the-budapest-convention",
+      "verified": true
+    }
+  ]
+}

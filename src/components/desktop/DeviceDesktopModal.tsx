@@ -43,6 +43,7 @@ import type {
   SipExtension,
 } from '../../types/network';
 import { isEndDevice, isServerLike, primaryInterface } from '../../engine/deviceFactory';
+import { sanitizeHtml } from '../../utils/sanitizeHtml';
 import { getDeviceMeta, pluginCapabilities } from '../../plugins/devicePlugins';
 import { maskToPrefix } from '../../engine/subnetting';
 import { emulationClient } from '../../engine/emulationClient';
@@ -710,6 +711,7 @@ function NetworkApp({ device }: { device: Device }) {
 
 function TerminalApp({ device }: { device: Device }) {
   const terminalKind = getDeviceMeta(device.type).terminal;
+  const emulatorRunning = useNetworkStore((s) => s.emulatorRunning);
   const containerRef = useRef<HTMLDivElement>(null);
   const termRef = useRef<XTerm | null>(null);
   const [resetKey, setResetKey] = useState(0);
@@ -775,6 +777,32 @@ function TerminalApp({ device }: { device: Device }) {
     let activeEmulatorController: AbortController | null = null;
     let awaitingCommand = false;
     let skipPromptOnce = false;
+    let disposed = false;
+    let ws: WebSocket | null = null;
+
+    if (emulatorRunning && typeof WebSocket !== 'undefined') {
+      try {
+        ws = emulationClient.openTerminal(deviceId);
+        ws.onmessage = (event) => {
+          if (!disposed && typeof event.data === 'string') {
+            term.write(event.data);
+          }
+        };
+        ws.onerror = () => {
+          if (!disposed) {
+            term.writeln('\r\n\x1b[33m[WebSocket PTY no disponible; usando fallback HTTP]\x1b[0m');
+            term.write(prompt());
+          }
+        };
+        ws.onclose = () => {
+          if (!disposed) {
+            term.writeln('\r\n\x1b[90m[sesión PTY Docker cerrada]\x1b[0m');
+          }
+        };
+      } catch {
+        ws = null;
+      }
+    }
 
     const currentDevice = () => useNetworkStore.getState().devices.find((entry) => entry.id === deviceId);
 
@@ -882,6 +910,10 @@ function TerminalApp({ device }: { device: Device }) {
     };
 
     const disposable = term.onData((data) => {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(data);
+        return;
+      }
       if (data === '\t') {
         const current = currentDevice();
         if (!current) return;
@@ -952,19 +984,25 @@ function TerminalApp({ device }: { device: Device }) {
 
     term.writeln('\x1b[1;36mNetwork Design — Terminal\x1b[0m');
     term.writeln(`Sesión ${terminalKind.toUpperCase()} · ${device.name}`);
-    term.writeln('Escribe "help" para ver comandos. Ctrl+L limpia la pantalla.');
-    term.writeln('');
-    term.write(prompt());
+    if (emulatorRunning && ws) {
+      term.writeln('\x1b[32mConectando consola interactiva Docker (WebSocket PTY)...\x1b[0m');
+    } else {
+      term.writeln('Escribe "help" para ver comandos. Ctrl+L limpia la pantalla.');
+      term.writeln('');
+      term.write(prompt());
+    }
     term.focus();
 
     return () => {
+      disposed = true;
+      ws?.close();
       cancelAnimationFrame(frame);
       observer.disconnect();
       disposable.dispose();
       term.dispose();
       termRef.current = null;
     };
-  }, [device.id, device.name, resetKey, terminalKind]);
+  }, [device.id, device.name, emulatorRunning, resetKey, terminalKind]);
 
   if (terminalKind === 'none') {
     return (
@@ -1182,7 +1220,7 @@ function BrowserApp({ device }: { device: Device }) {
             <iframe
               title={result.title}
               sandbox=""
-              srcDoc={result.html}
+              srcDoc={sanitizeHtml(result.html)}
               className="h-full min-h-[420px] w-full border-0 bg-white"
             />
           ) : result ? (
@@ -1908,7 +1946,7 @@ function ServicesApp({ device }: { device: Device }) {
               <iframe
                 title="Vista previa HTTP"
                 sandbox=""
-                srcDoc={services.http.html}
+                srcDoc={sanitizeHtml(services.http.html)}
                 className="h-40 w-full rounded-lg border border-slate-200 bg-white"
               />
             </div>

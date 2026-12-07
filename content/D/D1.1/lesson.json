@@ -1,0 +1,154 @@
+{
+  "id": "D1.1",
+  "subject": "D",
+  "title": "Tríada CIA: Confidencialidad, Integridad y Disponibilidad",
+  "subtitle": "Pilares fundamentales de la seguridad de la información y clasificación de incidentes",
+  "support": "G",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada con evaluación",
+  "objectives": [
+    "Definir Confidencialidad, Integridad y Disponibilidad (CIA) en sistemas y redes.",
+    "Clasificar incidentes reales según la propiedad principal de la tríada afectada.",
+    "Relacionar cada pilar con controles técnicos preventivos y detectivos."
+  ],
+  "prerequisites": [
+    "Conceptos básicos de redes y sistemas de información."
+  ],
+  "theory": [
+    {
+      "title": "Confidencialidad (Confidentiality)",
+      "level": "basico",
+      "body": "La confidencialidad garantiza que la información no sea divulgada ni accesible a personas, procesos o dispositivos no autorizados. Se protege mediante cifrado (TLS, AES), control de acceso (ACL, RBAC) y autenticación robusta.",
+      "keyPoints": [
+        "Una fuga de base de datos o captura de tráfico en texto claro viola principalmente la confidencialidad."
+      ]
+    },
+    {
+      "title": "Integridad (Integrity) y Disponibilidad (Availability)",
+      "level": "intermedio",
+      "body": "La integridad asegura exactitud y completitud: que los datos no sean alterados de forma no autorizada en tránsito o reposo (protegida con hashes SHA-256, HMAC, firmas digitales). La disponibilidad garantiza que los usuarios autorizados accedan de forma fiable y oportuna a los sistemas (protegida con redundancia, respaldo, UPS y mitigación DDoS).",
+      "keyPoints": [
+        "Un ransomware que cifra archivos ataca la disponibilidad (y si exfiltra datos, también la confidencialidad).",
+        "Modificar un monto en una transferencia bancaria en tránsito ataca la integridad."
+      ]
+    },
+    {
+      "title": "Equilibrio y trazabilidad (No repudio y Autenticidad)",
+      "level": "avanzado",
+      "body": "En seguridad empresarial moderna, la tríada CIA se complementa con autenticidad, no repudio (nadie puede negar haber realizado una acción firmada) y trazabilidad (auditoría mediante Syslog/SIEM).",
+      "keyPoints": [
+        "Controles excesivos que bloquean a usuarios legítimos dañan la disponibilidad."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Clasificación de tres incidentes en una universidad",
+    "statement": "1) Un atacante altera las calificaciones en el servidor; 2) Se filtran correos y CURPs de alumnos en un foro; 3) Un corte de fibra sin respaldo deja el portal de inscripciones caído 6 horas.",
+    "steps": [
+      {
+        "step": "1. Alteración de calificaciones",
+        "detail": "Los datos fueron modificados sin autorización.",
+        "result": "Violación de Integridad."
+      },
+      {
+        "step": "2. Filtración de datos personales y 3. Portal caído",
+        "detail": "2) Acceso no autorizado -> Confidencialidad; 3) Servicio inaccesible -> Disponibilidad.",
+        "result": "Confidencialidad y Disponibilidad respectivamente."
+      }
+    ],
+    "conclusion": "Identificar qué pilar falló orienta inmediatamente la contención y los controles futuros."
+  },
+  "diagrams": [
+    {
+      "title": "Tríada CIA y controles asociados",
+      "caption": "Cada propiedad se protege con mecanismos específicos en red y sistemas.",
+      "kind": "mermaid",
+      "code": "flowchart TB\n  CIA[\"Tríada CIA\"] --> C[\"Confidencialidad\\n(Cifrado, ACL, MFA)\"]\n  CIA --> I[\"Integridad\\n(SHA-256, HMAC, Firmas)\"]\n  CIA --> A[\"Disponibilidad\\n(Redundancia, Backups, Anti-DDoS)\"]"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Clasifica cada incidente según el pilar principal de la tríada CIA comprometido.",
+    "tasks": [
+      {
+        "id": "d11-t1",
+        "prompt": "Un usuario sin permisos intercepta credenciales enviadas en claro por Telnet en una red LAN. ¿Qué propiedad de la tríada CIA se vulneró principalmente?",
+        "kind": "choice",
+        "choices": [
+          "Confidencialidad",
+          "Disponibilidad",
+          "Integridad física del cable",
+          "Ninguna"
+        ],
+        "expectedChoiceIndex": 0,
+        "hint": "Información sensible quedó expuesta ante un tercero no autorizado.",
+        "feedbackOk": "Correcto: la divulgación o lectura no autorizada viola la Confidencialidad.",
+        "feedbackError": "Cuando alguien lee secretos que no debe ver, el pilar afectado es Confidencialidad."
+      },
+      {
+        "id": "d11-t2",
+        "prompt": "Un script no autorizado modifica el saldo de una factura electrónica almacenada en el servidor sin cambiar la disponibilidad del sitio. ¿Qué propiedad se violó?",
+        "kind": "choice",
+        "choices": [
+          "Confidencialidad",
+          "Integridad",
+          "Disponibilidad",
+          "Energía PoE"
+        ],
+        "expectedChoiceIndex": 1,
+        "hint": "Los datos fueron alterados indebidamente.",
+        "feedbackOk": "Exacto: la alteración no autorizada de información vulnera la Integridad.",
+        "feedbackError": "Alterar o manipular datos sin permiso ataca directamente la Integridad."
+      },
+      {
+        "id": "d11-t3",
+        "prompt": "Una inundación de tráfico satura el enlace WAN impidiendo que los clientes legítimos accedan al portal web durante 4 horas. ¿Qué propiedad fue atacada?",
+        "kind": "choice",
+        "choices": [
+          "Integridad",
+          "Confidencialidad",
+          "Disponibilidad",
+          "Esteganografía"
+        ],
+        "expectedChoiceIndex": 2,
+        "hint": "El servicio dejó de estar accesible para usuarios legítimos.",
+        "feedbackOk": "Correcto: impedir el acceso oportuno de usuarios autorizados ataca la Disponibilidad.",
+        "feedbackError": "La denegación de servicio afecta directamente la Disponibilidad."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Confundir Integridad con Confidencialidad.",
+      "why": "Un archivo cifrado puede seguir siendo vulnerable a modificación silenciosa si no tiene autenticación/HMAC; y un archivo público (sin confidencialidad) puede requerir estricta integridad (ej. un ISO oficial con SHA-256).",
+      "fix": "Recuerda: Confidencialidad = nadie no autorizado lee; Integridad = nadie no autorizado altera."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué mecanismo criptográfico verifica principalmente la Integridad de un archivo descargado?",
+      "options": [
+        "Función hash criptográfica (ej. SHA-256)",
+        "Compresión ZIP",
+        "DHCP",
+        "NAT"
+      ],
+      "correctIndex": 0,
+      "explanation": "Cualquier modificación de 1 bit cambia completamente el resumen SHA-256."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Tríada CIA",
+      "definition": "Modelo fundamental de seguridad compuesto por Confidencialidad, Integridad y Disponibilidad."
+    }
+  ],
+  "sources": [
+    {
+      "title": "NIST SP 800-53 Rev. 5 — Security and Privacy Controls (CIA Triad)",
+      "reference": "NIST SP 800-53",
+      "url": "https://csrc.nist.gov/publications/detail/sp/800-53/rev-5/final",
+      "verified": true
+    }
+  ]
+}

@@ -71,7 +71,10 @@ La interfaz usa un estilo técnico inspirado en **Linear, Figma y JetBrains IDEs
 - **Syslog y alertas:** monitor con pestañas `Paquetes`, `Syslog` y `Alertas`, filtros por severidad/equipo/texto y detección de incidencias.
 - **Versiones locales:** guardar, comparar y restaurar snapshots con nombre sin alterar Undo/Redo.
 - **Importación YAML/Mermaid:** topologías simples desde YAML o `flowchart`, validación antes de reemplazar el lienzo y exportación Mermaid.
-- **Visor PCAP:** captura simulada con filtros por IP/protocolo/estado, seguimiento de streams y exportación CSV/JSON/PCAP.
+- **Visor PCAP y captura real Docker:** captura simulada o en vivo desde contenedores Docker (`/api/capture`), filtros por IP/protocolo/estado, seguimiento de streams y exportación CSV/JSON/PCAP.
+- **Simulación PDU paso a paso:** Event List e Inspector OSI (L1–L4) con avance salto a salto (*Capture / Forward*), TTL y trazas NAT (`SNAT`/`DNAT`).
+- **Consola interactiva Docker (WebSocket PTY):** terminal `xterm` en vivo conectada por WebSocket a `vtysh` (FRR) o `sh` (Alpine/OVS) con soporte de `Tab`, `?` y `Ctrl+C`.
+- **Degradación de enlaces (`tc netem`), servicios reales y Cloud NAT:** latencia/pérdida/ancho de banda reales en Docker, servidores HTTP/DNS reales, reglas `iptables`/NAT en firewall y nodo `cloud` con `MASQUERADE`.
 - **Open vSwitch opcional:** switches como contenedores OVS con VLAN/trunk/STP cuando se activa `options.ovs`; el modo simple sigue igual por defecto.
 - **Calidad automatizada:** tests de componentes con jsdom, specs Playwright y CI con GitHub Actions.
 - **Interfaz bilingüe:** español por defecto, conmutador ES/EN en la barra superior, preferencia persistida y traducción de textos heredados en inspector, lienzo, toolbox y modales.
@@ -190,10 +193,10 @@ Desde la ventana de bienvenida puedes elegir una plantilla o empezar con un lien
 | `npm run typecheck` | Verificación estricta de TypeScript (`tsc --noEmit`). |
 | `npm run build` | Typecheck + build de producción en `dist/`. |
 | `npm run preview` | Vista previa local del build de producción. |
-| `npm test` | 127 tests Vitest de motores, componentes, i18n, plugins, sincronización, CLI, laboratorios, informes, ISP, alertas, PCAP y portapapeles. |
+| `npm test` | 256 tests Vitest de motores, componentes, i18n, plugins, sincronización, CLI, laboratorios, lecciones, sanitizado, informes, ISP, alertas, PCAP, PDU y portapapeles. |
 | `npm run test:watch` | Vitest en modo watch. |
-| `npm run test:python` | 14 tests Python del generador/emulador, incluido OVS opcional. |
-| `npm run test:e2e` | 7 tests Playwright (requiere `npm run test:e2e:install` una vez). |
+| `npm run test:python` | 20 tests Python del generador/emulador, incluido OVS opcional, `tc netem`, captura, WebSocket PTY, servicios reales, firewall `iptables`, Cloud NAT y autenticación por token. |
+| `npm run test:e2e` | 8 tests Playwright en 5 specs (requiere `npm run test:e2e:install` una vez). |
 | `npm run test:e2e:install` | Instala el navegador Chromium para Playwright. |
 | `npm run emulator` | Agente Python de emulación real en `127.0.0.1:8765`. |
 | `npm run electron` | Abre la app de escritorio sobre `dist/`. |
@@ -368,12 +371,16 @@ o lanza el agente con `python -m emulator.agent --host 0.0.0.0 --port 8765`.
 | `POST` | `/api/topology/start` | Crea redes/contenedores y aplica configuración. |
 | `POST` | `/api/topology/stop` | Elimina recursos con label `nd.managed=true`. |
 | `POST` | `/api/exec` | Ejecuta un comando real en un dispositivo. |
+| `POST` | `/api/link/impairment` | Ajusta latencia, pérdida o ancho de banda (`tc netem`) en vivo. |
+| `POST` | `/api/capture` | Captura paquetes reales (`AF_PACKET`) en un contenedor para `PcapViewer`. |
+| `GET` | `/ws/terminal` | Consola interactiva WebSocket PTY (`vtysh` / `sh`) para `xterm`. |
 
 ### Comportamiento Docker
 
-- Routers, firewall, balanceador, MikroTik y ONT usan `frrouting/frr:latest`; hosts usan `alpine:3.20`.
-- Los switches no tienen contenedor: se modelan como bridges Docker.
-- Cada enlace `up` genera una red bridge gestionada.
+- Routers, firewall, balanceador, MikroTik, ONT, servidores con servicios HTTP/DNS activos y nodo `cloud` usan `frrouting/frr:latest`; hosts sin servicios usan `alpine:3.20`.
+- Los switches no tienen contenedor: se modelan como bridges Docker (o contenedores Open vSwitch si `options.ovs=true`).
+- Cada enlace `up` genera una red bridge gestionada y puede aplicar `tc netem` (`latencyMs`, `packetLossPercent`, `bandwidthMbps`).
+- Los firewalls aplican reglas reales `iptables` (`FORWARD` y `MASQUERADE`), los servidores web/DNS levantan daemons reales y el nodo `cloud` conecta `eth0` al bridge Docker con `--sysctl net.ipv4.ip_forward=1` y NAT `MASQUERADE`.
 - Los bridges son **IPv6-only** (`fd00:dead:<índice>::/64`) para evitar que Docker reserve la `.1` de cada subred.
 - Las IPv4 se asignan manualmente dentro de los contenedores con `--ip6` en la conexión y `ip addr` tras limpiar direcciones/rutas IPv4 transitorias.
 - Los contenedores se crean con `--network none`, se desconectan de `none` y reciben `--cap-add NET_ADMIN`, `NET_RAW` y `SYS_ADMIN`.
@@ -418,15 +425,15 @@ src/
 │   ├── layout/        # TopBar, LeftToolbox, RightInspector, WelcomeModal y LanguageButton
 │   ├── rack/          # RackView (Rack 19" 42U)
 │   ├── tools/         # VlsmCalculatorModal, IpamTableView, CheatsheetModal, CreditsModal,
-│   │                  # LabModal, ReportModal, SnapshotModal y PcapViewer
+│   │                  # LabModal, LessonModal, ReportModal, SnapshotModal, PcapViewer y PduSimulationModal
 │   ├── ui/            # Modal, Button, Input, Toggle, Badge y primitivas
 │   ├── __tests__/     # 4 tests de componentes con jsdom
 │   └── DeviceIcon.tsx # Iconos técnicos con fallback para plugins
 ├── data/              # Plantillas, tutoriales, laboratorios y diccionario CLI
-├── engine/            # subnetting, packetEngine, routingEngine, bgpEngine, topologyEngine,
-│   │                  # servicesEngine, cliParser, labEngine, reportEngine, alertEngine,
-│   │                  # snapshotEngine, importEngine, pcapEngine, emulationClient
-│   │                  # y simulationClient
+├── engine/            # subnetting, packetEngine, pduStepEngine, routingEngine, bgpEngine,
+│   │                  # topologyEngine, servicesEngine, cliParser, labEngine, lessonEngine,
+│   │                  # reportEngine, alertEngine, snapshotEngine, importEngine, pcapEngine,
+│   │                  # emulationClient y simulationClient
 │   └── __tests__/     # 100 tests Vitest
 ├── i18n/              # Provider, diccionarios ES/EN, textos heredados y 8 tests Vitest
 ├── plugins/           # Registro, validación, builtins y 6 tests Vitest
@@ -474,18 +481,18 @@ npm run build
 npm run test:e2e:install
 npm run test:e2e
 npm run test:python
-python scripts/docs_check.py --tests 127 --files 26 --python 14
+python scripts/docs_check.py --tests 256 --files 44 --python 20
 git diff --check
 ```
 
 Última verificación:
 
 - **TypeScript:** OK.
-- **Vitest:** 127 tests en 26 archivos.
+- **Vitest:** 256 tests en 44 archivos.
 - **Build de producción:** OK.
-- **Playwright:** 7 tests en 4 specs e2e.
+- **Playwright:** 8 tests en 5 specs e2e.
 - **Electron:** `npm run electron:dir` genera `release/win-unpacked`.
-- **Python unittest:** 14 tests.
+- **Python unittest:** 20 tests.
 - **Docs-check:** OK.
 - **CI:** GitHub Actions configurada en `.github/workflows/ci.yml`.
 - **Smoke test del frontend:** HTTP 200 en el servidor de desarrollo.

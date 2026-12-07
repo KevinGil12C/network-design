@@ -1,0 +1,114 @@
+{
+  "id": "E1.2",
+  "subject": "E",
+  "title": "Segmentación y direccionamiento WAN entre sucursales",
+  "subtitle": "Planificación de subredes disjuntas sin traslapes para múltiples sedes",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en motor propio",
+  "labScenarioId": "lesson-e1-2",
+  "objectives": [
+    "Asignar bloques IPv4 disjuntos a cada sucursal evitando traslapes de direcciones.",
+    "Diagnosticar fallos de enrutamiento causados por subredes duplicadas entre sedes.",
+    "Verificar conectividad IP extremo a extremo entre sucursales a través de un router WAN."
+  ],
+  "prerequisites": [
+    "Cálculo de subredes IPv4 y máscaras CIDR."
+  ],
+  "theory": [
+    {
+      "title": "Por qué evitar traslapes entre sedes",
+      "level": "basico",
+      "body": "Cuando dos sucursales comparten la misma subred privada (por ejemplo ambas usan 192.168.1.0/24) y luego se interconectan por WAN o VPN, los routers no saben hacia qué sede reenviar los paquetes y las estaciones creen erróneamente que el destino es local.",
+      "keyPoints": [
+        "Asigna un bloque único por sitio (ej. 10.12.1.0/24, 10.12.2.0/24, 10.12.3.0/24).",
+        "Documenta los bloques reservados en una tabla IPAM centralizada."
+      ]
+    },
+    {
+      "title": "Esquema jerárquico para sumarización",
+      "level": "intermedio",
+      "body": "Organizar las subredes por sitio siguiendo potencias de 2 permite resumir varias subredes de una misma sucursal en un único prefijo hacia el backbone WAN, reduciendo el tamaño de las tablas de rutas.",
+      "keyPoints": [
+        "Ejemplo: Sede 1 recibe 10.1.0.0/16, Sede 2 recibe 10.2.0.0/16."
+      ]
+    },
+    {
+      "title": "Detección de traslapes en auditorías WAN",
+      "level": "avanzado",
+      "body": "Al fusionar empresas o conectar sucursales preexistentes que usaban la misma red por defecto, la solución definitiva es renumerar una de las sedes; como medida temporal solo se recurre a NAT bidireccional en el borde.",
+      "keyPoints": [
+        "La renumeración limpia evita complejidad operativa y problemas con aplicaciones que embeben IPs."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Corrección de traslape entre Sucursal 1 y Sucursal 2",
+    "statement": "SUC-1 usa 10.12.1.0/24 y SUC-2 fue configurada por error con 10.12.1.20/24. R-WAN tiene 10.12.1.1/24, 10.12.2.1/24 y 10.12.3.1/24.",
+    "steps": [
+      {
+        "step": "1. Detectar el conflicto",
+        "detail": "10.12.1.20/24 pertenece a la misma subred que SUC-1 (10.12.1.0/24), aunque está conectada en la interfaz Gi0/1 de R-WAN (10.12.2.1/24).",
+        "result": "Traslape detectado y gateway inalcanzable."
+      },
+      {
+        "step": "2. Renumerar SUC-2",
+        "detail": "Asignar 10.12.2.10/24 con gateway 10.12.2.1.",
+        "result": "Tres subredes disjuntas (/24) y ping exitoso."
+      }
+    ],
+    "conclusion": "Cada sucursal opera en su propia subred sin ambigüedad de enrutamiento."
+  },
+  "diagrams": [
+    {
+      "title": "Tres sucursales con subredes disjuntas",
+      "caption": "Cada interfaz del router WAN atiende una subred exclusiva.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  P1[\"PC-SUC1\\n10.12.1.10/24\"] --> W[\"R-WAN\"]\n  P2[\"PC-SUC2\\n10.12.2.10/24\"] --> W\n  P3[\"PC-SUC3\\n10.12.3.10/24\"] --> W"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "Tres sucursales conectadas a R-WAN, pero PC-SUC2 está configurada con una IP que traslapa con PC-SUC1.",
+    "challenge": "Corrige el direccionamiento de PC-SUC2 a la subred 10.12.2.0/24 (10.12.2.10/24, gateway 10.12.2.1) para eliminar traslapes y logra ping exitoso desde PC-SUC1 hacia PC-SUC2 y PC-SUC3.",
+    "hints": [
+      "Revisa la IP actual de PC-SUC2: 10.12.1.20 choca con la red de PC-SUC1.",
+      "Configura PC-SUC2 con IP 10.12.2.10, máscara 255.255.255.0 y gateway 10.12.2.1."
+    ],
+    "solutionSummary": "Asigna 10.12.2.10/24 con gateway 10.12.2.1 en PC-SUC2 y verifica ping desde PC-SUC1."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Dejar el mismo rango 192.168.1.0/24 en todas las sucursales al desplegar túneles WAN.",
+      "why": "Impide enrutar tráfico directo entre sedes sin NAT complejo.",
+      "fix": "Asigna un prefijo único desde el diseño inicial."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Por qué no deben traslaparse las subredes de dos sucursales interconectadas?",
+      "options": [
+        "Porque Ethernet no soporta más de una subred",
+        "Porque los routers tendrían rutas ambiguas o conflictivas hacia el mismo prefijo",
+        "Porque DHCP deja de funcionar en capa 1",
+        "Porque las tramas pierden su MAC origen"
+      ],
+      "correctIndex": 1,
+      "explanation": "Dos redes con el mismo prefijo IP generan conflicto en la tabla de enrutamiento."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Subredes disjuntas",
+      "definition": "Bloques de direcciones IP que no comparten ninguna dirección en común."
+    }
+  ],
+  "sources": [
+    {
+      "title": "RFC 1918 — Address Allocation for Private Internets",
+      "reference": "IETF RFC 1918",
+      "url": "https://datatracker.ietf.org/doc/html/rfc1918",
+      "verified": true
+    }
+  ]
+}

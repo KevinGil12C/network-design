@@ -160,6 +160,9 @@ El agente expone un servidor HTTP con CORS.
 | `POST` | `/api/topology/start` | Crea redes/contenedores y aplica configuración. |
 | `POST` | `/api/topology/stop` | Elimina contenedores y redes con label `nd.managed=true`. |
 | `POST` | `/api/exec` | Ejecuta un comando real en un dispositivo. |
+| `POST` | `/api/link/impairment` | Aplica o limpia `tc netem` (`latencyMs`, `bandwidthMbps`, `packetLossPercent`) en un enlace vivo. |
+| `POST` | `/api/capture` | Captura paquetes reales (`AF_PACKET`) en un contenedor y los devuelve para `PcapViewer`. |
+| `GET` | `/ws/terminal` | Consola interactiva WebSocket PTY (`vtysh` en routers FRR, `sh -i` en hosts/OVS). |
 
 Los comandos `/api/exec` se cortan a los 12 s en el agente; el terminal de la app usa `AbortController` con el mismo timeout y permite cancelarlos con `Ctrl+C`.
 
@@ -183,10 +186,12 @@ curl -X POST http://127.0.0.1:8765/api/exec \
 
 | Tipo en la app | Contenedor | Comportamiento |
 | --- | --- | --- |
-| `router`, `mikrotik`, `load-balancer`, `firewall`, `modem-ont` | FRR | Interfaces IP, rutas estáticas, RIP, OSPF y BGP reales vía `vtysh`. |
+| `router`, `mikrotik`, `load-balancer`, `firewall`, `modem-ont` | FRR | Interfaces IP, rutas estáticas, RIP, OSPF y BGP reales vía `vtysh`; en `firewall` se aplican reglas `iptables` y NAT `MASQUERADE`. |
 | `switch`, `switch-l2`, `switch-l3` | Sin contenedor (default) | Se modelan como redes bridge de Docker compartidas por los enlaces. |
 | `switch`, `switch-l2`, `switch-l3` con `options.ovs=true` | Open vSwitch | Se crea contenedor OVS, `br0`, STP opcional, puertos access `tag=<vlan>` y trunks `trunks=10,20`. |
-| PCs, laptops, servidores, impresoras, cámaras, etc. | Alpine | Interfaces IP y gateway por defecto con `ip addr` / `ip route`. |
+| `server-web` o servidores con HTTP/DNS activos | FRR (`sleep infinity`) | Interfaces IP + servidor HTTP (`python3 -m http.server`) y/o DNS UDP (`53`) reales. |
+| `cloud` | FRR (`sleep infinity`) | Conecta `eth0` al `bridge` Docker con `--sysctl net.ipv4.ip_forward=1`, `eth1+` a la topología y `MASQUERADE`. |
+| PCs, laptops, servidores sin servicios, impresoras, cámaras, etc. | Alpine | Interfaces IP y gateway por defecto con `ip addr` / `ip route`. |
 
 Cada interfaz del lienzo se numera como `eth0`, `eth1`, etc., en el orden en que aparece en los enlaces. Cada enlace con IP genera una red bridge gestionada. Esa red es **IPv6-interna** (`fd00:dead:<índice>::/64`) para que Docker no reserve la `.1` de la subred; las IPv4 del lienzo se asignan manualmente dentro de los contenedores con `ip addr` y se conectan al bridge con `--ip6`.
 
@@ -347,10 +352,10 @@ npm run test:python
 Estado verificado:
 
 - TypeScript: OK.
-- Vitest: 127 tests en 26 archivos.
+- Vitest: 256 tests en 44 archivos.
 - Build de producción: OK.
-- Playwright: 7 tests en 4 specs e2e.
-- Python `unittest`: 14 tests.
+- Playwright: 8 tests en 5 specs e2e.
+- Python `unittest`: 20 tests.
 
 ## 11. Archivos implicados
 

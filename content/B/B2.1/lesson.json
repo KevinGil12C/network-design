@@ -1,0 +1,115 @@
+{
+  "id": "B2.1",
+  "subject": "B",
+  "title": "Categorización de requisitos",
+  "subtitle": "Clasificar requisitos en usuario, aplicación, dispositivo y red",
+  "support": "G",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada interactiva",
+  "objectives": [
+    "Separar los requisitos por dominio: usuario, aplicación, dispositivo y red.",
+    "Evitar mezclar necesidades de negocio con especificaciones técnicas de enlaces.",
+    "Alcanzar al menos 80 % de aciertos en la clasificación de un proyecto real."
+  ],
+  "prerequisites": [
+    "Levantamiento de requerimientos (B1.1.2)."
+  ],
+  "theory": [
+    {
+      "title": "Por qué categorizar requisitos (nivel básico)",
+      "level": "basico",
+      "body": "Clasificar los requisitos evita omisiones: el equipo de aplicaciones define latencia/ancho de banda, el de usuarios define movilidad y horarios, el de dispositivos define puertos/PoE y el de red define topología y SLA.",
+      "keyPoints": [
+        "Usuario: cantidad, perfiles, movilidad, horarios.",
+        "Aplicación: tráfico, sensibilidad a jitter/pérdida, puertos."
+      ]
+    },
+    {
+      "title": "Dispositivo vs Red (nivel intermedio)",
+      "level": "intermedio",
+      "body": "Los requisitos de dispositivo describen necesidades del equipo final (ej. teléfonos IP requieren PoE 802.3af, impresoras requieren IP fija). Los de red describen enlaces, redundancia, enrutamiento y segmentación.",
+      "keyPoints": [
+        "Cada categoría se valida con distintos responsables del proyecto."
+      ]
+    },
+    {
+      "title": "Trazabilidad hacia el diseño (nivel avanzado)",
+      "level": "avanzado",
+      "body": "Cada requisito categorizado se enlaza con un elemento del diseño lógico o físico (por ejemplo: requisito de aplicación VoIP → VLAN de voz + QoS EF en uplinks).",
+      "keyPoints": [
+        "Ningún equipo debe comprarse sin un requisito trazable que lo justifique."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Clasificación de 4 requisitos de una sede",
+    "statement": "Asigna categoría a cada enunciado.",
+    "steps": [
+      { "step": "1. 80 empleados trabajan de 8:00 a 18:00 con laptops", "detail": "Describe cantidad y movilidad de personas.", "result": "Usuario." },
+      { "step": "2. El sistema VoIP exige jitter < 30 ms", "detail": "Describe sensibilidad de un software.", "result": "Aplicación." },
+      { "step": "3. Los teléfonos requieren alimentación PoE 15.4 W", "detail": "Describe energía de un equipo.", "result": "Dispositivo." },
+      { "step": "4. Los enlaces WAN deben tener failover automático", "detail": "Describe arquitectura de transporte.", "result": "Red." }
+    ],
+    "conclusion": "La categorización ordena el expediente técnico."
+  },
+  "diagrams": [
+    {
+      "title": "Cuatro categorías de requisitos",
+      "caption": "Usuario → Aplicación → Dispositivo → Red.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 120\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"100\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><rect x=\"20\" y=\"32\" width=\"136\" height=\"56\" rx=\"4\" fill=\"#0284c7\"/><text x=\"46\" y=\"56\" fill=\"#fff\" font-size=\"10\" font-weight=\"bold\">Usuario</text><text x=\"32\" y=\"74\" fill=\"#bae6fd\" font-size=\"9\">Cantidad/Horarios</text><rect x=\"174\" y=\"32\" width=\"136\" height=\"56\" rx=\"4\" fill=\"#7c3aed\"/><text x=\"192\" y=\"56\" fill=\"#fff\" font-size=\"10\" font-weight=\"bold\">Aplicación</text><text x=\"184\" y=\"74\" fill=\"#ddd6fe\" font-size=\"9\">Tráfico/Jitter/SLA</text><rect x=\"328\" y=\"32\" width=\"136\" height=\"56\" rx=\"4\" fill=\"#059669\"/><text x=\"344\" y=\"56\" fill=\"#fff\" font-size=\"10\" font-weight=\"bold\">Dispositivo</text><text x=\"340\" y=\"74\" fill=\"#d1fae5\" font-size=\"9\">PoE/Wi-Fi/Puertos</text><rect x=\"482\" y=\"32\" width=\"136\" height=\"56\" rx=\"4\" fill=\"#d97706\"/><text x=\"520\" y=\"56\" fill=\"#fff\" font-size=\"10\" font-weight=\"bold\">Red</text><text x=\"494\" y=\"74\" fill=\"#fef3c7\" font-size=\"9\">VLAN/WAN/Failover</text></svg>"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Clasifica cada requisito en su categoría correcta.",
+    "tasks": [
+      {
+        "id": "b21-t1",
+        "prompt": "'El ERP corporativo no tolera latencias superiores a 80 ms'. ¿A qué categoría pertenece?",
+        "kind": "choice",
+        "choices": ["Usuario", "Aplicación", "Dispositivo", "Red"],
+        "expectedChoiceIndex": 1,
+        "hint": "Describe una restricción del software ERP.",
+        "feedbackOk": "Correcto: es un requisito de Aplicación.",
+        "feedbackError": "Incorrecto: describe el comportamiento requerido por una Aplicación."
+      },
+      {
+        "id": "b21-t2",
+        "prompt": "'Las 24 cámaras IP del perímetro requieren PoE+ (802.3at) y cableado exterior'. ¿A qué categoría pertenece?",
+        "kind": "choice",
+        "choices": ["Usuario", "Aplicación", "Dispositivo", "Red"],
+        "expectedChoiceIndex": 2,
+        "hint": "Describe hardware terminal específico.",
+        "feedbackOk": "Correcto: es un requisito de Dispositivo.",
+        "feedbackError": "Incorrecto: las características físicas/eléctricas de las cámaras son de Dispositivo."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Omitir los requisitos de dispositivos (como PoE o Wi-Fi 6) hasta el final.",
+      "why": "Obliga a cambiar switches ya cotizados.",
+      "fix": "Incluye las cuatro categorías en la ficha de relevamiento."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "b21-q1",
+      "prompt": "¿En qué categoría se registra la necesidad de redundancia entre dos enlaces ISP?",
+      "options": ["Usuario", "Aplicación", "Dispositivo", "Red"],
+      "correctIndex": 3,
+      "explanation": "La redundancia de enlaces es un requisito propio de la infraestructura de Red."
+    }
+  ],
+  "glossary": [
+    { "term": "Trazabilidad", "definition": "Capacidad de vincular cada componente diseñado con el requisito que lo origina." }
+  ],
+  "sources": [
+    {
+      "title": "ISO/IEC/IEEE 29148 — Requirements Engineering",
+      "reference": "ISO/IEC/IEEE 29148",
+      "url": "https://standards.ieee.org/",
+      "verified": true
+    }
+  ]
+}

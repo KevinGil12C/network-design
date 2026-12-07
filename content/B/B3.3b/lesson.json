@@ -1,0 +1,94 @@
+{
+  "id": "B3.3b",
+  "subject": "B",
+  "title": "Pruebas y optimización de redes voz/datos",
+  "subtitle": "Medir, optimizar pérdida/QoS y documentar la mejora antes y después",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en navegador",
+  "labScenarioId": "lesson-b3-3b",
+  "objectives": [
+    "Ejecutar pruebas comparativas antes y después de optimizar un enlace.",
+    "Corregir pérdida de paquetes excesiva y activar QoS para voz.",
+    "Documentar resultados cuantitativos en el informe final."
+  ],
+  "prerequisites": [
+    "Red alambrada (B3.2), red inalámbrica (B3.3) y métricas (B2.3)."
+  ],
+  "theory": [
+    {
+      "title": "Metodología Antes / Después (nivel básico)",
+      "level": "basico",
+      "body": "Optimizar sin medir antes y después es adivinar. Primero se registra la línea base (ej. 25 % de pérdida sin QoS), luego se aplica la mejora y finalmente se vuelve a medir para demostrar el impacto.",
+      "keyPoints": [
+        "Las ráfagas de ping 10x y el visor PCAP permiten comparar objetivamente."
+      ]
+    },
+    {
+      "title": "Impacto de pérdida y falta de QoS en VoIP (nivel intermedio)",
+      "level": "intermedio",
+      "body": "Una pérdida del 25 % vuelve imposible entender una llamada VoIP. Eliminar la causa física/lógica de la pérdida (≤ 1 %) y activar QoS prioritario para voz estabiliza la comunicación hacia la PBX.",
+      "keyPoints": [
+        "Guarda un snapshot antes de optimizar y otro después para comparar cambios."
+      ]
+    },
+    {
+      "title": "Informe comparativo de cierre (nivel avanzado)",
+      "level": "avanzado",
+      "body": "El expediente final incluye la tabla comparativa de métricas iniciales vs optimizadas, las configuraciones finales y la evidencia de pruebas aprobadas.",
+      "keyPoints": [
+        "La mejora continua cierra el ciclo PDIOO."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Optimización de R-OPT ↔ PBX-OPT",
+    "statement": "El enlace tiene 25 % de pérdida y QoS apagado.",
+    "steps": [
+      { "step": "1. Línea base (Antes)", "detail": "Ráfaga de ping muestra ~25 % de pérdida.", "result": "No cumple SLA de voz." },
+      { "step": "2. Optimizar (Después)", "detail": "Bajar pérdida a 0 % y activar QoS de voz en R-OPT ↔ PBX-OPT.", "result": "0 % pérdida y QoS EF activo." }
+    ],
+    "conclusion": "La comparación cuantitativa valida la optimización."
+  },
+  "diagrams": [
+    {
+      "title": "Comparativa Antes vs Después",
+      "caption": "De 25 % de pérdida sin QoS a 0 % con QoS EF.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 120\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"100\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><rect x=\"24\" y=\"28\" width=\"265\" height=\"64\" rx=\"4\" fill=\"#7f1d1d\"/><text x=\"40\" y=\"52\" fill=\"#fecaca\" font-size=\"11\" font-weight=\"bold\">ANTES: Pérdida 25 % · Sin QoS</text><text x=\"40\" y=\"72\" fill=\"#fca5a5\" font-size=\"10\">Voz degradada ✗</text><line x1=\"289\" y1=\"60\" x2=\"350\" y2=\"60\" stroke=\"#38bdf8\" stroke-width=\"2\"/><rect x=\"350\" y=\"28\" width=\"265\" height=\"64\" rx=\"4\" fill=\"#064e3b\"/><text x=\"366\" y=\"52\" fill=\"#a7f3d0\" font-size=\"11\" font-weight=\"bold\">DESPUÉS: Pérdida 0 % · QoS EF</text><text x=\"366\" y=\"72\" fill=\"#6ee7b7\" font-size=\"10\">Cumple SLA VoIP ✓</text></svg>"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "El enlace R-OPT ↔ PBX-OPT presenta 25 % de pérdida de paquetes y no tiene QoS de voz habilitado.",
+    "challenge": "Reduce la pérdida del enlace R-OPT ↔ PBX-OPT a ≤ 1 % (0 %) y activa QoS con prioridad de voz.",
+    "hints": ["Selecciona el enlace R-OPT ↔ PBX-OPT, ajusta pérdida a 0 % y activa QoS + Voz."],
+    "solutionSummary": "Enlace optimizado con 0 % de pérdida y QoS de voz activo."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Aplicar varios cambios sin guardar la medición previa.",
+      "why": "No puedes demostrar qué cambio resolvió el problema ni cuánto mejoró la red.",
+      "fix": "Registra siempre métricas antes y después."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "b33b-q1",
+      "prompt": "¿Cuál es la pérdida máxima recomendada para llamadas VoIP saludables?",
+      "options": ["< 1 %", "10 %", "25 %", "50 %"],
+      "correctIndex": 0,
+      "explanation": "La telefonía VoIP requiere pérdida menor al 1 %."
+    }
+  ],
+  "glossary": [
+    { "term": "Línea base (Baseline)", "definition": "Medición inicial de referencia contra la cual se comparan mejoras o degradaciones." }
+  ],
+  "sources": [
+    {
+      "title": "RFC 2544 — Benchmarking Methodology for Network Interconnect Devices",
+      "reference": "IETF RFC 2544",
+      "url": "https://datatracker.ietf.org/doc/html/rfc2544",
+      "verified": true
+    }
+  ]
+}

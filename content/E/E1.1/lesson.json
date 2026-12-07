@@ -1,0 +1,119 @@
+{
+  "id": "E1.1",
+  "subject": "E",
+  "title": "Modelos y topologías WAN: Hub-and-Spoke vs Malla",
+  "subtitle": "Compromiso entre costo de enlaces, latencia de salto y tolerancia a fallos en redes de área amplia",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en motor propio",
+  "labScenarioId": "lesson-e1-1",
+  "objectives": [
+    "Comparar topologías WAN punto a punto, Hub-and-Spoke (estrella), malla parcial y malla completa.",
+    "Calcular el número de enlaces necesarios en una malla completa: N*(N-1)/2.",
+    "Evaluar el impacto en latencia, punto único de fallo y costo al elegir topología."
+  ],
+  "prerequisites": [
+    "Conceptos básicos de encaminamiento IP y subredes punto a punto (/30 o /31)."
+  ],
+  "theory": [
+    {
+      "title": "Topología Hub-and-Spoke",
+      "level": "basico",
+      "body": "En Hub-and-Spoke todas las sucursales (spokes) se conectan únicamente a una sede central (hub). Es económica porque para N sitios solo requiere N - 1 enlaces WAN, pero todo el tráfico entre sucursales debe atravesar el hub, incrementando la latencia y convirtiendo al hub en punto único de fallo si no tiene redundancia.",
+      "keyPoints": [
+        "Enlaces requeridos para N nodos en estrella simple: N - 1.",
+        "Adecuada cuando el 80 %+ del tráfico va hacia recursos centrales o internet corporativo."
+      ]
+    },
+    {
+      "title": "Malla completa y malla parcial",
+      "level": "intermedio",
+      "body": "En malla completa cada sede se conecta directamente con todas las demás, requiriendo N*(N-1)/2 enlaces. Elimina el cuello de botella central y ofrece múltiples rutas alternativas ante cortes, pero su costo crece cuadráticamente. La malla parcial conecta directamente solo las sedes con alto tráfico mutuo o criticidad.",
+      "keyPoints": [
+        "Para 4 sedes en malla completa: 4*3/2 = 6 enlaces.",
+        "Para 10 sedes en malla completa: 10*9/2 = 45 enlaces, por eso en redes grandes se prefiere malla parcial o doble hub."
+      ]
+    },
+    {
+      "title": "Criterios de diseño en redes WAN modernas",
+      "level": "avanzado",
+      "body": "Sobre redes de paquetes o SD-WAN, la topología física puede ser acceso a la nube del operador mientras la topología lógica (túneles IPsec/MPLS) se configura dinámica o bajo demanda (malla parcial automática) para voz/video entre sucursales sin saturar el hub.",
+      "keyPoints": [
+        "Usa subredes /30 o /31 (RFC 3021) en enlaces punto a punto para no desperdiciar direcciones IPv4."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Comparación de enlaces para 4 sucursales",
+    "statement": "Una empresa interconecta 1 sede central y 3 sucursales (N = 4 nodos). Compara el total de enlaces WAN en Hub-and-Spoke frente a Malla Completa.",
+    "steps": [
+      {
+        "step": "1. Calcular Hub-and-Spoke",
+        "detail": "N - 1 = 4 - 1",
+        "result": "3 enlaces"
+      },
+      {
+        "step": "2. Calcular Malla Completa",
+        "detail": "N * (N - 1) / 2 = 4 * 3 / 2",
+        "result": "6 enlaces (doble costo de enlaces pero tolera cortes sin aislar sucursales)"
+      }
+    ],
+    "conclusion": "La malla completa duplica los enlaces respecto a Hub-and-Spoke (6 vs. 3) pero elimina la dependencia obligada de R-HQ para comunicación entre sucursales."
+  },
+  "diagrams": [
+    {
+      "title": "Hub-and-Spoke vs Malla completa (4 nodos)",
+      "caption": "La malla completa añade enlaces directos entre sucursales eliminando el cuello de botella.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  HQ[\"R-HQ\"] --- S1[\"R-SUC1\"]\n  HQ --- S2[\"R-SUC2\"]\n  HQ --- S3[\"R-SUC3\"]\n  S1 --- S2\n  S1 --- S3\n  S2 --- S3"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "La topología inicial conecta R-SUC1, R-SUC2 y R-SUC3 únicamente hacia R-HQ (Hub-and-Spoke, 3 enlaces).",
+    "challenge": "Completa la malla completa de 4 routers agregando los 3 enlaces directos entre las sucursales (total 6 enlaces activos) y verifica conectividad directa entre R-SUC1 y R-SUC3.",
+    "hints": [
+      "Conecta R-SUC1 (Gi0/1) con R-SUC2 (Gi0/1), R-SUC1 (Gi0/2) con R-SUC3 (Gi0/1) y R-SUC2 (Gi0/2) con R-SUC3 (Gi0/2).",
+      "Verifica que los 6 enlaces aparezcan activos (up) y comprueba ping a 10.1.24.2 desde R-SUC1."
+    ],
+    "solutionSummary": "Agrega los 3 enlaces directos entre sucursales para alcanzar 6 enlaces activos en malla completa y valida ping entre R-SUC1 y R-SUC3."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Confundir enlaces de malla completa con N enlaces en anillo.",
+      "why": "Un anillo de 4 nodos tiene 4 enlaces, no 6; si caen 2 enlaces puede partirse en dos islas.",
+      "fix": "Aplica la fórmula N*(N-1)/2 para malla completa."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Cuántos enlaces punto a punto requiere una malla completa de 6 sedes?",
+      "options": [
+        "5 enlaces",
+        "12 enlaces",
+        "15 enlaces",
+        "30 enlaces"
+      ],
+      "correctIndex": 2,
+      "explanation": "6 * (6 - 1) / 2 = 15 enlaces."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Hub-and-Spoke",
+      "definition": "Topología WAN en estrella donde los sitios remotos se comunican a través de un nodo concentrador central."
+    },
+    {
+      "term": "Malla completa (Full Mesh)",
+      "definition": "Topología donde cada nodo dispone de un enlace directo hacia todos los demás nodos."
+    }
+  ],
+  "sources": [
+    {
+      "title": "RFC 3021 — Using 31-Bit Prefixes on IPv4 Point-to-Point Links",
+      "reference": "IETF RFC 3021",
+      "url": "https://datatracker.ietf.org/doc/html/rfc3021",
+      "verified": true
+    }
+  ]
+}

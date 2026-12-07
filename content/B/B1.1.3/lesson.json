@@ -1,0 +1,151 @@
+{
+  "id": "B1.1.3",
+  "subject": "B",
+  "title": "Diseño lógico VLSM",
+  "subtitle": "Plan VLSM de 192.168.10.0/24 para 100, 50, 25 y 2 hosts",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en navegador",
+  "labScenarioId": "lesson-b1-1-3",
+  "objectives": [
+    "Calcular máscaras de longitud variable (VLSM) a partir de requisitos reales de hosts.",
+    "Ordenar los bloques de mayor a menor demanda para evitar fragmentación y traslapes.",
+    "Aplicar las subredes /25, /26, /27 y /30 en el router y los equipos finales del simulador."
+  ],
+  "prerequisites": [
+    "Notación CIDR (/24, /25, /26) y conversión básica entre binario y decimal.",
+    "Concepto de dirección de red, primera IP usable, última IP usable y broadcast."
+  ],
+  "theory": [
+    {
+      "title": "Por qué existe VLSM (nivel básico)",
+      "level": "basico",
+      "body": "En el subneteo fijo (FLSM), todas las subredes usan la misma máscara aunque una necesite 100 hosts y un enlace punto a punto entre routers solo necesite 2. Eso desperdicia direcciones. VLSM (Variable Length Subnet Mask) permite usar máscaras distintas dentro de un mismo bloque base para ajustar cada subred al tamaño real que requiere.",
+      "keyPoints": [
+        "Cada subred reserva 2 direcciones no asignables a hosts: ID de red y broadcast.",
+        "Fórmula de hosts útiles: 2^h - 2, donde h = 32 - prefijo."
+      ]
+    },
+    {
+      "title": "Regla de oro: ordenar de mayor a menor (nivel intermedio)",
+      "level": "intermedio",
+      "body": "Siempre ordena las necesidades de hosts de mayor a menor antes de asignar bloques. Si asignas primero una subred pequeña al inicio del rango, las subredes grandes posteriores no quedarán alineadas a potencias de 2 y provocarás traslapes o huecos inutilizables.",
+      "keyPoints": [
+        "100 hosts → necesita 128 direcciones (2^7 = 128, 126 útiles) → /25 (255.255.255.128).",
+        "50 hosts → necesita 64 direcciones (2^6 = 64, 62 útiles) → /26 (255.255.255.192).",
+        "25 hosts → necesita 32 direcciones (2^5 = 32, 30 útiles) → /27 (255.255.255.224).",
+        "2 hosts → necesita 4 direcciones (2^2 = 4, 2 útiles) → /30 (255.255.255.252)."
+      ]
+    },
+    {
+      "title": "Alineación binaria y verificación de traslapes (nivel avanzado)",
+      "level": "avanzado",
+      "body": "Un bloque de tamaño 2^h solo puede iniciar en un múltiplo exacto de 2^h. Por eso 192.168.10.0/25 ocupa de .0 a .127; el siguiente múltiplo de 64 es .128, donde inicia el /26 (.128 a .191); luego .192 para el /27 (.192 a .223); y finalmente .224 para el /30 (.224 a .227). Quedan libres .228 a .255 para crecimiento futuro.",
+      "keyPoints": [
+        "Total usado: 128 + 64 + 32 + 4 = 228 direcciones de las 256 disponibles en el /24.",
+        "El router actúa como gateway con la primera IP usable de cada bloque."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Planificación completa de 192.168.10.0/24",
+    "statement": "Diseña cuatro subredes sin traslapes dentro de 192.168.10.0/24 para departamentos de 100, 50, 25 hosts y un enlace WAN de 2 hosts.",
+    "steps": [
+      {
+        "step": "1. Bloque A (100 hosts)",
+        "detail": "2^7 - 2 = 126 útiles ≥ 100. Prefijo /25, salto 128.",
+        "result": "Red 192.168.10.0/25 · Gateway .1 · Rango .1–.126 · Broadcast .127"
+      },
+      {
+        "step": "2. Bloque B (50 hosts)",
+        "detail": "2^6 - 2 = 62 útiles ≥ 50. Inicia en .128 con prefijo /26, salto 64.",
+        "result": "Red 192.168.10.128/26 · Gateway .129 · Rango .129–.190 · Broadcast .191"
+      },
+      {
+        "step": "3. Bloque C (25 hosts)",
+        "detail": "2^5 - 2 = 30 útiles ≥ 25. Inicia en .192 con prefijo /27, salto 32.",
+        "result": "Red 192.168.10.192/27 · Gateway .193 · Rango .193–.222 · Broadcast .223"
+      },
+      {
+        "step": "4. Bloque D (2 hosts PtP)",
+        "detail": "2^2 - 2 = 2 útiles. Inicia en .224 con prefijo /30, salto 4.",
+        "result": "Red 192.168.10.224/30 · Extremos .225 y .226 · Broadcast .227"
+      }
+    ],
+    "conclusion": "Las 4 subredes conviven en 192.168.10.0/24 sin traslapes y dejan 28 direcciones libres (.228–.255)."
+  },
+  "diagrams": [
+    {
+      "title": "Mapa de bloques VLSM en 192.168.10.0/24",
+      "caption": "Distribución contigua de mayor a menor sin solapamiento.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 160\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"16\" width=\"624\" height=\"128\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><text x=\"20\" y=\"38\" fill=\"#cbd5e1\" font-size=\"12\" font-weight=\"bold\">192.168.10.0/24 (256 direcciones: .0 a .255)</text><rect x=\"20\" y=\"52\" width=\"288\" height=\"56\" rx=\"4\" fill=\"#0891b2\" opacity=\"0.85\"/><text x=\"28\" y=\"74\" fill=\"#ffffff\" font-size=\"11\" font-weight=\"bold\">.0/25 (100h)</text><text x=\"28\" y=\"92\" fill=\"#e0f2fe\" font-size=\"10\">.0 - .127</text><rect x=\"312\" y=\"52\" width=\"144\" height=\"56\" rx=\"4\" fill=\"#059669\" opacity=\"0.85\"/><text x=\"320\" y=\"74\" fill=\"#ffffff\" font-size=\"11\" font-weight=\"bold\">.128/26 (50h)</text><text x=\"320\" y=\"92\" fill=\"#d1fae5\" font-size=\"10\">.128 - .191</text><rect x=\"460\" y=\"52\" width=\"76\" height=\"56\" rx=\"4\" fill=\"#d97706\" opacity=\"0.85\"/><text x=\"466\" y=\"74\" fill=\"#ffffff\" font-size=\"10\" font-weight=\"bold\">.192/27</text><text x=\"466\" y=\"92\" fill=\"#fef3c7\" font-size=\"9\">.192-.223</text><rect x=\"540\" y=\"52\" width=\"34\" height=\"56\" rx=\"4\" fill=\"#7c3aed\" opacity=\"0.85\"/><text x=\"543\" y=\"74\" fill=\"#ffffff\" font-size=\"9\" font-weight=\"bold\">/30</text><text x=\"543\" y=\"92\" fill=\"#ede9fe\" font-size=\"8\">.224</text><rect x=\"578\" y=\"52\" width=\"42\" height=\"56\" rx=\"4\" fill=\"#1e293b\" stroke=\"#475569\" stroke-dasharray=\"3 3\"/><text x=\"582\" y=\"82\" fill=\"#94a3b8\" font-size=\"9\">Libre</text><text x=\"20\" y=\"130\" fill=\"#94a3b8\" font-size=\"10\">Gateways en R1-CORE: .1 (/25) · .129 (/26) · .193 (/27) · .225 (/30)</text></svg>"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "Tienes un router R1-CORE conectado a PC-100H, PC-50H, PC-25H y al enlace WAN hacia R2-WAN. PC-50H tiene una máscara /24 errónea y faltan los bloques /27 y /30.",
+    "challenge": "Corrige la máscara de PC-50H a /26, configura PC-25H (.202/27, gw .193), R2-WAN (.226/30, gw .225), completa las interfaces de R1-CORE y las 4 zonas IPAM, y verifica el ping desde PC-100H hacia PC-25H y R2-WAN.",
+    "hints": [
+      "Ordena de mayor a menor: /25, /26, /27 y /30.",
+      "PC-50H debe usar 255.255.255.192 (/26), no 255.255.255.0 (/24).",
+      "En R1-CORE faltan GigabitEthernet0/2 (192.168.10.193/27) y GigabitEthernet0/3 (192.168.10.225/30)."
+    ],
+    "solutionSummary": "Los cuatro bloques quedan alineados en .0/25, .128/26, .192/27 y .224/30 sin traslapes, con conectividad completa entre todos los extremos."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Dejar máscara /24 en una subred dividida con VLSM.",
+      "why": "Una máscara /24 abarca todo el rango .0–.255 y hace que el host crea que las demás subredes están en su misma LAN, intentando ARP directo en lugar de enviar al gateway.",
+      "fix": "Usa la máscara exacta del bloque (/25, /26, /27 o /30) tanto en el host como en la interfaz del router."
+    },
+    {
+      "mistake": "Asignar el bloque pequeño primero y luego intentar colocar un /25.",
+      "why": "Un /25 solo puede comenzar en .0 o .128; si ocupas .0–.3 con un /30, pierdes alineación para el /25 inicial.",
+      "fix": "Ordena siempre las subredes de mayor a menor demanda."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "b113-q1",
+      "prompt": "¿Cuántas direcciones IP utilizables para hosts ofrece una subred /27?",
+      "options": ["14", "30", "32", "62"],
+      "correctIndex": 1,
+      "explanation": "Con /27 quedan 5 bits de host: 2^5 - 2 = 30 direcciones utilizables."
+    },
+    {
+      "id": "b113-q2",
+      "prompt": "Si 192.168.10.0/25 termina en .127 y 192.168.10.128/26 ocupa hasta .191, ¿en qué dirección inicia el siguiente bloque /27?",
+      "options": ["192.168.10.191", "192.168.10.192", "192.168.10.200", "192.168.10.224"],
+      "correctIndex": 1,
+      "explanation": "El siguiente múltiplo de 32 tras .191 es .192."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "VLSM",
+      "definition": "Variable Length Subnet Mask: técnica que permite aplicar diferentes máscaras de subred dentro de un mismo prefijo de red."
+    },
+    {
+      "term": "CIDR",
+      "definition": "Classless Inter-Domain Routing: direccionamiento sin clases que representa máscaras mediante la longitud del prefijo (/n)."
+    },
+    {
+      "term": "Broadcast",
+      "definition": "Última dirección de una subred; se reserva para difusión local y no se asigna a hosts."
+    }
+  ],
+  "sources": [
+    {
+      "title": "RFC 950 — Internet Standard Subnetting Procedure",
+      "reference": "IETF RFC 950",
+      "url": "https://datatracker.ietf.org/doc/html/rfc950",
+      "verified": true
+    },
+    {
+      "title": "RFC 4632 — Classless Inter-domain Routing (CIDR): The Internet Address Assignment and Aggregation Plan",
+      "reference": "IETF RFC 4632",
+      "url": "https://datatracker.ietf.org/doc/html/rfc4632",
+      "verified": true
+    }
+  ]
+}

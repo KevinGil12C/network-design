@@ -1,0 +1,99 @@
+{
+  "id": "B3.1.1",
+  "subject": "B",
+  "title": "Firewall perimetral y DMZ",
+  "subtitle": "Separar LAN, DMZ e Internet permitiendo solo el tráfico autorizado",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en navegador",
+  "labScenarioId": "lesson-b3-1-1",
+  "objectives": [
+    "Diseñar una arquitectura perimetral de tres zonas: LAN (interna), DMZ (desmilitarizada) y WAN (Internet).",
+    "Proteger la LAN bloqueando conexiones entrantes desde Internet y desde la DMZ.",
+    "Configurar reglas de firewall en FW-PERIM y comprobar ambos sentidos."
+  ],
+  "prerequisites": [
+    "Capa de Distribución y ACL (B1.2.3)."
+  ],
+  "theory": [
+    {
+      "title": "Por qué usar una DMZ (nivel básico)",
+      "level": "basico",
+      "body": "Si publicas un servidor web dentro de la LAN interna y un atacante lo compromete, tendrá acceso directo a tus computadoras y bases de datos. Una DMZ (Zona Desmilitarizada) aísla los servidores públicos en una interfaz aparte del firewall.",
+      "keyPoints": [
+        "Tres zonas: LAN (confianza alta), DMZ (confianza media), WAN/Internet (confianza nula)."
+      ]
+    },
+    {
+      "title": "Flujos permitidos y bloqueados (nivel intermedio)",
+      "level": "intermedio",
+      "body": "La LAN puede acceder a la DMZ y salir a Internet; Internet solo puede alcanzar los puertos publicados de la DMZ; y nunca se permite tráfico iniciado desde Internet o desde la DMZ hacia la LAN.",
+      "keyPoints": [
+        "Si el servidor DMZ cae comprometido, el firewall bloquea cualquier salto lateral hacia la LAN."
+      ]
+    },
+    {
+      "title": "Inspección de estado y NAT perimetral (nivel avanzado)",
+      "level": "avanzado",
+      "body": "Los firewalls con estado (stateful) permiten regresar las respuestas de conexiones iniciadas desde la LAN mientras bloquean toda nueva conexión entrante hacia la LAN.",
+      "keyPoints": [
+        "Combina DMZ con NAT estático para publicar servicios sin exponer IPs privadas."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Protección de LAN (192.168.10.0/24) frente a DMZ y WAN",
+    "statement": "FW-PERIM une inside (.10.1), dmz (.50.1) y outside (203.0.113.2).",
+    "steps": [
+      { "step": "1. Regla WAN → LAN", "detail": "deny any 203.0.113.0/30 → 192.168.10.0/24.", "result": "Internet bloqueado hacia LAN." },
+      { "step": "2. Regla DMZ → LAN", "detail": "deny any 192.168.50.0/24 → 192.168.10.0/24.", "result": "DMZ aislada de la LAN." }
+    ],
+    "conclusion": "PC-LAN accede a WEB-DMZ, pero ni Internet ni DMZ pueden iniciar tráfico hacia la LAN."
+  },
+  "diagrams": [
+    {
+      "title": "Arquitectura Perimetral de 3 Zonas",
+      "caption": "El firewall aísla LAN, DMZ e Internet.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 150\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"130\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><rect x=\"24\" y=\"26\" width=\"140\" height=\"42\" rx=\"4\" fill=\"#0284c7\"/><text x=\"36\" y=\"51\" fill=\"#fff\" font-size=\"10\" font-weight=\"bold\">LAN (.10.0/24)</text><rect x=\"250\" y=\"24\" width=\"140\" height=\"48\" rx=\"6\" fill=\"#dc2626\"/><text x=\"278\" y=\"52\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">FW-PERIM</text><rect x=\"476\" y=\"26\" width=\"140\" height=\"42\" rx=\"4\" fill=\"#475569\"/><text x=\"492\" y=\"51\" fill=\"#fff\" font-size=\"10\" font-weight=\"bold\">INTERNET</text><rect x=\"250\" y=\"94\" width=\"140\" height=\"38\" rx=\"4\" fill=\"#d97706\"/><text x=\"268\" y=\"117\" fill=\"#fff\" font-size=\"10\" font-weight=\"bold\">DMZ (.50.0/24)</text><line x1=\"164\" y1=\"47\" x2=\"250\" y2=\"47\" stroke=\"#22c55e\" stroke-width=\"2\"/><line x1=\"390\" y1=\"47\" x2=\"476\" y2=\"47\" stroke=\"#ef4444\" stroke-width=\"2\"/><line x1=\"320\" y1=\"72\" x2=\"320\" y2=\"94\" stroke=\"#fbbf24\" stroke-width=\"2\"/></svg>"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "FW-PERIM no tiene reglas configuradas y permite que tanto INTERNET como WEB-DMZ alcancen PC-LAN.",
+    "challenge": "Configura dos reglas deny en FW-PERIM: 203.0.113.0/30 → 192.168.10.0/24 y 192.168.50.0/24 → 192.168.10.0/24, manteniendo LAN → DMZ operativo.",
+    "hints": ["Abre FW-PERIM → Reglas de Firewall y añade las dos reglas deny hacia 192.168.10.0/24."],
+    "solutionSummary": "LAN accede a DMZ mientras Internet y DMZ quedan bloqueados hacia la LAN."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Permitir tráfico libre desde la DMZ hacia la LAN para facilitar la administración.",
+      "why": "Anula el propósito de la DMZ ante una intrusión en el servidor web.",
+      "fix": "Inicia la administración siempre desde la LAN hacia la DMZ, nunca al revés."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "b311-q1",
+      "prompt": "¿Cuál es el objetivo principal de colocar un servidor web público en una DMZ?",
+      "options": [
+        "Acelerar el Wi-Fi",
+        "Aislarlo de la LAN interna si llega a ser comprometido",
+        "Evitar usar direcciones IP",
+        "Reemplazar el DNS"
+      ],
+      "correctIndex": 1,
+      "explanation": "La DMZ contiene el impacto evitando acceso directo a la red interna."
+    }
+  ],
+  "glossary": [
+    { "term": "DMZ", "definition": "Zona desmilitarizada: subred perimetral aislada para servidores accesibles desde el exterior." }
+  ],
+  "sources": [
+    {
+      "title": "RFC 2979 — Behavior of and Requirements for Internet Firewalls",
+      "reference": "IETF RFC 2979",
+      "url": "https://datatracker.ietf.org/doc/html/rfc2979",
+      "verified": true
+    }
+  ]
+}

@@ -26,5 +26,5 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - run: npm run test:python
-      - run: python scripts/docs_check.py --tests 127 --files 26 --python 14
+      - run: python scripts/docs_check.py --tests 256 --files 44 --python 20
       - run: git diff --check

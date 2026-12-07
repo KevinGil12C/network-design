@@ -1,0 +1,119 @@
+{
+  "id": "A4.1",
+  "subject": "A",
+  "title": "SNMP: arquitectura gestor-agente y cadenas de comunidad",
+  "subtitle": "Protocolo simple de administración de red (UDP 161/162), operaciones Get/Set y evolución a SNMPv3",
+  "support": "N",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en motor snmpEngine.ts",
+  "labScenarioId": "lesson-a4-1",
+  "objectives": [
+    "Distinguir los roles del Gestor SNMP (NMS) y del Agente SNMP residente en cada dispositivo.",
+    "Configurar cadenas de comunidad de solo lectura (RO) y evitar valores por defecto ('public'/'private').",
+    "Explicar las mejoras de seguridad de SNMPv3 frente a SNMPv1/v2c."
+  ],
+  "prerequisites": [
+    "Conceptos de Elemento de Red (A3.1) y puertos UDP."
+  ],
+  "theory": [
+    {
+      "title": "Arquitectura Gestor (NMS) — Agente SNMP",
+      "level": "basico",
+      "body": "SNMP (Simple Network Management Protocol) sigue un modelo cliente-servidor invertido en nomenclatura: el Agente SNMP corre dentro del router, switch o servidor escuchando peticiones en el puerto UDP 161; el Gestor o NMS (Network Management System) consulta periódicamente a los agentes (GetRequest, GetNextRequest, GetBulkRequest) y recibe alertas asíncronas (Traps) en el puerto UDP 162.",
+      "keyPoints": [
+        "UDP 161: consultas del gestor al agente.",
+        "UDP 162: notificaciones (Traps/Informs) del agente al gestor."
+      ]
+    },
+    {
+      "title": "Comunidades SNMPv1/v2c y control de acceso",
+      "level": "intermedio",
+      "body": "En SNMPv1 y SNMPv2c, la autenticación básica se realiza mediante una cadena de texto llamada 'community string' (como si fuera una contraseña compartida). Existen comunidades de solo lectura (RO, Read-Only) para monitoreo y lectura-escritura (RW, Read-Write) para cambios. Si el gestor envía una comunidad distinta, el agente descarta la petición sin responder.",
+      "keyPoints": [
+        "Nunca dejes 'public' ni 'private' en producción y restringe acceso por ACL a la IP del NMS."
+      ]
+    },
+    {
+      "title": "SNMPv3: autenticación HMAC y cifrado AES",
+      "level": "avanzado",
+      "body": "SNMPv1 y v2c envían la comunidad en texto claro por la red. SNMPv3 (RFC 3414) reemplaza la comunidad por usuarios USM con tres niveles de seguridad: noAuthNoPriv, authNoPriv (autenticación SHA-2) y authPriv (autenticación + cifrado AES). En entornos reales con Docker se puede usar Net-SNMP con SNMPv3.",
+      "keyPoints": [
+        "Siempre que sea posible en producción, adopta SNMPv3 authPriv."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Habilitación de agente SNMP en R-SNMP",
+    "statement": "NMS-SNMP intenta consultar a R-SNMP (10.41.0.1) usando la comunidad 'lab-ro', pero el agente está deshabilitado.",
+    "steps": [
+      {
+        "step": "1. Habilitar agente SNMP en R-SNMP",
+        "detail": "Configurar snmp.enabled = true y community = 'lab-ro'.",
+        "result": "Agente escuchando UDP 161."
+      },
+      {
+        "step": "2. Ejecutar SNMP GET desde el gestor",
+        "detail": "Consultar 1.3.6.1.2.1.1.5.0 con comunidad 'lab-ro'.",
+        "result": "Responde 'R-SNMP' (con comunidad incorrecta devuelve error)."
+      }
+    ],
+    "conclusion": "Solo el gestor con la comunidad válida obtiene respuesta del agente."
+  },
+  "diagrams": [
+    {
+      "title": "Intercambio Gestor-Agente SNMP (UDP 161 / 162)",
+      "caption": "El gestor consulta por UDP 161 validando comunidad; el agente responde con datos MIB.",
+      "kind": "mermaid",
+      "code": "sequenceDiagram\n  participant NMS as NMS-SNMP (Gestor)\n  participant AGT as R-SNMP (Agente UDP 161)\n  NMS->>AGT: GetRequest (community=\"lab-ro\", OID)\n  AGT-->>NMS: Response (valor MIB)"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "El agente SNMP de R-SNMP está deshabilitado, por lo que las consultas del gestor NMS-SNMP fallan.",
+    "challenge": "Habilita el agente SNMP en R-SNMP con la comunidad de solo lectura 'lab-ro' para que responda a la consulta del gestor.",
+    "hints": [
+      "Configura snmp.enabled = true y snmp.community = 'lab-ro' en R-SNMP."
+    ],
+    "solutionSummary": "Activa SNMP en R-SNMP con comunidad 'lab-ro' y verifica la consulta exitosa."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Dejar habilitada la comunidad 'private' con permisos de escritura (RW) sin ACL.",
+      "why": "Permite a cualquiera en la red reconfigurar rutas o apagar interfaces remotamente.",
+      "fix": "Usa solo lectura (RO) para monitoreo, cambia el nombre por defecto y migra a SNMPv3."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué puertos UDP estándar utiliza SNMP para consultas y para traps?",
+      "options": [
+        "TCP 80 y TCP 443",
+        "UDP 161 (consultas) y UDP 162 (traps)",
+        "UDP 53 y UDP 67",
+        "TCP 22 y TCP 23"
+      ],
+      "correctIndex": 1,
+      "explanation": "El agente escucha peticiones en UDP 161 y el gestor recibe traps en UDP 162."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Community String",
+      "definition": "Cadena compartida usada en SNMPv1/v2c como credencial básica de acceso RO o RW."
+    }
+  ],
+  "sources": [
+    {
+      "title": "RFC 3416 — Version 2 of the Protocol Operations for SNMP",
+      "reference": "IETF RFC 3416",
+      "url": "https://datatracker.ietf.org/doc/html/rfc3416",
+      "verified": true
+    },
+    {
+      "title": "RFC 3414 — User-based Security Model (USM) for SNMPv3",
+      "reference": "IETF RFC 3414",
+      "url": "https://datatracker.ietf.org/doc/html/rfc3414",
+      "verified": true
+    }
+  ]
+}

@@ -1,0 +1,126 @@
+{
+  "id": "C2.4a",
+  "subject": "C",
+  "title": "Token Ring y FDDI",
+  "subtitle": "Seguir el testigo (token) y analizar la recuperación con doble anillo al cortar un enlace",
+  "support": "N",
+  "implementationLevel": "didactic-simulation",
+  "implementationLabel": "Simulación didáctica paso a paso y actividad evaluable",
+  "objectives": [
+    "Comprender el acceso determinista al medio mediante paso de testigo (Token Passing).",
+    "Explicar por qué Token Ring y FDDI evitan colisiones.",
+    "Analizar cómo el doble anillo contrarrotatorio de FDDI se autorrepara (wrap) ante un corte."
+  ],
+  "prerequisites": [
+    "Topología en anillo (C1.3)."
+  ],
+  "theory": [
+    {
+      "title": "Acceso al medio por paso de testigo (nivel básico)",
+      "level": "basico",
+      "body": "A diferencia de Ethernet clásico (que competía por el cable y sufría colisiones), Token Ring (IEEE 802.5) y FDDI hacen circular una trama especial llamada testigo (token). Solo la estación que posee el testigo puede transmitir datos en ese momento.",
+      "keyPoints": [
+        "Sin colisiones: el tiempo de espera es acotado y predecible (determinista).",
+        "Al terminar de transmitir, la estación libera el testigo para el siguiente vecino."
+      ]
+    },
+    {
+      "title": "El doble anillo de FDDI (nivel intermedio)",
+      "level": "intermedio",
+      "body": "FDDI (Fiber Distributed Data Interface, 100 Mbps sobre fibra óptica) utiliza dos anillos contrarrotatorios: un anillo primario (activo) y un anillo secundario (respaldo). En operación normal todo el tráfico viaja por el primario.",
+      "keyPoints": [
+        "Si se corta un enlace físico, los dos nodos adyacentes al corte doblan (wrap) el anillo primario hacia el secundario.",
+        "Así se reconstituye un único anillo continuo sin perder conectividad."
+      ]
+    },
+    {
+      "title": "Por qué fueron reemplazados por Ethernet conmutado (nivel avanzado)",
+      "level": "avanzado",
+      "body": "Con la llegada de los switches Ethernet full-duplex a 100 Mbps y 1 Gbps, Ethernet eliminó las colisiones con menor costo y complejidad de cableado que Token Ring/FDDI, convirtiéndose en el estándar dominante en LAN.",
+      "keyPoints": [
+        "El concepto de anillo autorreparable sobrevivió en redes metropolitanas SONET/SDH y ERPS (G.8032)."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Corte de fibra entre Nodo B y Nodo C en FDDI",
+    "statement": "Un anillo FDDI de 4 nodos (A–B–C–D) sufre un corte de fibra entre B y C.",
+    "steps": [
+      { "step": "1. Detección", "detail": "B y C dejan de recibir señal en el enlace que los une.", "result": "Alarma de pérdida de portadora" },
+      { "step": "2. Wrapping", "detail": "B conecta su salida primaria con su retorno secundario; C hace lo propio en su lado.", "result": "Ruta A→B→(secundario)→A→D→C" },
+      { "step": "3. Reanudación", "detail": "Se regenera el testigo en el anillo doblado.", "result": "Los 4 nodos siguen comunicados" }
+    ],
+    "conclusion": "El doble anillo contrarrotatorio convierte un corte físico en un anillo único cerrado."
+  },
+  "diagrams": [
+    {
+      "title": "Autorreparación (Wrap) en doble anillo FDDI",
+      "caption": "Ante el corte entre B y C, los nodos doblan el tráfico del anillo primario al secundario.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 150\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"130\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><rect x=\"40\" y=\"35\" width=\"80\" height=\"32\" rx=\"4\" fill=\"#0284c7\"/><text x=\"65\" y=\"55\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">A</text><rect x=\"200\" y=\"35\" width=\"80\" height=\"32\" rx=\"4\" fill=\"#0284c7\"/><text x=\"225\" y=\"55\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">B</text><rect x=\"360\" y=\"35\" width=\"80\" height=\"32\" rx=\"4\" fill=\"#0284c7\"/><text x=\"385\" y=\"55\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">C</text><rect x=\"520\" y=\"35\" width=\"80\" height=\"32\" rx=\"4\" fill=\"#0284c7\"/><text x=\"545\" y=\"55\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">D</text><line x1=\"120\" y1=\"51\" x2=\"200\" y2=\"51\" stroke=\"#22c55e\" stroke-width=\"2\"/><line x1=\"280\" y1=\"51\" x2=\"360\" y2=\"51\" stroke=\"#ef4444\" stroke-width=\"2\" stroke-dasharray=\"4 4\"/><line x1=\"440\" y1=\"51\" x2=\"520\" y2=\"51\" stroke=\"#22c55e\" stroke-width=\"2\"/><path d=\"M 240 67 L 240 105 L 400 105 L 400 67\" fill=\"none\" stroke=\"#f59e0b\" stroke-width=\"2\" stroke-dasharray=\"5 3\"/><text x=\"295\" y=\"42\" fill=\"#fca5a5\" font-size=\"10\">Corte B–C</text><text x=\"205\" y=\"122\" fill=\"#fbbf24\" font-size=\"10\">Anillo secundario doblado (Wrap)</text></svg>"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Responde sobre el comportamiento del testigo y la recuperación en FDDI.",
+    "tasks": [
+      {
+        "id": "c24a-t1",
+        "prompt": "¿Por qué no ocurren colisiones en Token Ring?",
+        "kind": "choice",
+        "choices": [
+          "Porque usa cables coaxiales",
+          "Porque solo transmite quien posee el testigo (token)",
+          "Porque cada nodo tiene un router",
+          "Porque trabaja a 10 Gbps"
+        ],
+        "expectedChoiceIndex": 1,
+        "hint": "El derecho a transmitir se pasa de mano en mano.",
+        "feedbackOk": "Correcto: solo el nodo que posee el testigo puede transmitir.",
+        "feedbackError": "Incorrecto: la ausencia de colisiones se debe al paso exclusivo del testigo."
+      },
+      {
+        "id": "c24a-t2",
+        "prompt": "Si se corta un enlace en FDDI, ¿qué mecanismo mantiene la red operativa?",
+        "kind": "choice",
+        "choices": [
+          "Reenvío por DNS",
+          "Envoltura (wrap) del anillo primario hacia el anillo secundario",
+          "Uso de DHCP Relay",
+          "Cambio automático a Wi-Fi"
+        ],
+        "expectedChoiceIndex": 1,
+        "hint": "FDDI cuenta con dos anillos de fibra contrarrotatorios.",
+        "feedbackOk": "Correcto: los nodos adyacentes al corte doblan el anillo primario al secundario.",
+        "feedbackError": "Incorrecto: FDDI se recupera doblando (wrap) el anillo primario sobre el secundario."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Suponer que ambos anillos de FDDI transmiten datos independientes al mismo tiempo por defecto.",
+      "why": "El secundario es normalmente de respaldo para tolerancia a fallos.",
+      "fix": "Recuerda que el secundario entra en acción al producirse un corte o falla de nodo."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "c24a-q1",
+      "prompt": "¿Cuál es la velocidad nominal estándar de FDDI?",
+      "options": ["4 Mbps", "16 Mbps", "100 Mbps", "10 Gbps"],
+      "correctIndex": 2,
+      "explanation": "FDDI opera a 100 Mbps sobre fibra óptica."
+    }
+  ],
+  "glossary": [
+    { "term": "Token (Testigo)", "definition": "Trama de control que otorga permiso exclusivo de transmisión en un anillo." },
+    { "term": "Wrap", "definition": "Mecanismo de FDDI que une el anillo primario y secundario alrededor de una falla." }
+  ],
+  "sources": [
+    {
+      "title": "RFC 1390 — Transmission of IP and ARP over FDDI Networks",
+      "reference": "IETF RFC 1390",
+      "url": "https://datatracker.ietf.org/doc/html/rfc1390",
+      "verified": true
+    }
+  ]
+}

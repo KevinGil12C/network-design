@@ -1,0 +1,138 @@
+{
+  "id": "D3.2",
+  "subject": "D",
+  "title": "Contratación informática y cláusulas de seguridad en terceros",
+  "subtitle": "Acuerdos de nivel de servicio (SLA), confidencialidad (NDA), propiedad de datos y notificación de brechas",
+  "support": "G",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada con evaluación",
+  "objectives": [
+    "Identificar cláusulas críticas en contratos de servicios TI, nube o desarrollo de software.",
+    "Detectar omisiones contractuales de alto riesgo (propiedad de datos, SLA, NDA, devolución/borrado al término).",
+    "Incluir obligaciones de notificación temprana de incidentes de seguridad por parte del proveedor."
+  ],
+  "prerequisites": [
+    "Políticas de seguridad (D3.1)."
+  ],
+  "theory": [
+    {
+      "title": "Riesgo de terceros en contratos tecnológicos",
+      "level": "basico",
+      "body": "Cuando una organización contrata alojamiento en la nube, soporte de red o desarrollo a la medida, transfiere operación pero nunca transfiere la responsabilidad legal sobre los datos de sus clientes. Un contrato informático incompleto deja indefensa a la empresa ante caídas o fugas.",
+      "keyPoints": [
+        "Lo que no queda escrito en el contrato no es exigible al proveedor."
+      ]
+    },
+    {
+      "title": "Cláusulas indispensables en contratación TI",
+      "level": "intermedio",
+      "body": "Todo contrato tecnológico debe incluir: 1) Propiedad intelectual y propiedad exclusiva de los datos del cliente, 2) Confidencialidad (NDA) y protección de datos personales, 3) SLA con métricas, penalizaciones y tiempos de respuesta, 4) Notificación oportuna de incidentes/brechas (ej. <= 24–72 h), 5) Derecho de auditoría/evidencia y 6) Cláusula de salida (devolución de datos en formato abierto y borrado certificado al finalizar).",
+      "keyPoints": [
+        "La cláusula de salida (exit clause) evita el secuestro de datos (vendor lock-in)."
+      ]
+    },
+    {
+      "title": "Subcontratación en cadena (Fourth-Party Risk)",
+      "level": "avanzado",
+      "body": "El contrato debe regular si el proveedor puede subcontratar alojamiento o soporte a terceros y exigir que traslade exactamente las mismas obligaciones de confidencialidad y seguridad.",
+      "keyPoints": [
+        "Exige certificaciones o informes independientes (ej. ISO/IEC 27001, SOC 2) cuando manejen datos críticos."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Auditoría de contrato de proveedor SaaS",
+    "statement": "Un contrato SaaS incluye precio mensual y soporte por correo, pero omite: quién es dueño de los datos, en cuántas horas notifican una brecha de seguridad y cómo se devuelven los datos si se cancela el servicio.",
+    "steps": [
+      {
+        "step": "1. Detectar cláusulas faltantes",
+        "detail": "Faltan propiedad de datos, notificación de brechas y cláusula de salida/borrado seguro.",
+        "result": "Tres brechas contractuales críticas."
+      },
+      {
+        "step": "2. Redactar adenda de corrección",
+        "detail": "Establecer titularidad de datos del cliente, notificación de brechas <= 24 h y exportación íntegra + borrado certificado al término.",
+        "result": "Contrato equilibrado y seguro."
+      }
+    ],
+    "conclusion": "Revisar contratos antes de firmar evita disputas y pérdida de información al cambiar de proveedor."
+  },
+  "diagrams": [
+    {
+      "title": "Cláusulas clave de un contrato informático seguro",
+      "caption": "Protección jurídica y operativa de inicio a fin de la relación contractual.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  CTR[\"Contrato TI\"] --> P[\"Propiedad de Datos\"]\n  CTR --> N[\"NDA y Privacidad\"]\n  CTR --> S[\"SLA y Notificación Brechas\"]\n  CTR --> E[\"Salida: Exportación + Borrado\"]"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Revisa el siguiente escenario contractual ficticio y detecta las cláusulas faltantes o riesgosas.",
+    "tasks": [
+      {
+        "id": "d32-t1",
+        "prompt": "Un contrato de almacenamiento en la nube no indica qué ocurre con la información del cliente si el contrato termina ni obliga al proveedor a entregar un respaldo y eliminar copias. ¿Qué cláusula crítica falta?",
+        "kind": "choice",
+        "choices": [
+          "Cláusula de salida (devolución de datos en formato estándar y borrado seguro certificado)",
+          "Color del logotipo del proveedor",
+          "Marca de los monitores del cliente",
+          "Manual de usuario de Wi-Fi"
+        ],
+        "expectedChoiceIndex": 0,
+        "hint": "Regula la transición ordenada y eliminación segura al término del contrato.",
+        "feedbackOk": "Correcto: la cláusula de salida/terminación protege contra retención indebida y asegura borrado certificado.",
+        "feedbackError": "Falta la cláusula de salida que garantice devolución íntegra y borrado seguro al terminar."
+      },
+      {
+        "id": "d32-t2",
+        "prompt": "Si el proveedor sufre un acceso no autorizado a datos personales alojados en su plataforma, ¿qué obligación contractual debe existir?",
+        "kind": "choice",
+        "choices": [
+          "Ocultarlo indefinidamente para no alarmar",
+          "Notificar formalmente al cliente dentro de un plazo corto definido (ej. 24 horas) y cooperar en la contención",
+          "Borrar las bitácoras inmediatamente",
+          "Cobrar una multa al cliente"
+        ],
+        "expectedChoiceIndex": 1,
+        "hint": "Permite al cliente cumplir a su vez con autoridades y afectados.",
+        "feedbackOk": "Exacto: la notificación temprana de brechas permite responder a tiempo y cumplir la ley.",
+        "feedbackError": "El proveedor debe estar obligado contractualmente a notificar brechas en un plazo breve definido."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Aceptar términos de servicio genéricos sin revisar jurisdicción, SLA ni propiedad de datos en cargas críticas.",
+      "why": "Puede impedir auditorías, dejar la disponibilidad sin garantías o dificultar migrar fuera del proveedor.",
+      "fix": "Involucra a seguridad y área jurídica antes de contratar servicios críticos."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué significa NDA en contratación informática?",
+      "options": [
+        "Network Device Address",
+        "Acuerdo de No Divulgación / Confidencialidad (Non-Disclosure Agreement)",
+        "Nueva Dirección Asignada",
+        "Nivel de Disponibilidad Anual"
+      ],
+      "correctIndex": 1,
+      "explanation": "Un NDA protege la información confidencial intercambiada entre las partes."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Vendor Lock-in",
+      "definition": "Dependencia excesiva de un proveedor que dificulta técnica o económicamente migrar los datos y servicios a otro."
+    }
+  ],
+  "sources": [
+    {
+      "title": "ISO/IEC 27036 — Cybersecurity — Supplier relationships",
+      "reference": "ISO/IEC 27036",
+      "url": "https://www.iso.org/standard/82800.html",
+      "verified": true
+    }
+  ]
+}

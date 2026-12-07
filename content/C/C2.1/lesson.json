@@ -1,0 +1,97 @@
+{
+  "id": "C2.1",
+  "subject": "C",
+  "title": "Ethernet y ARP",
+  "subtitle": "Observar la resolución ARP (difusión) y el aprendizaje MAC (unidifusión)",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en navegador",
+  "labScenarioId": "lesson-c2-1",
+  "objectives": [
+    "Comprender el formato de dirección MAC (48 bits) y el funcionamiento de ARP.",
+    "Diferenciar tráfico de difusión (FF:FF:FF:FF:FF:FF) y unidifusión en un switch Ethernet.",
+    "Corregir un error de máscara que impide la resolución ARP en el mismo segmento."
+  ],
+  "prerequisites": [
+    "Capas 2 y 3 del modelo OSI (C1.2)."
+  ],
+  "theory": [
+    {
+      "title": "Direcciones MAC y tramas Ethernet (nivel básico)",
+      "level": "basico",
+      "body": "En una red Ethernet local, las tarjetas de red se identifican mediante direcciones MAC de 48 bits (6 octetos en hexadecimal). El switch aprende qué MAC vive en cada puerto leyendo la MAC origen de cada trama que recibe.",
+      "keyPoints": [
+        "Si el switch no conoce la MAC destino, inunda (flooding) por todos los puertos salvo el de origen.",
+        "Una vez aprendida en su tabla CAM/MAC, reenvía en unidifusión solo al puerto correcto."
+      ]
+    },
+    {
+      "title": "Protocolo ARP: de IP a MAC (nivel intermedio)",
+      "level": "intermedio",
+      "body": "Antes de enviar un paquete IP dentro de la LAN, el host necesita la MAC del destino. Envía una petición ARP en broadcast (FF:FF:FF:FF:FF:FF) preguntando '¿Quién tiene la IP X?'. Solo el dueño responde en unidifusión con su MAC.",
+      "keyPoints": [
+        "ARP Request = difusión (todos en la LAN la reciben).",
+        "ARP Reply = unidifusión (solo al solicitante)."
+      ]
+    },
+    {
+      "title": "Por qué una máscara errónea rompe ARP (nivel avanzado)",
+      "level": "avanzado",
+      "body": "El host solo ejecuta ARP para el destino si la operación AND entre IP y máscara coincide con su propia red. Si HOST-2 tiene máscara /26 y HOST-1 está en .10 mientras HOST-2 en .20, ambos siguen en .0/26, pero si la máscara difiere en el rango, uno pensará que el otro es remoto y buscará un gateway inexistente.",
+      "keyPoints": [
+        "El comando arp -a permite inspeccionar la caché ARP del host."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Primer ping entre HOST-1 (192.168.5.10) y HOST-2 (192.168.5.20)",
+    "statement": "Ambos equipos arrancan con la tabla ARP vacía. ¿Qué tramas circulan?",
+    "steps": [
+      { "step": "1. ARP Request", "detail": "HOST-1 envía broadcast FF:FF:FF:FF:FF:FF preguntando por 192.168.5.20.", "result": "SW-LAN aprende MAC de HOST-1 e inunda la petición." },
+      { "step": "2. ARP Reply", "detail": "HOST-2 responde en unidifusión con su MAC.", "result": "SW-LAN aprende MAC de HOST-2 y entrega a HOST-1." },
+      { "step": "3. ICMP Echo", "detail": "HOST-1 envía Echo Request directo a la MAC de HOST-2.", "result": "Tráfico unidifusión sin inundación." }
+    ],
+    "conclusion": "ARP resuelve la MAC por difusión una sola vez; el tráfico siguiente viaja en unidifusión."
+  },
+  "diagrams": [
+    {
+      "title": "ARP Request (difusión) vs ARP Reply (unidifusión)",
+      "caption": "El switch aprende las MACs de origen en ambos sentidos.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 140\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"120\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><rect x=\"30\" y=\"48\" width=\"110\" height=\"40\" rx=\"4\" fill=\"#0284c7\"/><text x=\"55\" y=\"72\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">HOST-1</text><rect x=\"265\" y=\"48\" width=\"110\" height=\"40\" rx=\"4\" fill=\"#475569\"/><text x=\"292\" y=\"72\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">SW-LAN</text><rect x=\"500\" y=\"48\" width=\"110\" height=\"40\" rx=\"4\" fill=\"#059669\"/><text x=\"525\" y=\"72\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">HOST-2</text><text x=\"165\" y=\"38\" fill=\"#fde047\" font-size=\"10\">ARP Request (FF:FF:FF:FF:FF:FF) ──────────→</text><text x=\"185\" y=\"110\" fill=\"#34d399\" font-size=\"10\">←────────── ARP Reply (Unidifusión)</text></svg>"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "HOST-1 (192.168.5.10/24) no logra comunicarse con HOST-2 (192.168.5.20) porque HOST-2 tiene una máscara /26 errónea.",
+    "challenge": "Corrige la máscara de HOST-2 a /24 (255.255.255.0) y verifica el ping desde HOST-1.",
+    "hints": ["En el inspector de HOST-2 selecciona el atajo de máscara /24."],
+    "solutionSummary": "Ambos hosts quedan en 192.168.5.0/24 y el ping unidifusión funciona."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Creer que un switch L2 lee direcciones IP para reenviar tramas.",
+      "why": "Un switch L2 puro solo inspecciona la cabecera Ethernet (MAC origen/destino y etiqueta VLAN).",
+      "fix": "Para cruzar subredes IP distintas se requiere un dispositivo de Capa 3 (router)."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "c21-q1",
+      "prompt": "¿Qué dirección MAC destino usa una petición ARP Request?",
+      "options": ["00:00:00:00:00:00", "FF:FF:FF:FF:FF:FF", "01:00:5E:00:00:01", "La del router"],
+      "correctIndex": 1,
+      "explanation": "FF:FF:FF:FF:FF:FF es la dirección de broadcast Ethernet."
+    }
+  ],
+  "glossary": [
+    { "term": "ARP", "definition": "Address Resolution Protocol: resuelve una IPv4 conocida a su dirección MAC local." }
+  ],
+  "sources": [
+    {
+      "title": "RFC 826 — An Ethernet Address Resolution Protocol",
+      "reference": "IETF RFC 826",
+      "url": "https://datatracker.ietf.org/doc/html/rfc826",
+      "verified": true
+    }
+  ]
+}

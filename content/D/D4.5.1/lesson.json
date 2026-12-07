@@ -1,0 +1,138 @@
+{
+  "id": "D4.5.1",
+  "subject": "D",
+  "title": "Certificados digitales X.509 y PKI",
+  "subtitle": "Cadena de confianza (Root CA -> Intermedia -> Hoja), vigencia temporal y rechazo de certificados vencidos",
+  "support": "N",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación en cryptoLabEngine.ts",
+  "objectives": [
+    "Comprender el rol de la Autoridad Certificadora (CA) y la estructura de un certificado X.509.",
+    "Validar una cadena de certificados verificando emisor, atributo CA y fechas de vigencia (notBefore/notAfter).",
+    "Rechazar automáticamente un certificado vencido o emitido por una entidad no autorizada."
+  ],
+  "prerequisites": [
+    "Criptografía de clave pública y firma digital (D4.2)."
+  ],
+  "theory": [
+    {
+      "title": "El problema de confiar en una clave pública y PKI",
+      "level": "basico",
+      "body": "Cualquiera puede generar un par de claves pública/privada y decir 'soy banco.ejemplo'. Una PKI (Public Key Infrastructure) resuelve esto mediante certificados X.509 (RFC 5280) emitidos por una Autoridad Certificadora (CA) confiable que firma digitalmente la asociación entre una identidad (Subject/SAN) y su clave pública.",
+      "keyPoints": [
+        "Campos esenciales X.509: Subject, Issuer, Public Key, Validity (notBefore, notAfter), Key Usage / Basic Constraints (CA:TRUE/FALSE) y Firma de la CA."
+      ]
+    },
+    {
+      "title": "Validación de cadena de confianza y fechas",
+      "level": "intermedio",
+      "body": "Para validar el certificado hoja (leaf) de un servidor web, el navegador recorre la cadena hasta una CA Raíz confiable incluida en el sistema: 1) Verifica que la fecha actual esté dentro de [notBefore, notAfter] en TODOS los certificados de la cadena; 2) Verifica que el Issuer de cada certificado coincida con el Subject de su padre y que el padre tenga `isCa: true`; 3) Verifica las firmas criptográficas.",
+      "keyPoints": [
+        "Si un certificado intermedio o hoja está vencido (fecha actual > notAfter), toda la cadena debe rechazarse."
+      ]
+    },
+    {
+      "title": "Revocación: CRL y OCSP",
+      "level": "avanzado",
+      "body": "Si una clave privada se ve comprometida antes de su fecha de vencimiento, la CA revoca el certificado publicándolo en una CRL (Lista de Revocación) o respondiendo mediante OCSP / OCSP Stapling.",
+      "keyPoints": [
+        "ACME (ej. Let's Encrypt) automatiza la emisión y renovación de certificados de corta duración (90 días)."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Validación de cadena X.509 con certificado vencido",
+    "statement": "Validamos a fecha 2026-06-01 una cadena [web.lab (notAfter 2025-12-31) -> CA Intermedia (2028) -> Root CA (2035)].",
+    "steps": [
+      {
+        "step": "1. Revisar vigencia de web.lab",
+        "detail": "2026-06-01 > 2025-12-31 (notAfter).",
+        "result": "Certificado web.lab vencido."
+      },
+      {
+        "step": "2. Decisión del validador",
+        "detail": "validateX509Chain(chain, '2026-06-01')",
+        "result": "valid: false -> rechazo inmediato de la cadena."
+      }
+    ],
+    "conclusion": "Aunque las CAs superiores sigan vigentes, un certificado hoja vencido invalida la conexión segura."
+  },
+  "diagrams": [
+    {
+      "title": "Cadena de confianza X.509 (Root -> Intermedia -> Hoja)",
+      "caption": "Cada nivel firma al siguiente y todos deben estar vigentes y no revocados.",
+      "kind": "mermaid",
+      "code": "flowchart TB\n  R[\"Root CA (Autofirmado, isCa=true)\"] -->|\"Firma\"| I[\"CA Intermedia (isCa=true)\"]\n  I -->|\"Firma\"| L[\"Certificado Hoja: web.lab (isCa=false)\"]"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Evalúa las reglas de validación de cadenas de certificados X.509 (implementadas en validateX509Chain).",
+    "tasks": [
+      {
+        "id": "d451-t1",
+        "prompt": "Una cadena tiene Root CA vigente hasta 2035 y CA Intermedia vigente hasta 2030, pero el certificado del servidor venció ayer. ¿Cómo debe responder el validador X.509?",
+        "kind": "choice",
+        "choices": [
+          "Aceptar la cadena porque la Root CA sigue vigente",
+          "Rechazar la cadena porque todo certificado en la ruta debe estar dentro de su periodo de vigencia",
+          "Cambiar la fecha del reloj del cliente",
+          "Ignorar notAfter si usa HTTPS"
+        ],
+        "expectedChoiceIndex": 1,
+        "hint": "La vigencia se comprueba en cada eslabón de la cadena.",
+        "feedbackOk": "Correcto: si cualquier certificado de la cadena está vencido, la validación falla y se rechaza.",
+        "feedbackError": "Todos los certificados de la cadena (hoja, intermedia y raíz) deben estar vigentes en la fecha actual."
+      },
+      {
+        "id": "d451-t2",
+        "prompt": "¿Qué atributo X.509 (Basic Constraints) impide que un certificado común de servidor web firme otros certificados haciéndose pasar por CA?",
+        "kind": "choice",
+        "choices": [
+          "isCa = false (CA:FALSE)",
+          "notBefore",
+          "Puerto TCP 443",
+          "Serial Number"
+        ],
+        "expectedChoiceIndex": 0,
+        "hint": "Restringe qué certificados tienen permiso para emitir otros.",
+        "feedbackOk": "Exacto: Basic Constraints CA:FALSE prohíbe usar un certificado final como Autoridad Certificadora.",
+        "feedbackError": "La extensión Basic Constraints (CA:TRUE/FALSE) controla si un certificado puede actuar como CA."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Deshabilitar la verificación de certificados en clientes o scripts (ej. `verify=False` o `-k`) para evitar errores de certificado vencido.",
+      "why": "Deja la conexión TLS completamente indefensa ante ataques de intermediario (MitM) con cualquier certificado falso.",
+      "fix": "Renueva los certificados antes de vencer e instala las CAs confiables correctas."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué estándar del IETF especifica el perfil de certificados X.509 v3 para Internet?",
+      "options": [
+        "RFC 5280",
+        "RFC 791",
+        "RFC 1918",
+        "RFC 3550"
+      ],
+      "correctIndex": 0,
+      "explanation": "RFC 5280 define el perfil X.509 PKI y CRL para Internet."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "PKI (Public Key Infrastructure)",
+      "definition": "Conjunto de roles, políticas, hardware y software para crear, gestionar, distribuir y revocar certificados digitales."
+    }
+  ],
+  "sources": [
+    {
+      "title": "RFC 5280 — Internet X.509 Public Key Infrastructure Certificate and Certificate Revocation List (CRL) Profile",
+      "reference": "IETF RFC 5280",
+      "url": "https://datatracker.ietf.org/doc/html/rfc5280",
+      "verified": true
+    }
+  ]
+}

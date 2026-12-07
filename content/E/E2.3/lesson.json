@@ -1,0 +1,147 @@
+{
+  "id": "E2.3",
+  "subject": "E",
+  "title": "FTTH y presupuesto óptico en redes PON",
+  "subtitle": "Componentes OLT, divisor pasivo (splitter) y ONT, con cálculo de pérdida y margen óptico",
+  "support": "N",
+  "implementationLevel": "didactic-simulation",
+  "implementationLabel": "Simulación didáctica + actividad evaluable",
+  "objectives": [
+    "Identificar los elementos de una red óptica pasiva (OLT, ODN con splitters y ONT).",
+    "Calcular la atenuación total del enlace sumando fibra, divisores ópticos, empalmes y conectores.",
+    "Verificar que la potencia recibida en la ONT mantenga un margen positivo sobre su sensibilidad."
+  ],
+  "prerequisites": [
+    "Concepto básico de decibelios (dB) y potencia óptica en dBm."
+  ],
+  "theory": [
+    {
+      "title": "Arquitectura GPON / XGS-PON",
+      "level": "basico",
+      "body": "Una red FTTH PON (Passive Optical Network) parte de una OLT (Optical Line Terminal) en la central, viaja por una sola fibra alimentadora y se divide mediante divisores ópticos pasivos (splitters 1:16, 1:32, 1:64) sin alimentación eléctrica en calle hasta la ONT (Optical Network Terminal) del usuario.",
+      "keyPoints": [
+        "GPON (ITU-T G.984) ofrece ~2.488 Gbps bajada / 1.244 Gbps subida compartidos.",
+        "Usa WDM en la misma fibra: 1490 nm bajada y 1310 nm subida."
+      ]
+    },
+    {
+      "title": "Presupuesto de potencia óptica (Optical Power Budget)",
+      "level": "intermedio",
+      "body": "Para que la ONT sincronice sin errores, la potencia recibida (P_rx = P_tx_OLT - Perdidas_totales) debe superar la sensibilidad mínima del receptor (por ejemplo -28 dBm en clase B+). Cada elemento suma pérdida en dB: splitter 1:32 (~17.0 dB), fibra a 1310 nm (~0.35 dB/km) o 1490 nm (~0.25 dB/km), conectores (~0.5 dB c/u) y empalmes (~0.1 dB c/u).",
+      "keyPoints": [
+        "Un splitter 1:2 pierde ~3.5 dB; cada duplicación de puertos suma ~3.0-3.5 dB adicionales (1:4 ~7 dB, 1:8 ~10.5 dB, 1:16 ~14 dB, 1:32 ~17 dB).",
+        "Siempre exige un margen de seguridad positivo (ideal >= 3 dB) para envejecimiento y reparaciones."
+      ]
+    },
+    {
+      "title": "Clases ópticas y división en cascada",
+      "level": "avanzado",
+      "body": "Las ópticas GPON Clase B+ soportan hasta 28 dB de presupuesto de atenuación; Clase C+ alcanza 32 dB permitiendo mayores distancias (hasta 20 km) o razones de división 1:64 combinando splitters 1:8 en cascada.",
+      "keyPoints": [
+        "Medir con medidor de potencia óptica (OPM) y OTDR valida que no existan macrocurvaturas excesivas."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Cálculo de presupuesto óptico GPON a 10 km",
+    "statement": "Una OLT transmite a +3 dBm. La ruta tiene 10 km de fibra a 0.35 dB/km, un splitter 1:32 (17.0 dB), 4 conectores (0.5 dB c/u) y 4 empalmes (0.1 dB c/u). La sensibilidad de la ONT es -28 dBm. ¿Hay margen positivo?",
+    "steps": [
+      {
+        "step": "1. Sumar pérdidas de la red óptica (ODN)",
+        "detail": "Fibra: 10 x 0.35 = 3.5 dB; Splitter 1:32 = 17.0 dB; Conectores: 4 x 0.5 = 2.0 dB; Empalmes: 4 x 0.1 = 0.4 dB.",
+        "result": "Pérdida total = 22.9 dB"
+      },
+      {
+        "step": "2. Calcular potencia recibida y margen",
+        "detail": "P_rx = +3 - 22.9 = -19.9 dBm. Margen = -19.9 - (-28.0)",
+        "result": "+8.1 dB de margen positivo (enlace viable)"
+      }
+    ],
+    "conclusion": "Con +8.1 dB sobre la sensibilidad mínima (-28 dBm), el enlace FTTH opera con holgura."
+  },
+  "diagrams": [
+    {
+      "title": "Cadena de presupuesto óptico en red PON",
+      "caption": "Pérdidas acumuladas desde la OLT hasta la ONT pasando por el divisor pasivo.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 160\" xmlns=\"http://www.w3.org/2000/svg\">\n  <rect x=\"8\" y=\"8\" width=\"624\" height=\"144\" rx=\"10\" fill=\"#0f172a\" stroke=\"#334155\"/>\n  <rect x=\"24\" y=\"48\" width=\"96\" height=\"52\" rx=\"6\" fill=\"#2563eb\"/>\n  <text x=\"46\" y=\"72\" fill=\"#fff\" font-size=\"12\" font-weight=\"bold\">OLT</text>\n  <text x=\"36\" y=\"89\" fill=\"#dbeafe\" font-size=\"10\">Tx: +3 dBm</text>\n  <line x1=\"120\" y1=\"74\" x2=\"235\" y2=\"74\" stroke=\"#38bdf8\" stroke-width=\"3\"/>\n  <text x=\"134\" y=\"64\" fill=\"#cbd5e1\" font-size=\"10\">Fibra 10 km (-3.5 dB)</text>\n  <polygon points=\"235,44 315,74 235,104\" fill=\"#f59e0b\"/>\n  <text x=\"240\" y=\"78\" fill=\"#0f172a\" font-size=\"11\" font-weight=\"bold\">1:32</text>\n  <text x=\"240\" y=\"122\" fill=\"#fcd34d\" font-size=\"10\">Splitter (-17 dB)</text>\n  <line x1=\"315\" y1=\"74\" x2=\"470\" y2=\"74\" stroke=\"#38bdf8\" stroke-width=\"3\"/>\n  <text x=\"330\" y=\"64\" fill=\"#cbd5e1\" font-size=\"10\">Con./Emp. (-2.4 dB)</text>\n  <rect x=\"470\" y=\"48\" width=\"136\" height=\"52\" rx=\"6\" fill=\"#10b981\"/>\n  <text x=\"518\" y=\"70\" fill=\"#0f172a\" font-size=\"12\" font-weight=\"bold\">ONT</text>\n  <text x=\"482\" y=\"88\" fill=\"#0f172a\" font-size=\"10\">Rx: -19.9 dBm (&gt; -28)</text>\n</svg>"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Calcula el presupuesto óptico para un enlace FTTH donde la OLT transmite a +2 dBm, la fibra de 8 km pierde 0.35 dB/km, hay un splitter 1:16 (14.0 dB), y conectores/empalmes suman 2.2 dB en total. La sensibilidad mínima de la ONT es -28 dBm.",
+    "tasks": [
+      {
+        "id": "e23-t1",
+        "prompt": "¿Cuál es la pérdida total del enlace óptico en dB?",
+        "kind": "number",
+        "expectedNumber": 19,
+        "tolerance": 0.2,
+        "unit": "dB",
+        "hint": "Suma (8 x 0.35) + 14.0 + 2.2.",
+        "feedbackOk": "Correcto: 2.8 + 14.0 + 2.2 = 19.0 dB de pérdida total.",
+        "feedbackError": "Calcula: fibra = 8 x 0.35 = 2.8 dB; más splitter 14.0 dB; más conectores/empalmes 2.2 dB."
+      },
+      {
+        "id": "e23-t2",
+        "prompt": "Con Tx = +2 dBm y pérdida de 19.0 dB, ¿qué potencia en dBm llega a la ONT (usa signo negativo, ej. -17)?",
+        "kind": "number",
+        "expectedNumber": -17,
+        "tolerance": 0.2,
+        "unit": "dBm",
+        "hint": "Resta la pérdida total de la potencia de transmisión: 2 - 19.",
+        "feedbackOk": "Exacto: +2 - 19 = -17 dBm.",
+        "feedbackError": "P_rx = +2 dBm - 19.0 dB = -17 dBm."
+      },
+      {
+        "id": "e23-t3",
+        "prompt": "Comparando -17 dBm recibidos contra la sensibilidad mínima de -28 dBm, ¿cuál es el margen positivo en dB?",
+        "kind": "number",
+        "expectedNumber": 11,
+        "tolerance": 0.2,
+        "unit": "dB",
+        "hint": "Calcula (-17) - (-28).",
+        "feedbackOk": "Correcto: +11 dB de margen positivo, enlace saludable.",
+        "feedbackError": "El margen es la diferencia por encima de -28 dBm: -17 - (-28) = 11 dB."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Olvidar incluir la pérdida de inserción del splitter en el cálculo.",
+      "why": "El divisor pasivo representa la mayor parte de la atenuación (14 a 20 dB) en PON.",
+      "fix": "Verifica siempre el factor de división (1:16, 1:32, 1:64) antes de sumar el resto."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Por qué se llama Red Óptica Pasiva (PON)?",
+      "options": [
+        "Porque la ONT no usa electricidad",
+        "Porque entre la OLT y las ONT solo hay fibra y divisores pasivos sin energía eléctrica en planta externa",
+        "Porque solo transmite en un sentido",
+        "Porque no usa longitudes de onda láser"
+      ],
+      "correctIndex": 1,
+      "explanation": "La red de distribución óptica (ODN) emplea únicamente elementos pasivos sin alimentación eléctrica en calle."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "OLT (Optical Line Terminal)",
+      "definition": "Equipo activo en la central del operador que origina y controla la red PON."
+    },
+    {
+      "term": "ONT (Optical Network Terminal)",
+      "definition": "Equipo terminal óptico instalado en el domicilio del usuario."
+    }
+  ],
+  "sources": [
+    {
+      "title": "ITU-T Recommendation G.984.2 — Gigabit-capable Passive Optical Networks (GPON): Physical Media Dependent (PMD) layer",
+      "reference": "ITU-T G.984.2",
+      "url": "https://www.itu.int/rec/T-REC-G.984.2",
+      "verified": true
+    }
+  ]
+}

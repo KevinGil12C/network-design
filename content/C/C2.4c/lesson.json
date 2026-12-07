@@ -1,0 +1,97 @@
+{
+  "id": "C2.4c",
+  "subject": "C",
+  "title": "VLAN y troncales 802.1Q",
+  "subtitle": "Dos VLAN sobre un enlace troncal: misma VLAN comunica, distinta no sin router",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en navegador",
+  "labScenarioId": "lesson-c2-4c",
+  "objectives": [
+    "Comprender cómo una VLAN divide un switch físico en múltiples dominios de broadcast.",
+    "Distinguir puertos de acceso (untagged) y puertos troncales 802.1Q (tagged).",
+    "Configurar una troncal entre dos switches y verificar el aislamiento entre VLAN 10 y VLAN 20."
+  ],
+  "prerequisites": [
+    "Ethernet y funcionamiento básico de un switch L2 (C2.1)."
+  ],
+  "theory": [
+    {
+      "title": "Qué es una VLAN (nivel básico)",
+      "level": "basico",
+      "body": "Una VLAN (Virtual LAN) segmenta lógicamente un switch físico en redes independientes de Capa 2. Dos equipos en VLANs distintas están aislados aunque compartan el mismo switch o incluso la misma subred IP.",
+      "keyPoints": [
+        "Cada VLAN forma su propio dominio de broadcast.",
+        "Los puertos de usuarios finales van en modo access asignados a una sola VLAN."
+      ]
+    },
+    {
+      "title": "Etiquetado IEEE 802.1Q en enlaces troncales (nivel intermedio)",
+      "level": "intermedio",
+      "body": "Para transportar múltiples VLANs por un único cable entre switches, el puerto se configura en modo trunk. El estándar IEEE 802.1Q inserta una etiqueta de 4 bytes en la trama Ethernet con el identificador de VLAN (12 bits, 1–4094).",
+      "keyPoints": [
+        "Sin trunk, las tramas de distintas VLANs no cruzan correctamente entre switches.",
+        "La VLAN nativa viaja sin etiqueta (por defecto VLAN 1)."
+      ]
+    },
+    {
+      "title": "Comunicación entre VLANs (nivel avanzado)",
+      "level": "avanzado",
+      "body": "Como cada VLAN es un dominio L2 aislado, un host de la VLAN 10 nunca puede comunicarse con uno de la VLAN 20 directamente por Capa 2. Para comunicarlas hace falta un router o switch L3 (enrutamiento inter-VLAN).",
+      "keyPoints": [
+        "Aislamiento L2 por diseño: reduce superficie de ataque y ruido de broadcast."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Dos pisos conectados por un enlace troncal",
+    "statement": "SW-PISO1 tiene PC-DOC1 (VLAN 10) y PC-INV (VLAN 20); SW-PISO2 tiene PC-DOC2 (VLAN 10).",
+    "steps": [
+      { "step": "1. Puertos de acceso", "detail": "Fa0/1 en VLAN 10 y Fa0/2 en VLAN 20.", "result": "Tráfico etiquetado internamente." },
+      { "step": "2. Enlace troncal", "detail": "Gi0/1 en ambos switches se configura en modo trunk.", "result": "VLAN 10 cruza de SW-PISO1 a SW-PISO2." },
+      { "step": "3. Resultado", "detail": "PC-DOC1 ↔ PC-DOC2 responde; PC-DOC1 ↔ PC-INV falla.", "result": "Segmentación L2 comprobada" }
+    ],
+    "conclusion": "La troncal transporta múltiples VLAN manteniendo el aislamiento entre ellas."
+  },
+  "diagrams": [
+    {
+      "title": "Troncal 802.1Q entre SW-PISO1 y SW-PISO2",
+      "caption": "VLAN 10 y VLAN 20 viajan etiquetadas por el mismo enlace físico sin mezclarse.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 150\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"130\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><rect x=\"24\" y=\"25\" width=\"110\" height=\"32\" rx=\"4\" fill=\"#0284c7\"/><text x=\"34\" y=\"45\" fill=\"#fff\" font-size=\"10\">PC-DOC1 (V10)</text><rect x=\"24\" y=\"92\" width=\"110\" height=\"32\" rx=\"4\" fill=\"#d97706\"/><text x=\"34\" y=\"112\" fill=\"#fff\" font-size=\"10\">PC-INV (V20)</text><rect x=\"190\" y=\"52\" width=\"100\" height=\"44\" rx=\"4\" fill=\"#334155\"/><text x=\"210\" y=\"78\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">SW-PISO1</text><line x1=\"290\" y1=\"74\" x2=\"380\" y2=\"74\" stroke=\"#38bdf8\" stroke-width=\"4\"/><text x=\"296\" y=\"62\" fill=\"#38bdf8\" font-size=\"10\">Trunk 802.1Q</text><rect x=\"380\" y=\"52\" width=\"100\" height=\"44\" rx=\"4\" fill=\"#334155\"/><text x=\"400\" y=\"78\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">SW-PISO2</text><rect x=\"515\" y=\"25\" width=\"105\" height=\"32\" rx=\"4\" fill=\"#0284c7\"/><text x=\"525\" y=\"45\" fill=\"#fff\" font-size=\"10\">PC-DOC2 (V10)</text><line x1=\"134\" y1=\"41\" x2=\"190\" y2=\"65\" stroke=\"#94a3b8\" stroke-width=\"2\"/><line x1=\"134\" y1=\"108\" x2=\"190\" y2=\"85\" stroke=\"#94a3b8\" stroke-width=\"2\"/><line x1=\"480\" y1=\"65\" x2=\"515\" y2=\"41\" stroke=\"#94a3b8\" stroke-width=\"2\"/></svg>"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "El puerto Gi0/1 de SW-PISO1 está configurado en modo access en vez de trunk, impidiendo que PC-DOC1 alcance a PC-DOC2.",
+    "challenge": "Cambia el puerto Gi0/1 de SW-PISO1 a modo trunk y comprueba que PC-DOC1 comunica con PC-DOC2 pero no con PC-INV.",
+    "hints": ["En el inspector de SW-PISO1 cambia el modo de Gi0/1 de 'access' a 'trunk'."],
+    "solutionSummary": "PC-DOC1 y PC-DOC2 se comunican en VLAN 10 mientras PC-INV (VLAN 20) permanece aislado."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Dejar un extremo del enlace entre switches en modo access.",
+      "why": "Un puerto access solo pasa una VLAN sin etiqueta y bloquea las demás.",
+      "fix": "Configura ambos extremos del enlace entre switches en modo trunk."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "c24c-q1",
+      "prompt": "¿Cuántos bytes añade la etiqueta IEEE 802.1Q a una trama Ethernet?",
+      "options": ["2 bytes", "4 bytes", "8 bytes", "20 bytes"],
+      "correctIndex": 1,
+      "explanation": "La etiqueta 802.1Q mide 4 bytes (incluye TPID 0x8100 y VID de 12 bits)."
+    }
+  ],
+  "glossary": [
+    { "term": "Trunk (Troncal)", "definition": "Enlace configurado para transportar tráfico etiquetado de múltiples VLANs." }
+  ],
+  "sources": [
+    {
+      "title": "IEEE 802.1Q — Bridges and Bridged Networks",
+      "reference": "IEEE 802.1Q",
+      "url": "https://standards.ieee.org/",
+      "verified": true
+    }
+  ]
+}

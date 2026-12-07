@@ -1,0 +1,114 @@
+{
+  "id": "B2.4",
+  "subject": "B",
+  "title": "Planificación y ruta crítica",
+  "subtitle": "Construir un cronograma con dependencias y calcular la ruta crítica (CPM)",
+  "support": "G",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada de cálculo CPM",
+  "objectives": [
+    "Modelar tareas de un proyecto de red con sus duraciones y dependencias (predecesoras).",
+    "Calcular la duración mínima total del proyecto mediante la ruta crítica.",
+    "Identificar qué tareas tienen holgura cero (si se retrasan, retrasan toda la entrega)."
+  ],
+  "prerequisites": [
+    "Fases de un proyecto Top-Down (B1.1)."
+  ],
+  "theory": [
+    {
+      "title": "Dependencias entre tareas de red (nivel básico)",
+      "level": "basico",
+      "body": "No puedes montar switches en el rack antes de que llegue el rack ni probar conectividad antes de cablear. Las tareas tienen predecesoras obligatorias, mientras otras pueden ejecutarse en paralelo (ej. configurar routers en laboratorio mientras se tiende cableado en piso).",
+      "keyPoints": [
+        "La duración total del proyecto la marca la cadena más larga de tareas dependientes, no la suma de todas las tareas."
+      ]
+    },
+    {
+      "title": "Método de la Ruta Crítica (CPM) (nivel intermedio)",
+      "level": "intermedio",
+      "body": "La ruta crítica es el camino de mayor duración desde el inicio hasta el fin del proyecto. Cualquier retraso en una tarea crítica retrasa la fecha final; las tareas fuera de la ruta crítica tienen holgura (slack).",
+      "keyPoints": [
+        "Holgura = Inicio tardío - Inicio temprano (0 en tareas críticas)."
+      ]
+    },
+    {
+      "title": "Gestión de riesgos sobre la ruta crítica (nivel avanzado)",
+      "level": "avanzado",
+      "body": "En proyectos de infraestructura, la compra/importación de equipos o la instalación del enlace del ISP suelen estar en la ruta crítica. Adelantar esas órdenes evita tiempos muertos.",
+      "keyPoints": [
+        "Vigila diariamente las tareas con holgura 0."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Cronograma de migración de sede",
+    "statement": "A: Diseño (2d) → B: Cableado (5d, tras A) y C: Config en lab (3d, tras A) → D: Pruebas finales (2d, tras B y C).",
+    "steps": [
+      { "step": "1. Camino A→B→D", "detail": "2 + 5 + 2", "result": "9 días." },
+      { "step": "2. Camino A→C→D", "detail": "2 + 3 + 2", "result": "7 días (holgura de C = 2 días)." }
+    ],
+    "conclusion": "La ruta crítica es A → B → D con duración total de 9 días."
+  },
+  "diagrams": [
+    {
+      "title": "Grafo CPM de dependencias",
+      "caption": "La ruta crítica (A → B → D = 9 días) determina el plazo mínimo.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 140\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"120\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><rect x=\"24\" y=\"50\" width=\"110\" height=\"40\" rx=\"4\" fill=\"#dc2626\"/><text x=\"38\" y=\"74\" fill=\"#fff\" font-size=\"10\" font-weight=\"bold\">A: Diseño (2d)</text><rect x=\"210\" y=\"24\" width=\"170\" height=\"36\" rx=\"4\" fill=\"#dc2626\"/><text x=\"226\" y=\"46\" fill=\"#fff\" font-size=\"10\" font-weight=\"bold\">B: Cableado (5d)</text><rect x=\"210\" y=\"80\" width=\"170\" height=\"36\" rx=\"4\" fill=\"#334155\"/><text x=\"226\" y=\"102\" fill=\"#cbd5e1\" font-size=\"10\">C: Config Lab (3d)</text><rect x=\"460\" y=\"50\" width=\"150\" height=\"40\" rx=\"4\" fill=\"#dc2626\"/><text x=\"474\" y=\"74\" fill=\"#fff\" font-size=\"10\" font-weight=\"bold\">D: Pruebas (2d)</text><line x1=\"134\" y1=\"65\" x2=\"210\" y2=\"42\" stroke=\"#ef4444\" stroke-width=\"2\"/><line x1=\"134\" y1=\"75\" x2=\"210\" y2=\"98\" stroke=\"#64748b\" stroke-width=\"2\"/><line x1=\"380\" y1=\"42\" x2=\"460\" y2=\"65\" stroke=\"#ef4444\" stroke-width=\"2\"/><line x1=\"380\" y1=\"98\" x2=\"460\" y2=\"75\" stroke=\"#64748b\" stroke-width=\"2\"/></svg>"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Calcula la duración y la ruta crítica para el proyecto planteado.",
+    "tasks": [
+      {
+        "id": "b24-t1",
+        "prompt": "En el proyecto: A (3 días) → en paralelo B (6 días) y C (4 días) → D (2 días tras B y C). ¿Cuál es la duración mínima total en días?",
+        "kind": "number",
+        "expectedNumber": 11,
+        "tolerance": 0,
+        "unit": "días",
+        "hint": "Toma la rama más larga entre B y C: 3 + max(6, 4) + 2.",
+        "feedbackOk": "Correcto: 3 + 6 + 2 = 11 días.",
+        "feedbackError": "Incorrecto: la rama crítica es A(3) + B(6) + D(2) = 11 días."
+      },
+      {
+        "id": "b24-t2",
+        "prompt": "En ese mismo proyecto, ¿cuántos días de holgura tiene la tarea C (4 días) respecto a B (6 días)?",
+        "kind": "number",
+        "expectedNumber": 2,
+        "tolerance": 0,
+        "unit": "días",
+        "hint": "6 - 4 = 2 días.",
+        "feedbackOk": "Correcto: C tiene 2 días de holgura.",
+        "feedbackError": "Incorrecto: la diferencia entre 6 y 4 días es 2 días de holgura."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Sumar la duración de todas las tareas incluso cuando corren en paralelo.",
+      "why": "Sobreestima el plazo real del proyecto.",
+      "fix": "Usa la ruta más larga del grafo de dependencias."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "b24-q1",
+      "prompt": "¿Qué holgura tienen las tareas que pertenecen a la ruta crítica?",
+      "options": ["0 días", "1 día", "La mitad del proyecto", "Infinita"],
+      "correctIndex": 0,
+      "explanation": "Toda tarea en la ruta crítica tiene holgura cero."
+    }
+  ],
+  "glossary": [
+    { "term": "Ruta crítica", "definition": "Secuencia de tareas dependientes de mayor duración que define el tiempo mínimo del proyecto." }
+  ],
+  "sources": [
+    {
+      "title": "PMI / ISO 21502 — Project, programme and portfolio management (Scheduling)",
+      "reference": "ISO 21502",
+      "url": "https://www.iso.org/",
+      "verified": true
+    }
+  ]
+}

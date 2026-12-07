@@ -1,0 +1,138 @@
+{
+  "id": "D5.1.4",
+  "subject": "D",
+  "title": "Filtrado de contenidos web por rol y categoría",
+  "subtitle": "Políticas de navegación segura (proxy/DNS filtering), bloqueo de malware y permisos diferenciados",
+  "support": "N",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación en securityDefenseEngine.ts",
+  "objectives": [
+    "Definir políticas de filtrado web basadas en rol de usuario (estudiante, docente, administrador) y categoría del sitio.",
+    "Bloquear categorías de riesgo (malware, phishing) de forma transversal para todos los roles.",
+    "Validar excepciones y reglas diferenciadas sin afectar recursos educativos o laborales."
+  ],
+  "prerequisites": [
+    "Protocolos HTTP/HTTPS y DNS."
+  ],
+  "theory": [
+    {
+      "title": "Qué es el filtrado de contenidos web",
+      "level": "basico",
+      "body": "El filtrado web inspecciona peticiones DNS o HTTP/HTTPS (SNI/URL) y clasifica los destinos en categorías (educativo, noticias, redes sociales, streaming, malware/phishing). Permite aplicar la política de uso aceptable de la organización.",
+      "keyPoints": [
+        "Las categorías de malware y phishing deben estar bloqueadas para absolutamente todos los roles sin excepción."
+      ]
+    },
+    {
+      "title": "Políticas basadas en rol (RBAC Web)",
+      "level": "intermedio",
+      "body": "En una institución educativa o empresa, los permisos varían según el perfil: por ejemplo, en `checkWebFilterPolicy`, todos acceden a sitios educativos; `estudiante` tiene restringidas las redes sociales en horario escolar; `docente` y `admin` tienen acceso autorizado salvo categorías maliciosas.",
+      "keyPoints": [
+        "El filtrado basado en identidad (integrado con directorio/RADIUS) evita depender solo de IPs cambiantes."
+      ]
+    },
+    {
+      "title": "Evasión mediante DNS cifrado y mitigación",
+      "level": "avanzado",
+      "body": "Si los equipos usan servidores DNS públicos externos por DoH/DoT, pueden evadir filtros DNS locales. Por ello, los firewalls corporativos redirigen o restringen consultas DNS hacia el resolvedor interno y bloquean proxies anónimos no autorizados.",
+      "keyPoints": [
+        "Documenta un canal ágil para revisar falsos bloqueos en sitios educativos legítimos."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Evaluación de política web por rol en checkWebFilterPolicy",
+    "statement": "Comprobamos: 1) estudiante -> educativo; 2) estudiante -> redes-sociales; 3) admin -> malware.",
+    "steps": [
+      {
+        "step": "1. Estudiante a sitio educativo",
+        "detail": "checkWebFilterPolicy('estudiante', 'educativo')",
+        "result": "allowed: true."
+      },
+      {
+        "step": "2. Estudiante a redes sociales y Admin a malware",
+        "detail": "estudiante/redes-sociales -> allowed: false; admin/malware -> allowed: false.",
+        "result": "Política diferenciada y bloqueo global de malware verificados."
+      }
+    ],
+    "conclusion": "La política protege contra amenazas sin bloquear herramientas educativas."
+  },
+  "diagrams": [
+    {
+      "title": "Decisión de filtrado web por rol y categoría",
+      "caption": "Malware bloqueado siempre; redes sociales restringidas para estudiantes.",
+      "kind": "mermaid",
+      "code": "flowchart TB\n  REQ[\"Petición Web (Rol, Categoría)\"] --> MAL{\"¿Malware?\"}\n  MAL -->|\"Sí\"| DENY[\"DENY (Todos)\"]\n  MAL -->|\"No\"| EST{\"¿Estudiante + Redes?\"}\n  EST -->|\"Sí\"| DENY\n  EST -->|\"No\"| ALLOW[\"ALLOW\"]"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Verifica las decisiones de la política de filtrado web implementada en checkWebFilterPolicy.",
+    "tasks": [
+      {
+        "id": "d514-t1",
+        "prompt": "Según la política estándar, ¿debe un usuario con rol 'admin' tener permitido el acceso a sitios clasificados como 'malware'?",
+        "kind": "choice",
+        "choices": [
+          "Sí, porque es administrador",
+          "No, la categoría malware se bloquea para todos los roles sin excepción",
+          "Solo si usa navegador incógnito",
+          "Sí, los viernes"
+        ],
+        "expectedChoiceIndex": 1,
+        "hint": "El riesgo de malware afecta a toda la red sin importar el cargo.",
+        "feedbackOk": "Correcto: la categoría malware se bloquea transversalmente para todos los roles.",
+        "feedbackError": "Ningún rol debe tener acceso libre a categorías de malware."
+      },
+      {
+        "id": "d514-t2",
+        "prompt": "Un estudiante solicita acceso a un portal de categoría 'educativo' y luego a 'redes-sociales'. ¿Qué decide la política?",
+        "kind": "choice",
+        "choices": [
+          "Permite educativo y bloquea redes-sociales para el rol estudiante",
+          "Bloquea ambos",
+          "Permite ambos",
+          "Bloquea educativo y permite redes-sociales"
+        ],
+        "expectedChoiceIndex": 0,
+        "hint": "Aplica restricción por rol manteniendo el acceso al material de estudio.",
+        "feedbackOk": "Exacto: permite educativo y restringe redes sociales al rol estudiante.",
+        "feedbackError": "El filtrado por rol autoriza sitios educativos y restringe redes sociales a estudiantes."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Usar listas negras manuales dominio por dominio en lugar de categorías dinámicas.",
+      "why": "Es imposible mantener manualmente millones de dominios nuevos cada día.",
+      "fix": "Emplea listas categorizadas actualizadas y bloqueo por reputación/amenaza."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué campo del saludo TLS (ClientHello) permite a un proxy/firewall identificar el dominio HTTPS destino sin descifrar el contenido?",
+      "options": [
+        "TTL",
+        "SNI (Server Name Indication)",
+        "MAC origen",
+        "Puerto origen"
+      ],
+      "correctIndex": 1,
+      "explanation": "El campo SNI indica el nombre de host solicitado al iniciar TLS."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "RBAC (Role-Based Access Control)",
+      "definition": "Control de acceso basado en roles organizacionales en lugar de permisos individuales aislados."
+    }
+  ],
+  "sources": [
+    {
+      "title": "RFC 6066 — Transport Layer Security (TLS) Extensions: Server Name Indication (SNI)",
+      "reference": "IETF RFC 6066",
+      "url": "https://datatracker.ietf.org/doc/html/rfc6066",
+      "verified": true
+    }
+  ]
+}

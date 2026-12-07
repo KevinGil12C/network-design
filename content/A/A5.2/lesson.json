@@ -1,0 +1,113 @@
+{
+  "id": "A5.2",
+  "subject": "A",
+  "title": "Gestión operativa y segmentación de redes IoT",
+  "subtitle": "Aislamiento de sensores en VLAN IoT dedicada, firewall hacia administración y vigilancia de desconexiones",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en motor propio",
+  "labScenarioId": "lesson-a5-2",
+  "objectives": [
+    "Segmentar dispositivos IoT en una VLAN dedicada (ej. VLAN 60) separada de usuarios y administración.",
+    "Aplicar reglas de firewall para impedir que un sensor comprometido alcance la red de administración.",
+    "Supervisar el estado de sensores mediante monitoreo periódico detectando nodos desconectados."
+  ],
+  "prerequisites": [
+    "Segmentación por VLANs (A1.2), firewall (A1.6) y polling SNMP (A4.3)."
+  ],
+  "theory": [
+    {
+      "title": "Por qué aislar los dispositivos IoT",
+      "level": "basico",
+      "body": "Muchos sensores, cámaras y controladores IoT ejecutan firmware embebido difícil de actualizar y con credenciales débiles. Si comparten la misma VLAN que servidores o equipos de administración, un atacante que comprometa un sensor obtiene acceso lateral inmediato a toda la red.",
+      "keyPoints": [
+        "Regla de oro: VLAN IoT dedicada (ej. VLAN 60) + filtrado estricto en el gateway."
+      ]
+    },
+    {
+      "title": "Control de tráfico entre VLAN IoT y Administración",
+      "level": "intermedio",
+      "body": "En el router/gateway R-IOT-GW se habilita el firewall bloqueando cualquier tráfico originado en la subred IoT (10.60.0.0/24) hacia la subred de Administración (10.99.0.0/24), permitiendo únicamente que los sensores reporten hacia el colector o gateway autorizado.",
+      "keyPoints": [
+        "El monitoreo de salud (heartbeat MQTT o polling SNMP) permite saber en segundos qué sensor dejó de responder."
+      ]
+    },
+    {
+      "title": "Inventario y ciclo de vida de sensores",
+      "level": "avanzado",
+      "body": "Cada sensor gestionado debe tener registro de ubicación física, dirección MAC/IP reservada, versión de firmware y alerta automática si supera un umbral de inactividad (ej. 60–120 s sin telemetría).",
+      "keyPoints": [
+        "El filtrado por puerto (802.1X / MAB) evita que alguien desconecte un sensor y conecte un portátil no autorizado en el mismo cable."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Aislamiento y vigilancia de SENSOR-TEMP-1 y SENSOR-HUM-2",
+    "statement": "SW-IOT tiene los sensores en VLAN 1 y R-IOT-GW tiene el firewall apagado. SENSOR-HUM-2 está desconectado.",
+    "steps": [
+      {
+        "step": "1. Mover puertos a VLAN 60 (IOT-SENSORES)",
+        "detail": "Crear VLAN 60 en SW-IOT y asignar Fa0/1 y Fa0/2 a VLAN 60.",
+        "result": "Sensores aislados en capa 2."
+      },
+      {
+        "step": "2. Activar firewall y verificar alerta",
+        "detail": "Habilitar firewall en R-IOT-GW bloqueando 10.60.0.0/24 -> 10.99.0.0/24; polling detecta caída de SENSOR-HUM-2.",
+        "result": "Red IoT segura y desconexión detectada."
+      }
+    ],
+    "conclusion": "La combinación de VLAN 60 + firewall + monitoreo protege la red corporativa y vigila cada sensor."
+  },
+  "diagrams": [
+    {
+      "title": "Segmentación IoT en VLAN 60 con bloqueo hacia Administración",
+      "caption": "Sensores aislados en SW-IOT y vigilados ante desconexiones.",
+      "kind": "mermaid",
+      "code": "flowchart TB\n  R[\"R-IOT-GW (Firewall DENY -> 10.99.0.0/24)\"] --> SW[\"SW-IOT (VLAN 60)\"]\n  SW --> S1[\"SENSOR-TEMP-1 (UP)\"]\n  SW -.->|\"Desconectado -> Alerta\"| S2[\"SENSOR-HUM-2 (DOWN)\"]"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "Los sensores están en VLAN 1 y el firewall de R-IOT-GW está deshabilitado, mientras SENSOR-HUM-2 perdió enlace.",
+    "challenge": "Crea la VLAN 60 en SW-IOT asignándole ambos puertos de sensor, y activa el firewall en R-IOT-GW bloqueando tráfico de 10.60.0.0/24 hacia 10.99.0.0/24.",
+    "hints": [
+      "En SW-IOT crea VLAN 60 (IOT-SENSORES) y asigna Fa0/1 y Fa0/2 a VLAN 60.",
+      "En R-IOT-GW activa firewallEnabled y agrega regla deny de 10.60.0.0/24 a 10.99.0.0/24."
+    ],
+    "solutionSummary": "Configura VLAN 60 en SW-IOT, activa bloqueo hacia 10.99.0.0/24 en R-IOT-GW y valida detección de SENSOR-HUM-2."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Conectar cámaras y sensores IoT directamente a la red corporativa de servidores.",
+      "why": "Amplía enormemente la superficie de ataque ante vulnerabilidades en dispositivos embebidos.",
+      "fix": "Aísla todo el parque IoT en su propia VLAN con firewall estricto."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Cuál es el objetivo principal de colocar los sensores IoT en una VLAN dedicada con firewall hacia la red interna?",
+      "options": [
+        "Aumentar la temperatura de los sensores",
+        "Contener posibles compromisos de dispositivos IoT impidiendo movimiento lateral hacia servidores/admin",
+        "Evitar usar direcciones IP",
+        "Duplicar el tráfico broadcast"
+      ],
+      "correctIndex": 1,
+      "explanation": "La segmentación impide que un sensor comprometido ataque sistemas internos críticos."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Movimiento lateral",
+      "definition": "Técnica de ataque donde un intruso salta desde un equipo comprometido de bajo nivel hacia servidores críticos."
+    }
+  ],
+  "sources": [
+    {
+      "title": "NISTIR 8259 — Foundational Cybersecurity Activities for IoT Device Manufacturers",
+      "reference": "NISTIR 8259",
+      "url": "https://csrc.nist.gov/publications/detail/nistir/8259/final",
+      "verified": true
+    }
+  ]
+}

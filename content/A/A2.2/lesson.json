@@ -1,0 +1,141 @@
+{
+  "id": "A2.2",
+  "subject": "A",
+  "title": "FCAPS — Gestión de contabilidad (Accounting)",
+  "subtitle": "Medición de tráfico por departamento, prorrateo de costos de enlace WAN y verificación al 100 %",
+  "support": "N",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada con evaluación",
+  "objectives": [
+    "Comprender el rol de Accounting (A) en FCAPS para medir consumo de recursos y prorratear costos.",
+    "Calcular la participación porcentual exacta de cada área según bytes/GB transferidos.",
+    "Garantizar que la suma de porcentajes y montos prorrateados cierre exactamente en 100 %."
+  ],
+  "prerequisites": [
+    "Porcentajes y aritmética básica."
+  ],
+  "theory": [
+    {
+      "title": "Qué mide la gestión de contabilidad (Accounting)",
+      "level": "basico",
+      "body": "La contabilidad de red registra cuánto volumen de datos (bytes/paquetes) o tiempo de uso consume cada usuario, departamento o servicio. En empresas grandes, proveedores e instituciones educativas permite repartir justamente el costo de enlaces WAN o servicios en la nube (chargeback / showback).",
+      "keyPoints": [
+        "Los datos suelen recolectarse mediante NetFlow, IPFIX, sFlow o contadores SNMP ifInOctets/ifOutOctets."
+      ]
+    },
+    {
+      "title": "Prorrateo proporcional por tráfico",
+      "level": "intermedio",
+      "body": "Si un enlace compartido cuesta C al mes y tres áreas transfieren V1, V2 y V3 gigabytes (con total V_total = V1 + V2 + V3), la participación de cada área es p_i = (V_i / V_total) x 100 %, y su costo asignado es C x (V_i / V_total). La suma de todos los p_i debe ser exactamente 100 %.",
+      "keyPoints": [
+        "Showback informa consumo sin cobrar internamente; Chargeback factura el porcentaje a cada centro de costos."
+      ]
+    },
+    {
+      "title": "Prevención de abusos y cuotas",
+      "level": "avanzado",
+      "body": "Además del reparto de costos, Accounting detecta anomalías como transferencias masivas nocturnas no autorizadas o fugas de datos comparando el perfil histórico de cada área.",
+      "keyPoints": [
+        "Registra métricas separadas de tráfico interno vs tráfico saliente WAN."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Prorrateo de un enlace WAN de $1,000 entre tres áreas",
+    "statement": "En un mes: Ingeniería consumió 500 GB, Ventas 300 GB y Administración 200 GB.",
+    "steps": [
+      {
+        "step": "1. Calcular consumo total",
+        "detail": "500 + 300 + 200",
+        "result": "1,000 GB totales"
+      },
+      {
+        "step": "2. Calcular porcentajes y montos",
+        "detail": "Ing: 500/1000 = 50 % ($500); Ventas: 300/1000 = 30 % ($300); Admin: 200/1000 = 20 % ($200).",
+        "result": "50 % + 30 % + 20 % = 100 % ($1,000)"
+      }
+    ],
+    "conclusion": "El costo se reparte exactamente al 100 % según el uso real medido."
+  },
+  "diagrams": [
+    {
+      "title": "Flujo de contabilidad y prorrateo WAN",
+      "caption": "Recolección de bytes por área para distribuir el 100 % del costo.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  COL[\"Contadores / NetFlow\"] --> TOT[\"Total: 1000 GB (100 %)\"]\n  TOT --> A1[\"Ingeniería: 50 %\"]\n  TOT --> A2[\"Ventas: 30 %\"]\n  TOT --> A3[\"Administración: 20 %\"]"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Calcula el reparto porcentual y monetario exacto para un enlace WAN de $2,000 mensuales donde: Operaciones consumió 1,200 GB, Finanzas 500 GB y Recursos Humanos 300 GB.",
+    "tasks": [
+      {
+        "id": "a22-t1",
+        "prompt": "¿Qué porcentaje (%) del tráfico total corresponde a Operaciones (1,200 GB de 2,000 GB)?",
+        "kind": "number",
+        "expectedNumber": 60,
+        "tolerance": 0.1,
+        "unit": "%",
+        "hint": "Divide 1,200 entre el total (1200 + 500 + 300 = 2,000) y multiplica por 100.",
+        "feedbackOk": "Correcto: 1,200 / 2,000 = 60 %.",
+        "feedbackError": "El total es 2,000 GB; calcula (1,200 / 2,000) x 100."
+      },
+      {
+        "id": "a22-t2",
+        "prompt": "¿Qué porcentaje (%) corresponde a Finanzas (500 GB de 2,000 GB)?",
+        "kind": "number",
+        "expectedNumber": 25,
+        "tolerance": 0.1,
+        "unit": "%",
+        "hint": "(500 / 2,000) x 100.",
+        "feedbackOk": "Exacto: 25 %.",
+        "feedbackError": "Calcula (500 / 2,000) x 100."
+      },
+      {
+        "id": "a22-t3",
+        "prompt": "¿Qué porcentaje (%) corresponde a Recursos Humanos para que las tres áreas sumen exactamente 100 %?",
+        "kind": "number",
+        "expectedNumber": 15,
+        "tolerance": 0.1,
+        "unit": "%",
+        "hint": "(300 / 2,000) x 100 = 100 - 60 - 25.",
+        "feedbackOk": "Correcto: 60 % + 25 % + 15 % = 100 %.",
+        "feedbackError": "Calcula (300 / 2,000) x 100 = 15 %."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Dividir la factura en partes iguales entre departamentos sin medir su tráfico real.",
+      "why": "Un departamento que consume el 80 % de la WAN subsidia su gasto a costa de áreas con uso mínimo.",
+      "fix": "Usa contadores reales o NetFlow/IPFIX por subred/VLAN."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué protocolo estándar del IETF exporta registros detallados de flujos IP para contabilidad y análisis?",
+      "options": [
+        "ICMP",
+        "IPFIX / NetFlow",
+        "ARP",
+        "STP"
+      ],
+      "correctIndex": 1,
+      "explanation": "IPFIX (RFC 7011, basado en NetFlow v9) exporta estadísticas de flujos IP."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Chargeback / Showback",
+      "definition": "Práctica contable de atribuir o cobrar costos de infraestructura TI según el consumo medido por área."
+    }
+  ],
+  "sources": [
+    {
+      "title": "RFC 7011 — Specification of the IP Flow Information Export (IPFIX) Protocol",
+      "reference": "IETF RFC 7011",
+      "url": "https://datatracker.ietf.org/doc/html/rfc7011",
+      "verified": true
+    }
+  ]
+}

@@ -1,0 +1,138 @@
+{
+  "id": "D5.3",
+  "subject": "D",
+  "title": "SIEM y correlación de eventos (Detección de fuerza bruta)",
+  "subtitle": "Recolección centralizada de bitácoras, ventanas temporales y disparo de alertas por umbral de fallos",
+  "support": "N",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación en securityDefenseEngine.ts",
+  "objectives": [
+    "Comprender el rol de un SIEM (Security Information and Event Management) en la detección centralizada.",
+    "Diseñar reglas de correlación basadas en umbral y ventana de tiempo (ej. >= 5 fallos de login en 60 s).",
+    "Diferenciar entre un error ocasional de usuario y un patrón automatizado de fuerza bruta."
+  ],
+  "prerequisites": [
+    "Syslog (A3.2) y análisis de registros (D2.3)."
+  ],
+  "theory": [
+    {
+      "title": "Más allá de guardar logs: correlación SIEM",
+      "level": "basico",
+      "body": "Un servidor Syslog almacena registros en bruto, pero revisar millones de líneas a mano es imposible. Un SIEM recolecta eventos de firewalls, servidores, directorio activo y endpoints, los normaliza a un formato común y aplica reglas de correlación en tiempo real para detectar incidentes.",
+      "keyPoints": [
+        "La correlación cruza múltiples eventos dentro de una ventana temporal."
+      ]
+    },
+    {
+      "title": "Regla de correlación por umbral de fallos de inicio de sesión",
+      "level": "intermedio",
+      "body": "Que un usuario se equivoque una o dos veces al teclear su contraseña es normal. Pero si desde una misma IP origen ocurren 5 o más intentos fallidos de inicio de sesión dentro de una ventana de 60 segundos (`correlateFailedLogins(events, 5, 60)`), el SIEM dispara automáticamente una alerta de posible ataque de fuerza bruta.",
+      "keyPoints": [
+        "Ajustar el umbral evita falsos positivos sin perder ataques rápidos o distribuidos."
+      ]
+    },
+    {
+      "title": "Integración con SOAR y respuesta automática",
+      "level": "avanzado",
+      "body": "Los SOC modernos conectan el SIEM con flujos SOAR para enriquecer la IP sospechosa, abrir un ticket con evidencia correlacionada y, tras validación, bloquear temporalmente la IP origen o exigir MFA adicional.",
+      "keyPoints": [
+        "Mide falsos positivos continuamente para mantener las reglas útiles para los analistas."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Correlación en correlateFailedLogins (umbral 5 en 60 s)",
+    "statement": "La IP 198.51.100.77 registra 6 fallos de login entre t=10 s y t=45 s; la IP 10.0.0.5 registra solo 1 fallo en t=20 s.",
+    "steps": [
+      {
+        "step": "1. Evaluar 198.51.100.77",
+        "detail": "6 fallos en ventana de 35 s (<= 60 s) >= umbral 5.",
+        "result": "alertTriggered: true (alerta de fuerza bruta)."
+      },
+      {
+        "step": "2. Evaluar 10.0.0.5",
+        "detail": "1 fallo < umbral 5.",
+        "result": "alertTriggered: false (error humano normal)."
+      }
+    ],
+    "conclusion": "La regla de correlación distingue eficazmente errores aislados de intentos masivos."
+  },
+  "diagrams": [
+    {
+      "title": "Correlación SIEM por umbral temporal",
+      "caption": "Agrupamiento por IP origen dentro de ventana de 60 segundos.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  EV[\"Eventos Auth (Syslog)\"] --> COR[\"Motor SIEM (Ventana 60 s)\"]\n  COR -->|\"< 5 fallos\"| OK[\"Sin alerta\"]\n  COR -->|\" >= 5 fallos\"| AL[\"Alerta Fuerza Bruta\"]"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Analiza el comportamiento de correlación SIEM por umbral de fallos de inicio de sesión.",
+    "tasks": [
+      {
+        "id": "d53-t1",
+        "prompt": "Una regla SIEM dispara alerta cuando una IP acumula >= 5 fallos de login en <= 60 segundos. La IP 203.0.113.88 falla 6 veces entre t=10 s y t=42 s. ¿Se dispara la alerta?",
+        "kind": "choice",
+        "choices": [
+          "Sí, porque 6 fallos en 32 s supera el umbral de 5 dentro de la ventana de 60 s",
+          "No, porque debe fallar 100 veces",
+          "No, porque 42 s es menor que 60 s",
+          "Solo si los fallos son exitosos"
+        ],
+        "expectedChoiceIndex": 0,
+        "hint": "Compara 6 >= 5 y duración (42 - 10 = 32 s) <= 60 s.",
+        "feedbackOk": "Correcto: 6 fallos en 32 s cumplen umbral >= 5 dentro de 60 s y disparan la alerta.",
+        "feedbackError": "6 intentos fallidos en 32 segundos superan el umbral de 5 en la ventana de 60 s."
+      },
+      {
+        "id": "d53-t2",
+        "prompt": "¿Por qué no conviene configurar la regla SIEM con umbral = 1 fallo de login para alertar al SOC?",
+        "kind": "choice",
+        "choices": [
+          "Porque inundaría el SOC con miles de falsos positivos por errores tipográficos cotidianos",
+          "Porque Syslog no registra el primer fallo",
+          "Porque 1 es mayor que 5",
+          "Porque deshabilita el cifrado TLS"
+        ],
+        "expectedChoiceIndex": 0,
+        "hint": "Piensa en la fatiga de alertas (alert fatigue) del equipo de análisis.",
+        "feedbackOk": "Exacto: un umbral de 1 generaría ruido masivo por equivocaciones normales al escribir contraseñas.",
+        "feedbackError": "Alertar por un único fallo causaría fatiga de alertas por errores humanos normales."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Enviar logs al SIEM sin sincronizar la hora (NTP) en los orígenes.",
+      "why": "Las ventanas de correlación temporal (ej. 60 s) fallan si un servidor está adelantado o atrasado respecto al firewall.",
+      "fix": "Configura NTP uniforme en toda la infraestructura."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué función distingue principalmente a un SIEM de un simple repositorio de archivos de texto?",
+      "options": [
+        "Solo comprime archivos ZIP",
+        "Normaliza eventos heterogéneos y ejecuta reglas de correlación para generar alertas accionables",
+        "Reemplaza a los switches capa 2",
+        "Asigna direcciones MAC"
+      ],
+      "correctIndex": 1,
+      "explanation": "La normalización y correlación en tiempo real convierten logs aislados en detección de incidentes."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "SIEM",
+      "definition": "Security Information and Event Management: plataforma que centraliza, normaliza y correlaciona eventos de seguridad."
+    }
+  ],
+  "sources": [
+    {
+      "title": "NIST SP 800-92 — Guide to Computer Security Log Management",
+      "reference": "NIST SP 800-92",
+      "url": "https://csrc.nist.gov/publications/detail/sp/800-92/final",
+      "verified": true
+    }
+  ]
+}

@@ -1,0 +1,128 @@
+{
+  "id": "C4.2b",
+  "subject": "C",
+  "title": "RARP y BOOTP",
+  "subtitle": "Comparar los protocolos históricos RARP y BOOTP con DHCP",
+  "support": "G",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada comparativa",
+  "objectives": [
+    "Comprender la función histórica de RARP (MAC → IP) y sus limitaciones.",
+    "Explicar cómo BOOTP superó a RARP operando sobre UDP/IP y permitiendo Relay.",
+    "Identificar las ventajas clave de DHCP frente a BOOTP (arrendamientos temporales)."
+  ],
+  "prerequisites": [
+    "ARP y DHCP (C4.2a)."
+  ],
+  "theory": [
+    {
+      "title": "RARP: Reverse ARP (nivel básico)",
+      "level": "basico",
+      "body": "RARP (RFC 903) permitía a estaciones sin disco conocer su IPv4 a partir de su dirección MAC. Al operar directamente sobre Capa 2 (sin cabecera IP), no podía atravesar routers.",
+      "keyPoints": [
+        "Solo entregaba la dirección IP, sin máscara ni gateway."
+      ]
+    },
+    {
+      "title": "BOOTP: Bootstrap Protocol (nivel intermedio)",
+      "level": "intermedio",
+      "body": "BOOTP (RFC 951) encapsuló las peticiones en UDP (puertos 67/68), permitiendo atravesar routers mediante agentes Relay y entregar además gateway y archivo de arranque. Sin embargo, su tabla era estática (cada MAC tenía una IP fija).",
+      "keyPoints": [
+        "BOOTP resolvió el salto entre subredes, pero no reciclaba IPs."
+      ]
+    },
+    {
+      "title": "Evolución hacia DHCP (nivel avanzado)",
+      "level": "avanzado",
+      "body": "DHCP extendió el formato de mensaje de BOOTP manteniendo compatibilidad con puertos UDP 67/68, añadiendo asignación dinámica temporal (leases), renovación automática y decenas de opciones (DNS, NTP, dominio).",
+      "keyPoints": [
+        "RARP (L2 estático) → BOOTP (UDP/L3 estático) → DHCP (UDP/L3 dinámico con leases)."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Por qué una universidad migró de BOOTP a DHCP",
+    "statement": "Con 500 laptops conectándose por turnos en un pool de 200 IPs, BOOTP agotaba las direcciones.",
+    "steps": [
+      { "step": "1. Problema con BOOTP", "detail": "Asignaba IPs permanentes por MAC sin expiración.", "result": "Pool agotado." },
+      { "step": "2. Solución con DHCP", "detail": "Introduce leases de 2 horas que se liberan al desconectarse.", "result": "200 IPs alcanzan para la rotación diaria." }
+    ],
+    "conclusion": "La reutilización mediante arrendamientos (leases) es la gran ventaja de DHCP."
+  },
+  "diagrams": [
+    {
+      "title": "Evolución RARP → BOOTP → DHCP",
+      "caption": "De Capa 2 estático a asignación dinámica sobre UDP con arrendamientos.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 120\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"100\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><rect x=\"24\" y=\"30\" width=\"170\" height=\"60\" rx=\"4\" fill=\"#475569\"/><text x=\"42\" y=\"54\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">RARP (RFC 903)</text><text x=\"36\" y=\"72\" fill=\"#cbd5e1\" font-size=\"9\">Capa 2 · Sin Relay · Solo IP</text><rect x=\"235\" y=\"30\" width=\"170\" height=\"60\" rx=\"4\" fill=\"#0284c7\"/><text x=\"250\" y=\"54\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">BOOTP (RFC 951)</text><text x=\"246\" y=\"72\" fill=\"#bae6fd\" font-size=\"9\">UDP 67/68 · Relay · Estático</text><rect x=\"446\" y=\"30\" width=\"170\" height=\"60\" rx=\"4\" fill=\"#059669\"/><text x=\"465\" y=\"54\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">DHCP (RFC 2131)</text><text x=\"456\" y=\"72\" fill=\"#d1fae5\" font-size=\"9\">UDP 67/68 · Leases dinámicos</text></svg>"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Compara RARP, BOOTP y DHCP seleccionando la respuesta correcta.",
+    "tasks": [
+      {
+        "id": "c42b-t1",
+        "prompt": "¿Por qué RARP no puede atravesar un router hacia otra subred?",
+        "kind": "choice",
+        "choices": [
+          "Porque usa TCP en vez de UDP",
+          "Porque opera en Capa 2 directamente sin cabecera IP",
+          "Porque cifra las tramas con AES",
+          "Porque requiere DNS previo"
+        ],
+        "expectedChoiceIndex": 1,
+        "hint": "RARP usa tramas Ethernet directas.",
+        "feedbackOk": "Correcto: al operar solo en Capa 2, los routers no reenvían peticiones RARP.",
+        "feedbackError": "Incorrecto: RARP opera en Capa 2 sin paquete IP, por lo que no cruza routers."
+      },
+      {
+        "id": "c42b-t2",
+        "prompt": "¿Qué aporta DHCP que BOOTP clásico no tenía?",
+        "kind": "choice",
+        "choices": [
+          "Uso de puertos UDP 67 y 68",
+          "Asignación dinámica con tiempo de arrendamiento (lease) reutilizable",
+          "Soporte de direcciones MAC",
+          "Compatibilidad con Ethernet"
+        ],
+        "expectedChoiceIndex": 1,
+        "hint": "Permite reciclar direcciones IP.",
+        "feedbackOk": "Correcto: los leases dinámicos permiten reutilizar IPs.",
+        "feedbackError": "Incorrecto: BOOTP ya usaba UDP 67/68; lo nuevo de DHCP son los leases dinámicos."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Confundir ARP (IP → MAC) con RARP (MAC → IP).",
+      "why": "Resuelven direcciones en sentidos opuestos.",
+      "fix": "ARP busca MAC conociendo IP; RARP buscaba IP conociendo MAC."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "c42b-q1",
+      "prompt": "¿Qué puertos UDP comparten BOOTP y DHCP?",
+      "options": ["53 y 54", "67 y 68", "80 y 443", "161 y 162"],
+      "correctIndex": 1,
+      "explanation": "El servidor escucha en UDP 67 y el cliente en UDP 68."
+    }
+  ],
+  "glossary": [
+    { "term": "Lease", "definition": "Tiempo limitado durante el cual un cliente DHCP puede usar una dirección IP asignada." }
+  ],
+  "sources": [
+    {
+      "title": "RFC 903 — A Reverse Address Resolution Protocol",
+      "reference": "IETF RFC 903",
+      "url": "https://datatracker.ietf.org/doc/html/rfc903",
+      "verified": true
+    },
+    {
+      "title": "RFC 951 — Bootstrap Protocol (BOOTP)",
+      "reference": "IETF RFC 951",
+      "url": "https://datatracker.ietf.org/doc/html/rfc951",
+      "verified": true
+    }
+  ]
+}

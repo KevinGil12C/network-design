@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Download, Network, Search } from 'lucide-react';
-import type { PcapSource } from '../../engine/pcapEngine';
+import { Download, Network, Radio, Search, Trash2 } from 'lucide-react';
+import { emulationClient } from '../../engine/emulationClient';
+import type { CapturedPcapPacket, PcapSource } from '../../engine/pcapEngine';
 import {
   PCAP_COLUMNS,
   buildPcapBinary,
@@ -11,6 +12,7 @@ import {
   followStream,
   groupPcapStreams,
 } from '../../engine/pcapEngine';
+import { useNetworkStore } from '../../store/useNetworkStore';
 import { downloadBinary, downloadText } from '../../utils/download';
 import { Badge, Button, Input, Modal, Select, cn } from '../ui/primitives';
 
@@ -23,12 +25,41 @@ export function PcapViewer({
   onClose: () => void;
   source: PcapSource;
 }) {
+  const emulatorRunning = useNetworkStore((s) => s.emulatorRunning);
+  const devices = useNetworkStore((s) => s.devices);
   const [text, setText] = useState('');
   const [ip, setIp] = useState('');
   const [protocol, setProtocol] = useState('all');
   const [status, setStatus] = useState('all');
   const [selectedStreamId, setSelectedStreamId] = useState<string | null>(null);
   const [selectedNo, setSelectedNo] = useState<number | null>(null);
+  const [capturedPackets, setCapturedPackets] = useState<CapturedPcapPacket[]>([]);
+  const [captureDeviceId, setCaptureDeviceId] = useState('');
+  const [capturing, setCapturing] = useState(false);
+  const [captureError, setCaptureError] = useState<string | null>(null);
+
+  const capturableDevices = useMemo(
+    () => devices.filter((device) => !device.type.startsWith('switch')),
+    [devices],
+  );
+  const activeCaptureDeviceId =
+    captureDeviceId && capturableDevices.some((device) => device.id === captureDeviceId)
+      ? captureDeviceId
+      : (capturableDevices[0]?.id ?? '');
+
+  const handleDockerCapture = async () => {
+    if (!activeCaptureDeviceId || capturing) return;
+    setCapturing(true);
+    setCaptureError(null);
+    try {
+      const result = await emulationClient.capture(activeCaptureDeviceId, { durationSec: 3 });
+      setCapturedPackets((prev) => [...prev, ...result.packets]);
+    } catch (error) {
+      setCaptureError(error instanceof Error ? error.message : 'Error capturando en Docker');
+    } finally {
+      setCapturing(false);
+    }
+  };
 
   const rows = useMemo(
     () =>
@@ -36,9 +67,10 @@ export function PcapViewer({
         logs: source.logs,
         packets: source.packets,
         bursts: source.bursts,
+        captured: [...(source.captured ?? []), ...capturedPackets],
         baseTime: source.baseTime,
       }),
-    [source.logs, source.packets, source.bursts, source.baseTime],
+    [source.logs, source.packets, source.bursts, source.captured, capturedPackets, source.baseTime],
   );
   const streams = useMemo(() => groupPcapStreams(rows), [rows]);
   const protocols = useMemo(
@@ -155,6 +187,46 @@ export function PcapViewer({
             </Button>
           ) : null}
         </div>
+
+        {emulatorRunning && capturableDevices.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-2 rounded border border-emerald-500/30 bg-emerald-500/5 px-2.5 py-1.5">
+            <Radio size={13} className={capturing ? 'animate-pulse text-emerald-400' : 'text-emerald-400'} />
+            <span className="text-[11px] font-medium text-emerald-200">Captura real Docker</span>
+            <Select
+              value={activeCaptureDeviceId}
+              onChange={(event) => setCaptureDeviceId(event.target.value)}
+              className="h-7 w-40 text-[11px]"
+              aria-label="Dispositivo para captura Docker"
+            >
+              {capturableDevices.map((device) => (
+                <option key={device.id} value={device.id}>
+                  {device.name}
+                </option>
+              ))}
+            </Select>
+            <Button
+              variant="primary"
+              className="h-7 px-2.5 text-[11px]"
+              onClick={() => void handleDockerCapture()}
+              disabled={capturing}
+            >
+              {capturing ? 'Capturando (3 s)...' : 'Capturar 3 s'}
+            </Button>
+            {capturedPackets.length > 0 ? (
+              <Button
+                variant="ghost"
+                className="h-7 px-2 text-[11px]"
+                onClick={() => setCapturedPackets([])}
+              >
+                <Trash2 size={12} />
+                Limpiar ({capturedPackets.length})
+              </Button>
+            ) : null}
+            {captureError ? (
+              <span className="text-[11px] text-red-400">{captureError}</span>
+            ) : null}
+          </div>
+        ) : null}
 
         <div className="grid min-h-[420px] grid-cols-1 gap-3 lg:grid-cols-[220px_minmax(0,1fr)_250px]">
           <aside className="flex max-h-[62vh] flex-col overflow-hidden rounded border border-ink-700 bg-ink-950/40">

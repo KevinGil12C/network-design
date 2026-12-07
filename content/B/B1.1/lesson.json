@@ -1,0 +1,127 @@
+{
+  "id": "B1.1",
+  "subject": "B",
+  "title": "Metodología Top-Down",
+  "subtitle": "Ordenar un proyecto de red desde los objetivos de negocio hasta el diseño físico",
+  "support": "G",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada interactiva",
+  "objectives": [
+    "Comprender las cuatro fases del diseño Top-Down: requisitos, diseño lógico, diseño físico y pruebas/operación.",
+    "Evitar el error de comprar hardware antes de definir requisitos y direccionamiento.",
+    "Ordenar decisiones de diseño de lo general (negocio) a lo particular (cableado)."
+  ],
+  "prerequisites": [
+    "Conceptos básicos de redes LAN y direccionamiento IP."
+  ],
+  "theory": [
+    {
+      "title": "Por qué diseñar de arriba hacia abajo (nivel básico)",
+      "level": "basico",
+      "body": "El enfoque Top-Down comienza entendiendo qué necesita la organización (aplicaciones, usuarios, crecimiento y presupuesto) antes de elegir switches, routers o cables. Esto evita subdimensionar enlaces o comprar equipos incompatibles.",
+      "keyPoints": [
+        "1. Análisis de requisitos (negocio y técnicos).",
+        "2. Diseño lógico (topología, VLAN, IP/VLSM, enrutamiento, seguridad).",
+        "3. Diseño físico (equipos, racks, cableado).",
+        "4. Pruebas, implementación y monitoreo."
+      ]
+    },
+    {
+      "title": "Diseño lógico antes del físico (nivel intermedio)",
+      "level": "intermedio",
+      "body": "El diseño lógico define cuántas subredes existen, qué VLANs se aíslan y qué protocolos se enrutan. Solo con esa matriz clara se dimensionan puertos PoE, capacidad de conmutación y trayectorias físicas.",
+      "keyPoints": [
+        "Si cambias de proveedor de hardware, un buen diseño lógico sigue siendo válido."
+      ]
+    },
+    {
+      "title": "Ciclo continuo PDIOO (nivel avanzado)",
+      "level": "avanzado",
+      "body": "La red no termina al conectar los cables: requiere pruebas contra requisitos medibles, despliegue por fases con plan de reversión y monitoreo continuo para alimentar futuros ciclos de mejora.",
+      "keyPoints": [
+        "Planificar → Diseñar → Implementar → Operar → Optimizar."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Proyecto de nueva clínica de 3 pisos",
+    "statement": "Ordena las actividades del proyecto siguiendo Top-Down.",
+    "steps": [
+      { "step": "1. Negocio y requisitos", "detail": "Entrevistar dirección y levantar aplicaciones críticas (HIS, VoIP, Wi-Fi).", "result": "Requisitos medibles." },
+      { "step": "2. Diseño lógico", "detail": "Definir VLANs (Datos, Voz, Invitados), VLSM y políticas de firewall.", "result": "Plano lógico e IPAM." },
+      { "step": "3. Diseño físico", "detail": "Elegir switches PoE, racks 42U y trayectorias Cat6/fibra.", "result": "Lista de materiales y planos." },
+      { "step": "4. Pruebas y operación", "detail": "Ejecutar matriz de pruebas y activar alertas/syslog.", "result": "Entrega documentada." }
+    ],
+    "conclusion": "Cada fase depende directamente de las definiciones de la fase anterior."
+  },
+  "diagrams": [
+    {
+      "title": "Flujo Top-Down en 4 fases",
+      "caption": "De los objetivos del negocio hasta el rack y la operación.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 120\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"100\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><rect x=\"20\" y=\"32\" width=\"136\" height=\"56\" rx=\"4\" fill=\"#0284c7\"/><text x=\"32\" y=\"56\" fill=\"#fff\" font-size=\"10\" font-weight=\"bold\">1. Requisitos</text><text x=\"32\" y=\"74\" fill=\"#bae6fd\" font-size=\"9\">Negocio/Técnicos</text><rect x=\"174\" y=\"32\" width=\"136\" height=\"56\" rx=\"4\" fill=\"#7c3aed\"/><text x=\"186\" y=\"56\" fill=\"#fff\" font-size=\"10\" font-weight=\"bold\">2. Diseño Lógico</text><text x=\"186\" y=\"74\" fill=\"#ddd6fe\" font-size=\"9\">VLSM / VLAN / ACL</text><rect x=\"328\" y=\"32\" width=\"136\" height=\"56\" rx=\"4\" fill=\"#059669\"/><text x=\"340\" y=\"56\" fill=\"#fff\" font-size=\"10\" font-weight=\"bold\">3. Diseño Físico</text><text x=\"340\" y=\"74\" fill=\"#d1fae5\" font-size=\"9\">Rack / Cableado</text><rect x=\"482\" y=\"32\" width=\"136\" height=\"56\" rx=\"4\" fill=\"#d97706\"/><text x=\"494\" y=\"56\" fill=\"#fff\" font-size=\"10\" font-weight=\"bold\">4. Pruebas/Oper</text><text x=\"494\" y=\"74\" fill=\"#fef3c7\" font-size=\"9\">Matriz / Monitoreo</text></svg>"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Ordena las decisiones de diseño según la metodología Top-Down.",
+    "tasks": [
+      {
+        "id": "b11-t1",
+        "prompt": "¿Qué actividad debe realizarse PRIMERO en un proyecto Top-Down?",
+        "kind": "choice",
+        "choices": [
+          "Comprar los switches de acceso",
+          "Relevar objetivos del negocio, usuarios y aplicaciones críticas",
+          "Tendido de cable Cat6 en los pisos",
+          "Montar el rack de 42U"
+        ],
+        "expectedChoiceIndex": 1,
+        "hint": "El diseño parte de las necesidades del negocio.",
+        "feedbackOk": "Correcto: primero se levantan objetivos de negocio y requisitos.",
+        "feedbackError": "Incorrecto: en Top-Down siempre se comienza por los requisitos de negocio."
+      },
+      {
+        "id": "b11-t2",
+        "prompt": "¿En qué fase se define el plan de direccionamiento VLSM y la segmentación en VLANs?",
+        "kind": "choice",
+        "choices": ["Diseño lógico", "Diseño físico", "Cotización final", "Cableado estructurado"],
+        "expectedChoiceIndex": 0,
+        "hint": "Define la arquitectura IP y lógica antes de comprar hardware.",
+        "feedbackOk": "Correcto: VLSM y VLANs forman parte del diseño lógico.",
+        "feedbackError": "Incorrecto: VLSM y VLANs pertenecen a la fase de diseño lógico."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Elegir modelos de switches o routers antes de conocer número de puertos PoE y VLANs.",
+      "why": "Lleva a comprar equipos insuficientes o sobredimensionados.",
+      "fix": "Completa primero requisitos y diseño lógico."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "b11-q1",
+      "prompt": "¿Cuál es el orden correcto de las fases principales en Top-Down?",
+      "options": [
+        "Físico → Lógico → Requisitos → Pruebas",
+        "Requisitos → Diseño lógico → Diseño físico → Pruebas y monitoreo",
+        "Pruebas → Físico → Lógico → Requisitos",
+        "Lógico → Pruebas → Requisitos → Físico"
+      ],
+      "correctIndex": 1,
+      "explanation": "El diseño desciende desde los requisitos de negocio hasta lo físico y la validación."
+    }
+  ],
+  "glossary": [
+    { "term": "Top-Down", "definition": "Metodología de diseño de redes que parte de los requisitos de negocio hacia la implementación física." }
+  ],
+  "sources": [
+    {
+      "title": "RFC 1925 — The Twelve Networking Truths (Principios de diseño de red)",
+      "reference": "IETF RFC 1925",
+      "url": "https://datatracker.ietf.org/doc/html/rfc1925",
+      "verified": true
+    }
+  ]
+}

@@ -1,0 +1,138 @@
+{
+  "id": "D5.2.2",
+  "subject": "D",
+  "title": "Gestión de contenidos móviles (MCM) y control documental por rol",
+  "subtitle": "Restricción de acceso a documentos sensibles según clasificación y perfil del usuario",
+  "support": "N",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación en securityDefenseEngine.ts",
+  "objectives": [
+    "Diferenciar MCM (protección a nivel de documentos y archivos) de MDM (nivel dispositivo).",
+    "Aplicar control de acceso por rol y clasificación documental (`publico`, `confidencial-finanzas`, `tecnico`).",
+    "Prevenir exfiltración restringiendo descarga, copia o reenvío fuera del contenedor autorizado."
+  ],
+  "prerequisites": [
+    "MDM (D5.2.1) y mínimo privilegio."
+  ],
+  "theory": [
+    {
+      "title": "Qué es MCM (Mobile Content Management)",
+      "level": "basico",
+      "body": "Incluso dentro de un dispositivo seguro, no todos los empleados deben poder abrir todos los documentos de la empresa. MCM (Mobile Content Management) protege los archivos corporativos en reposo y tránsito dentro de un contenedor cifrado, aplicando permisos granulares por rol y clasificación.",
+      "keyPoints": [
+        "Solo lee cada documento quien tiene el rol y necesidad de conocerlo (Need-to-Know)."
+      ]
+    },
+    {
+      "title": "Clasificación de documentos y matriz de acceso",
+      "level": "intermedio",
+      "body": "En `canAccessDocument(userRole, docClassification)`: los documentos públicos son accesibles a todos; los documentos `confidencial-finanzas` solo pueden ser abiertos por el rol `finanzas`; los documentos `tecnico` solo por el rol `ingenieria`. Un invitado o área distinta recibe denegación.",
+      "keyPoints": [
+        "MCM puede bloquear acciones como 'guardar en almacenamiento local personal', 'imprimir' o 'copiar texto'."
+      ]
+    },
+    {
+      "title": "DRM empresarial y revocación remota de documentos",
+      "level": "avanzado",
+      "body": "Al combinar MCM con gestión de derechos digitales (IRM/DRM), los permisos acompañan al archivo cifrado incluso si se adjunta por error, permitiendo revocar el acceso remotamente.",
+      "keyPoints": [
+        "Registra auditoría de quién abrió o intentó abrir cada documento confidencial."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Verificación de permisos MCM en canAccessDocument",
+    "statement": "Un usuario con rol `ingenieria` y otro con rol `finanzas` intentan abrir un archivo `confidencial-finanzas`.",
+    "steps": [
+      {
+        "step": "1. Finanzas abre confidencial-finanzas",
+        "detail": "canAccessDocument('finanzas', 'confidencial-finanzas')",
+        "result": "true -> lectura permitida."
+      },
+      {
+        "step": "2. Ingeniería abre confidencial-finanzas",
+        "detail": "canAccessDocument('ingenieria', 'confidencial-finanzas')",
+        "result": "false -> acceso denegado."
+      }
+    ],
+    "conclusion": "Cada rol accede exclusivamente a los documentos acordes a su función."
+  },
+  "diagrams": [
+    {
+      "title": "Control documental MCM por clasificación y rol",
+      "caption": "Restricción estricta para documentos confidenciales de cada área.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  FIN[\"Rol Finanzas\"] -->|\"ALLOW\"| DF[\"Doc Confidencial Finanzas\"]\n  ING[\"Rol Ingeniería\"] -.->|\"DENY\"| DF\n  ING -->|\"ALLOW\"| DT[\"Doc Técnico\"]"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Verifica las reglas de acceso documental MCM.",
+    "tasks": [
+      {
+        "id": "d522-t1",
+        "prompt": "Un usuario con rol 'invitado' intenta abrir un archivo clasificado como 'confidencial-finanzas'. ¿Qué debe ocurrir según MCM?",
+        "kind": "choice",
+        "choices": [
+          "Se le permite lectura solo los lunes",
+          "El acceso es denegado porque solo el rol autorizado (finanzas) puede acceder",
+          "Se vuelve público automáticamente",
+          "Se le permite descargarlo sin cifrar"
+        ],
+        "expectedChoiceIndex": 1,
+        "hint": "Aplica el principio de necesidad de conocer (Need-to-Know).",
+        "feedbackOk": "Correcto: MCM deniega la lectura a cualquier rol no autorizado.",
+        "feedbackError": "Los documentos confidenciales restringen la lectura únicamente al rol autorizado."
+      },
+      {
+        "id": "d522-t2",
+        "prompt": "¿Cuál es la diferencia clave entre MDM y MCM?",
+        "kind": "choice",
+        "choices": [
+          "MDM gestiona las políticas del dispositivo completo; MCM controla y cifra el acceso a documentos y archivos específicos",
+          "MCM solo configura contraseñas de BIOS",
+          "MDM es solo para servidores Linux",
+          "No existe ninguna diferencia"
+        ],
+        "expectedChoiceIndex": 0,
+        "hint": "D = Device (dispositivo), C = Content (contenido/documentos).",
+        "feedbackOk": "Exacto: MDM gobierna el dispositivo y MCM protege el acceso y uso de los documentos.",
+        "feedbackError": "MDM se enfoca en el dispositivo y MCM en los documentos/archivos."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Permitir que cualquier empleado autenticado acceda a carpetas compartidas de todas las áreas.",
+      "why": "Una sola cuenta comprometida permite exfiltrar información financiera, legal y técnica a la vez.",
+      "fix": "Clasifica los documentos y restringe carpetas por rol."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué principio de seguridad limita el acceso documental únicamente a quienes lo requieren para su trabajo?",
+      "options": [
+        "Need-to-Know (Necesidad de conocer)",
+        "Broadcast abierto",
+        "Plug and Play",
+        "Best-Effort"
+      ],
+      "correctIndex": 0,
+      "explanation": "El principio Need-to-Know restringe el acceso incluso entre usuarios ya autenticados."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "MCM (Mobile Content Management)",
+      "definition": "Conjunto de controles para almacenar, compartir y restringir acceso a documentos corporativos en dispositivos móviles."
+    }
+  ],
+  "sources": [
+    {
+      "title": "NIST SP 800-124 Rev. 2 — Mobile Device Security (Containerization & Content Management)",
+      "reference": "NIST SP 800-124",
+      "url": "https://csrc.nist.gov/publications/detail/sp/800-124/rev-2/final",
+      "verified": true
+    }
+  ]
+}

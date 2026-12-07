@@ -1,0 +1,98 @@
+{
+  "id": "B3.3",
+  "subject": "B",
+  "title": "Diseño de red inalámbrica voz/datos",
+  "subtitle": "Separar SSID corporativo e invitados en un AP manteniendo aislados a los invitados",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en navegador",
+  "labScenarioId": "lesson-b3-3",
+  "objectives": [
+    "Diseñar cobertura inalámbrica multi-SSID (corporativo + invitados).",
+    "Mapear cada SSID a una VLAN/subred distinta para aplicar políticas diferenciadas.",
+    "Aislar la red Wi-Fi de invitados para que solo salga a Internet y no alcance servidores internos."
+  ],
+  "prerequisites": [
+    "Wi-Fi (C2.2) y firewall perimetral (B3.1.1)."
+  ],
+  "theory": [
+    {
+      "title": "Multi-SSID en Access Points empresariales (nivel básico)",
+      "level": "basico",
+      "body": "Un mismo AP empresarial puede emitir varios SSIDs simultáneos (por ejemplo CORP-VOZ para empleados e INVITADOS para visitantes), asociando cada SSID a su propia VLAN y subred IP.",
+      "keyPoints": [
+        "Evita crear demasiados SSIDs (> 3–4 por radio) porque cada SSID consume tiempo de aire en balizas (beacons)."
+      ]
+    },
+    {
+      "title": "Aislamiento de invitados (nivel intermedio)",
+      "level": "intermedio",
+      "body": "Los visitantes necesitan Internet, nunca acceso a la intranet ni a otros dispositivos conectados en el mismo AP (Client Isolation). En el firewall se bloquea todo tráfico desde la subred de invitados (192.168.99.0/24) hacia las subredes internas (10.33.0.0/24).",
+      "keyPoints": [
+        "Si un invitado trae un dispositivo infectado, el aislamiento impide que ataque servidores corporativos."
+      ]
+    },
+    {
+      "title": "Voz sobre Wi-Fi (VoWLAN) y WMM (nivel avanzado)",
+      "level": "avanzado",
+      "body": "Para soportar voz inalámbrica se habilita WMM (Wi-Fi Multimedia, 802.11e), roaming rápido (802.11r/k/v) y traslape de cobertura entre APs del 15–20 %.",
+      "keyPoints": [
+        "Usa banda de 5 GHz para VoWLAN siempre que sea posible para evitar interferencias."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Aislamiento de MOVIL-INV en SSID INVITADOS",
+    "statement": "MOVIL-INV (192.168.99.10) se conecta al SSID INVITADOS y no debe alcanzar SRV-INTERNO (10.33.0.10).",
+    "steps": [
+      { "step": "1. Regla en FW-WIFI", "detail": "Añadir deny any 192.168.99.0/24 → 10.33.0.0/24.", "result": "Tráfico bloqueado en FW-WIFI." }
+    ],
+    "conclusion": "El SSID de invitados queda aislado de los activos internos."
+  },
+  "diagrams": [
+    {
+      "title": "Multi-SSID con Aislamiento de Invitados",
+      "caption": "FW-WIFI bloquea el acceso desde la subred de invitados (192.168.99.0/24) hacia servidores internos.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 135\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"115\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><rect x=\"24\" y=\"40\" width=\"130\" height=\"44\" rx=\"4\" fill=\"#d97706\"/><text x=\"36\" y=\"66\" fill=\"#fff\" font-size=\"10\" font-weight=\"bold\">MOVIL-INV</text><line x1=\"154\" y1=\"62\" x2=\"215\" y2=\"62\" stroke=\"#38bdf8\" stroke-width=\"2\" stroke-dasharray=\"2 6\"/><rect x=\"215\" y=\"40\" width=\"110\" height=\"44\" rx=\"4\" fill=\"#0284c7\"/><text x=\"238\" y=\"66\" fill=\"#fff\" font-size=\"10\" font-weight=\"bold\">AP-CORP</text><line x1=\"325\" y1=\"62\" x2=\"375\" y2=\"62\" stroke=\"#94a3b8\" stroke-width=\"2\"/><rect x=\"375\" y=\"36\" width=\"110\" height=\"52\" rx=\"6\" fill=\"#dc2626\"/><text x=\"402\" y=\"65\" fill=\"#fff\" font-size=\"10\" font-weight=\"bold\">FW-WIFI</text><line x1=\"485\" y1=\"62\" x2=\"525\" y2=\"62\" stroke=\"#ef4444\" stroke-width=\"2\" stroke-dasharray=\"4 3\"/><rect x=\"525\" y=\"40\" width=\"95\" height=\"44\" rx=\"4\" fill=\"#334155\"/><text x=\"534\" y=\"66\" fill=\"#cbd5e1\" font-size=\"9\">SRV-INTERNO</text></svg>"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "FW-WIFI no tiene reglas de aislamiento y permite que MOVIL-INV alcance SRV-INTERNO.",
+    "challenge": "Agrega en FW-WIFI una regla deny desde 192.168.99.0/24 hacia 10.33.0.0/24 para aislar a los invitados.",
+    "hints": ["En el inspector de FW-WIFI añade deny any 192.168.99.0/24 → 10.33.0.0/24."],
+    "solutionSummary": "Los invitados Wi-Fi quedan completamente aislados de los servidores internos."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Publicar 8 o 10 SSIDs distintos en el mismo AP.",
+      "why": "Cada SSID envía tramas beacon cada 100 ms, saturando el canal inalámbrico con tráfico de gestión.",
+      "fix": "Limita a 2–3 SSIDs esenciales por banda."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "b33-q1",
+      "prompt": "¿Por qué no se recomienda crear más de 3 o 4 SSIDs en un mismo Access Point?",
+      "options": [
+        "Porque el cable Ethernet solo soporta 2 VLANs",
+        "Porque la sobrecarga de tramas beacon reduce el ancho de banda útil en el aire",
+        "Porque WPA2 no funciona con 4 SSIDs",
+        "Porque DHCP deja de responder"
+      ],
+      "correctIndex": 1,
+      "explanation": "Cada SSID transmite beacons periódicos en el canal compartido, consumiendo tiempo de aire."
+    }
+  ],
+  "glossary": [
+    { "term": "Client Isolation", "definition": "Función inalámbrica que impide la comunicación directa entre clientes del mismo SSID." }
+  ],
+  "sources": [
+    {
+      "title": "IEEE 802.11e — Wireless LAN QoS (WMM)",
+      "reference": "IEEE 802.11",
+      "url": "https://standards.ieee.org/",
+      "verified": true
+    }
+  ]
+}

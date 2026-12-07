@@ -1,0 +1,112 @@
+{
+  "id": "D1.2",
+  "subject": "D",
+  "title": "Ciberseguridad y análisis forense digital (PCAP y cadena de custodia)",
+  "subtitle": "Preservación de evidencias de red, cálculo de hash SHA-256 e integridad de la cadena de custodia",
+  "support": "N",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en motor propio",
+  "labScenarioId": "lesson-d1-2",
+  "objectives": [
+    "Aplicar principios básicos de respuesta a incidentes y preservación forense sin alterar la evidencia original.",
+    "Calcular y registrar el resumen criptográfico SHA-256 de una captura PCAP.",
+    "Documentar la cadena de custodia (quién, cuándo, qué, hash y firma)."
+  ],
+  "prerequisites": [
+    "Tríada CIA (D1.1) y concepto básico de captura de paquetes (PCAP)."
+  ],
+  "theory": [
+    {
+      "title": "Principio de no alteración de evidencia",
+      "level": "basico",
+      "body": "En informática forense, cualquier análisis debe realizarse sobre una copia verificada (imagen o archivo PCAP duplicado), nunca sobre el original. Si un investigador modifica aunque sea un byte o fecha del archivo original, la evidencia pierde validez técnica y legal.",
+      "keyPoints": [
+        "Captura primero la evidencia volátil (RAM, conexiones activas, tráfico PCAP) antes de apagar equipos."
+      ]
+    },
+    {
+      "title": "Hash SHA-256 y cadena de custodia",
+      "level": "intermedio",
+      "body": "Al adquirir un archivo PCAP se calcula inmediatamente su hash SHA-256 (64 dígitos hexadecimales, 256 bits) y se anota en el acta de cadena de custodia junto con fecha/hora UTC, responsable y almacenamiento sellado. Cada vez que otra persona analiza una copia, verifica que su SHA-256 coincida bit a bit con el registro inicial.",
+      "keyPoints": [
+        "No uses MD5 ni SHA-1 para custodia forense moderna debido a colisiones conocidas; usa SHA-256 o SHA-3."
+      ]
+    },
+    {
+      "title": "Orden de volatilidad (RFC 3227)",
+      "level": "avanzado",
+      "body": "La guía RFC 3227 establece recolectar primero lo más efímero: registros/caché CPU, tablas de enrutamiento/ARP/memoria RAM, procesos activos, archivos temporales, discos duros y finalmente bitácoras remotas o respaldos en cinta.",
+      "keyPoints": [
+        "Documenta la hora exacta sincronizada por NTP en toda la recolección."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Sellado forense de captura-aislada.pcap",
+    "statement": "Se exportó el archivo captura-aislada.pcap desde el entorno de laboratorio. Debe registrarse su SHA-256 y firmar custodia.",
+    "steps": [
+      {
+        "step": "1. Calcular SHA-256 del archivo",
+        "detail": "Ejecutar sha256sum / WebCrypto SHA-256 sobre el PCAP original.",
+        "result": "Hash de 64 hexadecimales (ej. e3b0c442...)."
+      },
+      {
+        "step": "2. Registrar en custodia y trabajar sobre copia",
+        "detail": "Anotar sha256=<64hex>;custody=signed en SRV-EVIDENCIA y archivar original de solo lectura.",
+        "result": "Cadena de custodia íntegra y verificable."
+      }
+    ],
+    "conclusion": "Cualquier manipulación posterior invalida de inmediato el hash SHA-256."
+  },
+  "diagrams": [
+    {
+      "title": "Flujo de preservación forense y cadena de custodia",
+      "caption": "Adquisición -> Hash SHA-256 -> Custodia firmada -> Análisis sobre copia.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  ADQ[\"Adquisición PCAP\"] --> HASH[\"Cálculo SHA-256 (64 hex)\"]\n  HASH --> CUST[\"Registro y Firma de Custodia\"]\n  CUST --> COPY[\"Análisis solo sobre copia verificada\"]"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "SRV-EVIDENCIA almacena captura-aislada.pcap con hash y custodia aún pendientes.",
+    "challenge": "Registra en las notas de SRV-EVIDENCIA un hash SHA-256 válido (64 caracteres hexadecimales) y firma la cadena de custodia (custody=signed).",
+    "hints": [
+      "Formato requerido en notas de SRV-EVIDENCIA: pcap=captura-aislada.pcap;sha256=<64 hex>;custody=signed."
+    ],
+    "solutionSummary": "Registra sha256 de 64 hex y custody=signed en SRV-EVIDENCIA."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Abrir y re-guardar un archivo PCAP original con un editor antes de calcular su hash.",
+      "why": "Altera metadatos o estructura del archivo y rompe la cadena de custodia.",
+      "fix": "Calcula SHA-256 inmediatamente al capturar y analiza únicamente copias."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "Según RFC 3227, ¿qué información debe recolectarse primero ante un incidente?",
+      "options": [
+        "Los respaldos antiguos en archivo muerto",
+        "La evidencia más volátil (memoria RAM, tablas de red, procesos activos)",
+        "El manual impreso del router",
+        "Solo los archivos con más de un año"
+      ],
+      "correctIndex": 1,
+      "explanation": "La memoria y estado de red se pierden al reiniciar o con el paso de segundos."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Cadena de custodia",
+      "definition": "Registro cronológico documentado que garantiza quién recolectó, resguardó, transfirió y analizó una evidencia sin alteraciones."
+    }
+  ],
+  "sources": [
+    {
+      "title": "RFC 3227 — Guidelines for Evidence Collection and Archiving",
+      "reference": "IETF RFC 3227",
+      "url": "https://datatracker.ietf.org/doc/html/rfc3227",
+      "verified": true
+    }
+  ]
+}

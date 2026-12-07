@@ -1,0 +1,138 @@
+{
+  "id": "D4.1",
+  "subject": "D",
+  "title": "Criptografía simétrica y cifrado autenticado (AES-GCM)",
+  "subtitle": "Confidencialidad e integridad simultáneas con AES-256-GCM y rechazo de texto cifrado alterado",
+  "support": "N",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación WebCrypto en cryptoLabEngine.ts",
+  "objectives": [
+    "Comprender el funcionamiento de la criptografía de clave simétrica (misma clave para cifrar y descifrar).",
+    "Explicar la ventaja de AES-GCM (cifrado autenticado AEAD) frente a modos sin autenticación como CBC o ECB.",
+    "Verificar que alterar un solo byte del texto cifrado o de la etiqueta provoca el rechazo automático al descifrar."
+  ],
+  "prerequisites": [
+    "Tríada CIA (D1.1) y funciones hash."
+  ],
+  "theory": [
+    {
+      "title": "Criptografía simétrica y AES",
+      "level": "basico",
+      "body": "En criptografía simétrica, emisor y receptor comparten exactamente la misma clave secreta K. El estándar actual es AES (Advanced Encryption Standard, NIST FIPS 197) con claves de 128, 192 o 256 bits. Es extremadamente veloz en hardware moderno para cifrar grandes volúmenes de datos o tráfico VPN.",
+      "keyPoints": [
+        "El principal reto simétrico es distribuir de forma segura la clave K inicialmente (resuelto con intercambio asimétrico)."
+      ]
+    },
+    {
+      "title": "Por qué usar AES-GCM (AEAD) y nunca reutilizar el IV",
+      "level": "intermedio",
+      "body": "Modos antiguos como ECB revelan patrones de la imagen o texto original; modos como CBC sin MAC no detectan manipulación de bytes. AES-GCM (Galois/Counter Mode, NIST SP 800-38D) cifra los datos y calcula simultáneamente una etiqueta de autenticación (tag de 128 bits). Si alguien altera un solo byte del ciphertext, al descifrar falla la verificación del tag y el mensaje es rechazado.",
+      "keyPoints": [
+        "El vector de inicialización (IV/Nonce de 96 bits en GCM) jamás debe reutilizarse con la misma clave."
+      ]
+    },
+    {
+      "title": "Implementación práctica con Web Crypto API",
+      "level": "avanzado",
+      "body": "En navegador y Node.js modernos, `crypto.subtle.encrypt/decrypt({ name: 'AES-GCM', iv }, ...)` ejecuta AES-GCM nativo sin implementar primitivas manuales inseguras, lanzando excepción inmediata ante cualquier alteración del bloque cifrado o del IV.",
+      "keyPoints": [
+        "Usa librerías estándar auditadas (WebCrypto, OpenSSL, libsodium) en lugar de criptografía casera."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Alteración de 1 byte en mensaje cifrado con AES-256-GCM",
+    "statement": "Ciframos 'Transferencia autorizada: $500' con AES-256-GCM obteniendo (iv, ciphertext + tag). Luego invertimos 1 bit del byte 4 del ciphertext.",
+    "steps": [
+      {
+        "step": "1. Descifrado íntegro",
+        "detail": "decryptAesGcm(key, payloadOriginal)",
+        "result": "ok: true -> recupera texto original."
+      },
+      {
+        "step": "2. Descifrado tras alterar 1 byte",
+        "detail": "payloadAlterado.ciphertext[4] ^= 0x01; decryptAesGcm(key, payloadAlterado)",
+        "result": "ok: false -> etiqueta GCM inválida, mensaje rechazado."
+      }
+    ],
+    "conclusion": "AES-GCM protege a la vez confidencialidad e integridad, rechazando cualquier manipulación."
+  },
+  "diagrams": [
+    {
+      "title": "Cifrado autenticado AES-GCM y detección de alteración",
+      "caption": "La etiqueta de autenticación garantiza que cualquier cambio de byte aborte el descifrado.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  P[\"Texto Plano + Clave + IV\"] --> ENC[\"AES-GCM Encrypt\"]\n  ENC --> CT[\"Ciphertext + Auth Tag\"]\n  CT -->|\"1 byte alterado\"| DEC[\"AES-GCM Decrypt\"]\n  DEC --> ERR[\"Rechazo automático (Tag inválido)\"]"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Responde sobre el comportamiento del cifrado simétrico AES-GCM implementado en cryptoLabEngine.ts.",
+    "tasks": [
+      {
+        "id": "d41-t1",
+        "prompt": "¿Qué ocurre al intentar descifrar con AES-GCM un bloque cifrado al que se le alteró un solo byte?",
+        "kind": "choice",
+        "choices": [
+          "Se descifra silenciosamente con un carácter extraño",
+          "La verificación de la etiqueta de autenticación GCM falla y el descifrado es rechazado",
+          "La clave cambia automáticamente",
+          "Se recupera el texto original sin advertencia"
+        ],
+        "expectedChoiceIndex": 1,
+        "hint": "AES-GCM es un modo AEAD (cifrado autenticado).",
+        "feedbackOk": "Correcto: AES-GCM detecta la modificación mediante su tag de autenticación y rechaza el mensaje.",
+        "feedbackError": "Al ser cifrado autenticado (AEAD), cualquier alteración invalida el tag y aborta el descifrado."
+      },
+      {
+        "id": "d41-t2",
+        "prompt": "¿Qué regla crítica debe cumplirse con el IV/Nonce de 96 bits en AES-GCM bajo una misma clave?",
+        "kind": "choice",
+        "choices": [
+          "Reutilizar siempre el mismo IV en todos los mensajes",
+          "No repetir jamás el mismo par (clave, IV)",
+          "Publicarlo en lugar de la clave",
+          "Dejarlo vacío (0 bits)"
+        ],
+        "expectedChoiceIndex": 1,
+        "hint": "Repetir IV en modos contador (CTR/GCM) compromete confidencialidad y autenticación.",
+        "feedbackOk": "Exacto: cada operación de cifrado con la misma clave debe usar un IV único (aleatorio CSPRNG o contador estricto).",
+        "feedbackError": "Nunca debe repetirse el IV con la misma clave en AES-GCM."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Usar AES-ECB para cifrar datos estructurados o imágenes.",
+      "why": "Bloques idénticos de texto plano producen bloques cifrados idénticos, filtrando patrones visuales o estructurales.",
+      "fix": "Usa AES-GCM o ChaCha20-Poly1305."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Cuántas claves secretas distintas comparten emisor y receptor en cifrado puramente simétrico?",
+      "options": [
+        "Una misma clave secreta compartida",
+        "Un par pública/privada por usuario",
+        "Ninguna clave",
+        "Cuatro claves obligatorias"
+      ],
+      "correctIndex": 0,
+      "explanation": "La criptografía simétrica usa la misma clave compartida para cifrar y descifrar."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "AEAD (Authenticated Encryption with Associated Data)",
+      "definition": "Esquema criptográfico que garantiza simultáneamente confidencialidad e integridad/autenticidad."
+    }
+  ],
+  "sources": [
+    {
+      "title": "NIST SP 800-38D — Recommendation for Block Cipher Modes of Operation: Galois/Counter Mode (GCM)",
+      "reference": "NIST SP 800-38D",
+      "url": "https://csrc.nist.gov/publications/detail/sp/800-38d/final",
+      "verified": true
+    }
+  ]
+}

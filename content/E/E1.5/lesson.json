@@ -1,0 +1,140 @@
+{
+  "id": "E1.5",
+  "subject": "E",
+  "title": "Tecnologías WAN heredadas y su reemplazo moderno",
+  "subtitle": "Evolución desde X.25, RDSI/ISDN y Frame Relay hacia Carrier Ethernet, MPLS y SD-WAN",
+  "support": "G",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada con evaluación",
+  "objectives": [
+    "Identificar las características y limitaciones de tecnologías WAN heredadas (X.25, ISDN, Frame Relay, líneas T1/E1).",
+    "Relacionar cada tecnología heredada con su equivalente moderno adecuado.",
+    "Justificar migraciones tecnológicas considerando ancho de banda, latencia y soporte del operador."
+  ],
+  "prerequisites": [
+    "Conceptos generales de enlaces WAN y conmutación de paquetes."
+  ],
+  "theory": [
+    {
+      "title": "Por qué existieron las tecnologías WAN heredadas",
+      "level": "basico",
+      "body": "En las décadas de 1970 a 1990 las líneas físicas de cobre eran ruidosas y de baja capacidad (kbps). Protocolos como X.25 incorporaban corrección de errores salto a salto, mientras que ISDN digitalizó la telefonía sobre pares telefónicos (64 kbps por canal B).",
+      "keyPoints": [
+        "X.25 aseguraba entrega fiable sobre líneas analógicas ruidosas, a costa de alta latencia.",
+        "ISDN BRI ofrecía 2B+D (128 kbps de datos)."
+      ]
+    },
+    {
+      "title": "De Frame Relay y ATM al transporte IP/Ethernet",
+      "level": "intermedio",
+      "body": "Al mejorar la fibra y los enlaces digitales, Frame Relay eliminó la corrección salto a salto y usó circuitos virtuales (DLCI) hasta decenas de Mbps; ATM usó celdas fijas de 53 bytes para mezclar voz y datos. Hoy han sido reemplazados por MPLS, Metro Ethernet / Carrier Ethernet y SD-WAN sobre fibra.",
+      "keyPoints": [
+        "Carrier Ethernet ofrece interfaces estándar de 100 Mbps a 100 Gbps sin conversión compleja.",
+        "SD-WAN sustituye enlaces privados costosos combinando fibra empresarial, banda ancha y 5G."
+      ]
+    },
+    {
+      "title": "Planificación de migración sin interrupciones",
+      "level": "avanzado",
+      "body": "Muchos operadores ya desmantelaron sus redes Frame Relay, ATM e ISDN (apagado PSTN). Al migrar una sede heredada se inventarían los servicios (voz analógica, telemetría serial, datos), se despliega el nuevo acceso en paralelo y se conmutan rutas validando latencia y QoS.",
+      "keyPoints": [
+        "Para equipos industriales seriales antiguos se emplean adaptadores o gateways IP con encapsulación segura."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Plan de reemplazo de enlaces heredados en tres sedes",
+    "statement": "Una empresa mantiene un enlace ISDN de respaldo de 128 kbps, una nube Frame Relay para sucursales y un enlace serial E1 dedicado para telefonía TDM.",
+    "steps": [
+      {
+        "step": "1. Reemplazo de ISDN respaldo",
+        "detail": "Cambiar a router celular 4G/5G LTE bajo SD-WAN.",
+        "result": "Mayor ancho de banda y menor costo mensual."
+      },
+      {
+        "step": "2. Reemplazo de Frame Relay y E1 TDM",
+        "detail": "Migrar Frame Relay a Carrier Ethernet/MPLS o SD-WAN; migrar E1 TDM a troncales SIP sobre IP.",
+        "result": "Infraestructura convergente 100 % IP."
+      }
+    ],
+    "conclusion": "La convergencia sobre IP/Ethernet simplifica mantenimiento y multiplica la capacidad."
+  },
+  "diagrams": [
+    {
+      "title": "Mapa de migración de tecnologías WAN heredadas",
+      "caption": "Transición hacia transporte IP, Carrier Ethernet y acceso inalámbrico moderno.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  X25[\"X.25 / Frame Relay\"] --> MPLS[\"MPLS / Carrier Ethernet / SD-WAN\"]\n  ISDN[\"ISDN BRI/PRI\"] --> CELL[\"4G/5G LTE + Troncal SIP\"]\n  TDM[\"Líneas TDM E1/T1\"] --> FIBRA[\"Fibra Dedicada IP\"]"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Selecciona el reemplazo moderno más adecuado y su justificación para cada tecnología WAN heredada.",
+    "tasks": [
+      {
+        "id": "e15-t1",
+        "prompt": "Una sucursal aún usa respaldo ISDN BRI (128 kbps) por marcación telefónica. ¿Cuál es su reemplazo moderno estándar?",
+        "kind": "choice",
+        "choices": [
+          "Módem telefónico V.90 de 56 kbps",
+          "Enlace celular 4G/5G LTE integrado con SD-WAN",
+          "Token Ring de 4 Mbps",
+          "Cable serial nulo"
+        ],
+        "expectedChoiceIndex": 1,
+        "hint": "Busca una tecnología de respaldo rápido independiente del tendido de cobre telefónico.",
+        "feedbackOk": "Correcto: 4G/5G LTE proporciona respaldo de alta capacidad y conmutación automática en segundos.",
+        "feedbackError": "El reemplazo moderno del respaldo ISDN es el enlace celular 4G/5G LTE."
+      },
+      {
+        "id": "e15-t2",
+        "prompt": "¿Por qué Frame Relay y ATM fueron desplazados por Carrier Ethernet y MPLS?",
+        "kind": "choice",
+        "choices": [
+          "Porque Ethernet nativo sobre fibra escala a Gbps con menor sobrecarga y menor costo operativo",
+          "Porque Frame Relay solo funcionaba con direcciones IPv6",
+          "Porque ATM no podía transportar voz",
+          "Porque Carrier Ethernet no requiere switches ni routers"
+        ],
+        "expectedChoiceIndex": 0,
+        "hint": "Piensa en simplicidad operativa, eliminación de fragmentación en celdas y escalabilidad a Gbps.",
+        "feedbackOk": "Exacto: Carrier Ethernet/MPLS escala nativamente de Mbps a cientos de Gbps sobre IP/Ethernet.",
+        "feedbackError": "La razón principal es la escalabilidad nativa de Ethernet a Gbps con menor sobrecarga y costo."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Diseñar proyectos nuevos solicitando Frame Relay o líneas RDSI/ISDN.",
+      "why": "La mayoría de operadores han retirado o congelado esas plataformas y sus refacciones.",
+      "fix": "Especifica Carrier Ethernet, MPLS, fibra dedicada o SD-WAN."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué tecnología heredada realizaba corrección de errores salto a salto debido a líneas analógicas ruidosas?",
+      "options": [
+        "X.25",
+        "DWDM",
+        "802.11ax",
+        "MPLS"
+      ],
+      "correctIndex": 0,
+      "explanation": "X.25 incorporaba control de errores y flujo en capa 2/3 en cada nodo intermedio."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "ISDN (RDSI)",
+      "definition": "Red Digital de Servicios Integrados que digitalizó canales telefónicos de 64 kbps sobre cobre."
+    }
+  ],
+  "sources": [
+    {
+      "title": "ITU-T Recommendation X.25 (Historical Packet-Mode Interface)",
+      "reference": "ITU-T X.25",
+      "url": "https://www.itu.int/rec/T-REC-X.25",
+      "verified": true
+    }
+  ]
+}

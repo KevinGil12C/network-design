@@ -1,0 +1,123 @@
+{
+  "id": "E5.4",
+  "subject": "E",
+  "title": "QoS y QoE: impacto de latencia, jitter y pérdida en la experiencia",
+  "subtitle": "Diferencia entre métricas de red (QoS) y percepción del usuario (QoE/MOS) con mitigación en enlace",
+  "support": "N",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en motor propio",
+  "labScenarioId": "lesson-e5-4",
+  "objectives": [
+    "Distinguir QoS (métricas técnicas y colas de prioridad) de QoE (calidad percibida por el usuario, MOS).",
+    "Relacionar pérdida de paquetes (> 1-2 %), latencia (> 150 ms) y jitter (> 30 ms) con fallos en voz/video.",
+    "Habilitar QoS de voz y corregir métricas degradadas en un enlace WAN."
+  ],
+  "prerequisites": [
+    "Conceptos de colas en routers y tráfico en tiempo real VoIP (E5.3)."
+  ],
+  "theory": [
+    {
+      "title": "QoS vs QoE",
+      "level": "basico",
+      "body": "QoS (Quality of Service) engloba los mecanismos de red (clasificación DSCP, colas prioritarias LLQ, shaping y policing) y sus métricas objetivas (latencia, jitter, pérdida, ancho de banda). QoE (Quality of Experience) mide la satisfacción subjetiva del usuario final, expresada comúnmente en escala MOS (Mean Opinion Score, de 1 malo a 5 excelente).",
+      "keyPoints": [
+        "Puedes tener un enlace sin cortes físicos y aun así ofrecer pésima QoE para llamadas."
+      ]
+    },
+    {
+      "title": "Umbrales recomendados para voz y video interactivo",
+      "level": "intermedio",
+      "body": "Según recomendaciones ITU-T G.114 y guías empresariales: latencia unidireccional <= 150 ms, jitter <= 30 ms y pérdida de paquetes <= 1 %. Si la pérdida sube al 10–15 % y la latencia supera 200 ms, el audio se entrecorta (clipping) y las conversaciones se pisan constantemente.",
+      "keyPoints": [
+        "El buffer de jitter (jitter buffer) absorbe variaciones de retardo a costa de sumar latencia fija."
+      ]
+    },
+    {
+      "title": "Mecanismos QoS: DSCP EF y LLQ",
+      "level": "avanzado",
+      "body": "En DiffServ (RFC 2474), los paquetes de voz se marcan con DSCP EF (Expedited Forwarding, valor 46) y se atienden en una cola de baja latencia (LLQ, Low Latency Queueing) para salir antes que descargas TCP masivas sin provocar inanición.",
+      "keyPoints": [
+        "Limita la cola prioritaria (ej. <= 30 % del enlace) para no bloquear tráfico de control ni datos."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Recuperación de QoE en enlace WAN congestionado",
+    "statement": "Un enlace entre R-QOS-1 y R-QOS-2 presenta 240 ms de latencia, 12 % de pérdida y QoS deshabilitado.",
+    "steps": [
+      {
+        "step": "1. Diagnosticar impacto QoE",
+        "detail": "12 % de pérdida y 240 ms degradan severamente las llamadas VoIP (MOS < 2.5).",
+        "result": "Falla crítica de QoE."
+      },
+      {
+        "step": "2. Habilitar QoS de voz y sanear enlace",
+        "detail": "Activar qos.enabled + qos.voice (puerto SIP 5060) y restaurar latencia <= 40 ms y pérdida <= 1 %.",
+        "result": "QoE óptima restaurada (15 ms, 0 % pérdida)."
+      }
+    ],
+    "conclusion": "La combinación de priorización QoS y enlace saludable garantiza MOS elevado."
+  },
+  "diagrams": [
+    {
+      "title": "Cola prioritaria QoS protegiendo la voz sobre datos masivos",
+      "caption": "Tráfico marcado con QoS/voz recibe despacho inmediato evitando jitter y pérdida.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  VOZ[\"Tráfico Voz (DSCP EF)\"] --> Q1[\"Cola Prioritaria LLQ\"]\n  DAT[\"Descargas TCP\"] --> Q2[\"Cola Best-Effort\"]\n  Q1 --> WAN[\"Enlace WAN (<= 40 ms, <= 1% pérdida)\"]\n  Q2 --> WAN"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "El enlace WAN e54-wan entre R-QOS-1 y R-QOS-2 tiene QoS deshabilitado, 240 ms de latencia y 12 % de pérdida.",
+    "challenge": "Activa QoS con prioridad de voz en e54-wan, reduce la latencia a <= 40 ms y la pérdida a <= 1 %, y comprueba conectividad entre TEL-QOE y SRV-MEDIA.",
+    "hints": [
+      "Edita el enlace e54-wan para activar QoS y marcar voz (voice: true).",
+      "Ajusta latencyMs <= 40 y packetLossPercent <= 1 en e54-wan."
+    ],
+    "solutionSummary": "Activa QoS de voz en e54-wan con latencia <= 40 ms y pérdida <= 1 %, y verifica ping entre TEL-QOE y SRV-MEDIA."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Creer que aumentar solo el ancho de banda sin QoS elimina el jitter durante picos de respaldo.",
+      "why": "Una transferencia TCP en ráfaga llena temporalmente las colas FIFO y dispara el jitter de la voz.",
+      "fix": "Configura colas prioritarias (LLQ) para tráfico en tiempo real."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Cuál es la latencia unidireccional máxima recomendada por ITU-T G.114 para telefonía interactiva de buena calidad?",
+      "options": [
+        "150 ms",
+        "500 ms",
+        "1,000 ms",
+        "2,500 ms"
+      ],
+      "correctIndex": 0,
+      "explanation": "ITU-T G.114 establece 150 ms unidireccionales como límite recomendado para aplicaciones conversacionales."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Jitter",
+      "definition": "Variación estadística en el retardo de llegada entre paquetes consecutivos."
+    },
+    {
+      "term": "QoE (Quality of Experience)",
+      "definition": "Calidad del servicio percibida por el usuario final."
+    }
+  ],
+  "sources": [
+    {
+      "title": "ITU-T Recommendation G.114 — One-way transmission time",
+      "reference": "ITU-T G.114",
+      "url": "https://www.itu.int/rec/T-REC-G.114",
+      "verified": true
+    },
+    {
+      "title": "RFC 2474 — Definition of the Differentiated Services Field (DS Field)",
+      "reference": "IETF RFC 2474",
+      "url": "https://datatracker.ietf.org/doc/html/rfc2474",
+      "verified": true
+    }
+  ]
+}

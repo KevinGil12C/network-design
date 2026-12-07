@@ -1,0 +1,138 @@
+{
+  "id": "D5.1.2",
+  "subject": "D",
+  "title": "Sistemas de detección y prevención de intrusiones (IDS / IPS)",
+  "subtitle": "Diferencia operativa entre modo pasivo (alertar) y modo en línea (bloquear) en Suricata/Snort",
+  "support": "N",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación en securityDefenseEngine.ts",
+  "objectives": [
+    "Comparar un IDS (pasivo, copia espejo SPAN/TAP, solo alerta) frente a un IPS (en línea, bloquea tráfico malicioso).",
+    "Evaluar el riesgo de falsos positivos en modo IPS vs la demora de respuesta en modo IDS.",
+    "Interpretar la lógica de firmas y anomalías en motores libres como Suricata."
+  ],
+  "prerequisites": [
+    "Firewall UTM (D5.1.1) y registros de ataques (D2.3)."
+  ],
+  "theory": [
+    {
+      "title": "IDS: Detección pasiva mediante puerto espejo (SPAN/TAP)",
+      "level": "basico",
+      "body": "Un IDS (Intrusion Detection System) recibe una copia del tráfico mediante un puerto espejo (SPAN) o TAP óptico sin interponerse en el camino principal. Al detectar una firma sospechosa genera una alerta en el SIEM, pero NO detiene el paquete porque no está en línea.",
+      "keyPoints": [
+        "Ventaja del IDS: nunca introduce latencia ni corta tráfico legítimo por un falso positivo."
+      ]
+    },
+    {
+      "title": "IPS: Prevención activa en línea (Inline)",
+      "level": "intermedio",
+      "body": "Un IPS (Intrusion Prevention System) se coloca físicamente en serie en la ruta del tráfico. Cuando coincide una firma crítica, el IPS descarta el paquete (`drop/block`) y además emite la alerta, impidiendo que la carga maliciosa alcance al servidor.",
+      "keyPoints": [
+        "Riesgo del IPS: un falso positivo en una regla mal afinada puede bloquear tráfico legítimo de negocio."
+      ]
+    },
+    {
+      "title": "Afinación de reglas antes de pasar a IPS",
+      "level": "avanzado",
+      "body": "La práctica recomendada con motores libres como Suricata o Snort es desplegar primero en modo IDS (solo alertar) durante 1–2 semanas, depurar falsos positivos, y luego activar modo IPS (`drop`) en firmas de alta confianza.",
+      "keyPoints": [
+        "NIDS vigila tráfico de red; HIDS vigila integridad y procesos dentro del propio servidor."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Comparación de evaluateIdpsEvent en modo IDS vs IPS",
+    "statement": "Llega un paquete que coincide con una firma de ataque conocido (`signatureMatched = true`).",
+    "steps": [
+      {
+        "step": "1. Modo IDS",
+        "detail": "evaluateIdpsEvent('ids', true)",
+        "result": "action: 'alert', alerted: true, blocked: false."
+      },
+      {
+        "step": "2. Modo IPS",
+        "detail": "evaluateIdpsEvent('ips', true)",
+        "result": "action: 'block', alerted: true, blocked: true."
+      }
+    ],
+    "conclusion": "IDS únicamente alerta fuera de banda; IPS alerta y bloquea en línea."
+  },
+  "diagrams": [
+    {
+      "title": "Arquitectura IDS (SPAN pasivo) vs IPS (En línea)",
+      "caption": "El IDS observa una copia; el IPS intercepta el flujo principal.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  SW[\"Switch\"] -->|\"Copia SPAN\"| IDS[\"IDS (Solo Alerta)\"]\n  R[\"Router\"] --> IPS[\"IPS (En Línea: Alerta + Bloquea)\"] --> SRV[\"Servidor\"]"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Evalúa el comportamiento correcto de IDS e IPS implementado en evaluateIdpsEvent.",
+    "tasks": [
+      {
+        "id": "d512-t1",
+        "prompt": "Un sensor conectado a un puerto espejo (SPAN) detecta una firma de intrusión. ¿Qué acción puede ejecutar si opera como IDS?",
+        "kind": "choice",
+        "choices": [
+          "Generar alerta y registrar el evento, sin poder bloquear el paquete original en línea",
+          "Cortar físicamente el cable Ethernet",
+          "Cifrar la base de datos del atacante",
+          "No hace nada cuando coincide una firma"
+        ],
+        "expectedChoiceIndex": 0,
+        "hint": "El IDS recibe una copia del tráfico fuera del camino principal.",
+        "feedbackOk": "Correcto: un IDS solo alerta y registra porque opera de forma pasiva.",
+        "feedbackError": "Al operar sobre una copia SPAN, el IDS alerta pero no bloquea en línea el tráfico original."
+      },
+      {
+        "id": "d512-t2",
+        "prompt": "¿Por qué conviene afinar las firmas en modo IDS antes de activar bloqueo automático en modo IPS?",
+        "kind": "choice",
+        "choices": [
+          "Para evitar que falsos positivos bloqueen tráfico legítimo de usuarios o aplicaciones",
+          "Porque el IPS no genera alertas",
+          "Porque IDS bloquea más rápido que IPS",
+          "Para consumir más ancho de banda"
+        ],
+        "expectedChoiceIndex": 0,
+        "hint": "Piensa en el impacto de bloquear por error tráfico válido en producción.",
+        "feedbackOk": "Exacto: depurar falsos positivos en IDS protege la disponibilidad antes de activar drop en IPS.",
+        "feedbackError": "Un falso positivo en IPS bloquea tráfico legítimo; por eso se afina primero en modo IDS."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Activar bloqueo automático en todas las reglas recién instaladas de un IPS sin periodo de observación.",
+      "why": "Reglas informativas o ruidosas pueden interrumpir sistemas internos legítimos.",
+      "fix": "Empieza en modo alerta (IDS) y promueve a bloqueo solo firmas validadas."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué software libre es ampliamente utilizado como motor IDS/IPS de red de alto rendimiento?",
+      "options": [
+        "Suricata",
+        "Telnet",
+        "DHCP",
+        "VNC"
+      ],
+      "correctIndex": 0,
+      "explanation": "Suricata (y Snort) son motores IDS/IPS de código abierto estándar."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Falso positivo",
+      "definition": "Alerta o bloqueo disparado por tráfico legítimo erróneamente clasificado como malicioso."
+    }
+  ],
+  "sources": [
+    {
+      "title": "NIST SP 800-94 — Guide to Intrusion Detection and Prevention Systems (IDPS)",
+      "reference": "NIST SP 800-94",
+      "url": "https://csrc.nist.gov/publications/detail/sp/800-94/final",
+      "verified": true
+    }
+  ]
+}

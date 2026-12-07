@@ -1,0 +1,94 @@
+{
+  "id": "B2.3",
+  "subject": "B",
+  "title": "Métricas de rendimiento de red",
+  "subtitle": "Medir latencia, pérdida, jitter y throughput comparándolos contra umbrales SLA",
+  "support": "N",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en navegador",
+  "labScenarioId": "lesson-b2-3",
+  "objectives": [
+    "Definir latencia (RTT), pérdida de paquetes, jitter (variación de retardo) y throughput.",
+    "Interpretar umbrales saludables para datos, VoIP y video.",
+    "Corregir un enlace degradado en el simulador hasta cumplir con el SLA."
+  ],
+  "prerequisites": [
+    "QoS (C4.5) y requerimientos medibles (B1.1.2)."
+  ],
+  "theory": [
+    {
+      "title": "Las 4 métricas fundamentales (nivel básico)",
+      "level": "basico",
+      "body": "El rendimiento de una red no se mide solo por Mbps. Cuatro métricas lo describen: Latencia (tiempo de ida y vuelta RTT en ms), Pérdida (% de paquetes descartados), Jitter (variación entre llegadas consecutivas en ms) y Throughput (tasa útil real entregada).",
+      "keyPoints": [
+        "Ancho de banda es la capacidad teórica; throughput es el tráfico útil real obtenido."
+      ]
+    },
+    {
+      "title": "Umbrales típicos de calidad (nivel intermedio)",
+      "level": "intermedio",
+      "body": "Para voz y videoconferencia interactiva se busca: latencia unidireccional < 150 ms (RTT < 50–100 ms en LAN/WAN regional), jitter < 30 ms y pérdida < 1 %. Una pérdida del 18 % vuelve ininteligible la voz y colapsa el throughput TCP.",
+      "keyPoints": [
+        "TCP reduce drásticamente su velocidad cuando detecta pérdida de paquetes."
+      ]
+    },
+    {
+      "title": "Relación pérdida ↔ throughput TCP (nivel avanzado)",
+      "level": "avanzado",
+      "body": "Según el modelo Mathis, el throughput máximo de TCP es inversamente proporcional a RTT y a la raíz cuadrada de la pérdida. Por eso bajar la pérdida de 18 % a 0 % y la latencia de 280 ms a 8 ms multiplica el rendimiento real.",
+      "keyPoints": [
+        "Usa ráfagas de ping (4x/10x) en el simulador para observar mín/máx/prom y pérdida."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Diagnóstico de enlace degradado PC-SONDA ↔ SRV-DEST",
+    "statement": "El enlace tiene latencia 280 ms, pérdida 18 % y 10 Mbps frente a un SLA de ≤ 50 ms, ≤ 1 % y ≥ 100 Mbps.",
+    "steps": [
+      { "step": "1. Medir", "detail": "Comparar valores actuales contra umbrales SLA.", "result": "Falla en las 3 métricas." },
+      { "step": "2. Optimizar enlace", "detail": "Corregir a latencia 8 ms, pérdida 0 % y 1000 Mbps.", "result": "SLA 100 % cumplido." }
+    ],
+    "conclusion": "Medir antes y después confirma objetivamente el cumplimiento del SLA."
+  },
+  "diagrams": [
+    {
+      "title": "Las 4 métricas de red frente al SLA",
+      "caption": "Latencia, Jitter, Pérdida y Throughput determinan la experiencia real.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 125\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"105\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><rect x=\"20\" y=\"30\" width=\"140\" height=\"64\" rx=\"4\" fill=\"#0284c7\"/><text x=\"42\" y=\"54\" fill=\"#fff\" font-size=\"10\" font-weight=\"bold\">Latencia (RTT)</text><text x=\"36\" y=\"74\" fill=\"#bae6fd\" font-size=\"9\">Meta: ≤ 50 ms</text><rect x=\"174\" y=\"30\" width=\"140\" height=\"64\" rx=\"4\" fill=\"#7c3aed\"/><text x=\"210\" y=\"54\" fill=\"#fff\" font-size=\"10\" font-weight=\"bold\">Jitter</text><text x=\"190\" y=\"74\" fill=\"#ddd6fe\" font-size=\"9\">Meta: &lt; 30 ms</text><rect x=\"328\" y=\"30\" width=\"140\" height=\"64\" rx=\"4\" fill=\"#dc2626\"/><text x=\"366\" y=\"54\" fill=\"#fff\" font-size=\"10\" font-weight=\"bold\">Pérdida</text><text x=\"350\" y=\"74\" fill=\"#fecaca\" font-size=\"9\">Meta: ≤ 1 %</text><rect x=\"482\" y=\"30\" width=\"138\" height=\"64\" rx=\"4\" fill=\"#059669\"/><text x=\"508\" y=\"54\" fill=\"#fff\" font-size=\"10\" font-weight=\"bold\">Throughput</text><text x=\"494\" y=\"74\" fill=\"#d1fae5\" font-size=\"9\">Meta: ≥ 100 Mbps</text></svg>"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "El enlace entre PC-SONDA y SRV-DEST está degradado (280 ms de latencia, 18 % de pérdida y 10 Mbps).",
+    "challenge": "Ajusta el enlace en el inspector derecho para cumplir el SLA: latencia ≤ 50 ms, pérdida ≤ 1 % y ancho de banda ≥ 100 Mbps.",
+    "hints": ["Selecciona el enlace PC-SONDA ↔ SRV-DEST y edita Latencia, Pérdida (%) y Ancho de banda."],
+    "solutionSummary": "El enlace cumple todos los umbrales SLA."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Medir solo ancho de banda nominal ignorando pérdida y jitter.",
+      "why": "Un enlace de 1 Gbps con 15 % de pérdida destruye llamadas VoIP y sesiones TCP.",
+      "fix": "Evalúa siempre las 4 métricas juntas."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "b23-q1",
+      "prompt": "¿Qué métrica mide la variación en el tiempo de llegada entre paquetes consecutivos?",
+      "options": ["Throughput", "Jitter", "MTU", "TTL"],
+      "correctIndex": 1,
+      "explanation": "El jitter es la variación estadística del retardo entre paquetes."
+    }
+  ],
+  "glossary": [
+    { "term": "Jitter", "definition": "Variación en el retardo de llegada de paquetes sucesivos, crítico en audio y video." }
+  ],
+  "sources": [
+    {
+      "title": "RFC 3393 — IP Packet Delay Variation Metric for IPPM (Jitter)",
+      "reference": "IETF RFC 3393",
+      "url": "https://datatracker.ietf.org/doc/html/rfc3393",
+      "verified": true
+    }
+  ]
+}

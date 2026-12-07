@@ -1,0 +1,99 @@
+{
+  "id": "B1.1.5",
+  "subject": "B",
+  "title": "Pruebas y documentación",
+  "subtitle": "Ejecutar la matriz de pruebas de conectividad y generar el expediente",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en navegador",
+  "labScenarioId": "lesson-b1-1-5",
+  "objectives": [
+    "Diseñar una matriz de pruebas con caso, resultado esperado, resultado real y evidencia.",
+    "Validar conectividad extremo a extremo antes de dar por aceptado un proyecto.",
+    "Generar el informe técnico autocontenido del proyecto."
+  ],
+  "prerequisites": [
+    "Requerimientos medibles (B1.1.2)."
+  ],
+  "theory": [
+    {
+      "title": "Por qué probar con una matriz formal (nivel básico)",
+      "level": "basico",
+      "body": "No basta con 'parece que hay Internet'. Una matriz de pruebas lista cada requisito (conectividad LAN, inter-VLAN, DNS, failover, firewall) y documenta si pasó o falló antes de firmar la entrega.",
+      "keyPoints": [
+        "Cada prueba incluye: ID, origen, destino, protocolo/puerto, resultado esperado y resultado obtenido."
+      ]
+    },
+    {
+      "title": "Pruebas positivas y pruebas negativas (nivel intermedio)",
+      "level": "intermedio",
+      "body": "Una buena matriz verifica tanto lo que DEBE funcionar (pruebas positivas, ej. PC → Servidor web) como lo que DEBE bloquearse (pruebas negativas, ej. Invitados → Servidores).",
+      "keyPoints": [
+        "La herramienta Ping/PDU y el generador de informes HTML/PDF permiten documentar la evidencia."
+      ]
+    },
+    {
+      "title": "Redacción y seguridad en entregables (nivel avanzado)",
+      "level": "avanzado",
+      "body": "Los informes entregables deben redactar o enmascarar contraseñas, llaves precompartidas y comunidades SNMP antes de compartirse.",
+      "keyPoints": [
+        "El generador de informes del simulador redacta credenciales automáticamente."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Validación de PC-TEST → SRV-DOC",
+    "statement": "La prueba #1 falla al intentar alcanzar SRV-DOC (10.15.2.20).",
+    "steps": [
+      { "step": "1. Diagnosticar", "detail": "Revisar estado de enlaces en el camino.", "result": "R-TEST ↔ SRV-DOC aparece caído (down)." },
+      { "step": "2. Corregir y documentar", "detail": "Encender el enlace y repetir ping + generar informe.", "result": "Matriz de pruebas 100 % aprobada." }
+    ],
+    "conclusion": "La prueba sistemática detecta fallos físicos/lógicos antes de pasar a producción."
+  },
+  "diagrams": [
+    {
+      "title": "Ciclo de Matriz de Pruebas",
+      "caption": "Ejecutar → Diagnosticar si falla → Corregir → Emitir informe.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 120\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"100\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><rect x=\"24\" y=\"34\" width=\"130\" height=\"50\" rx=\"4\" fill=\"#0284c7\"/><text x=\"42\" y=\"63\" fill=\"#fff\" font-size=\"10\" font-weight=\"bold\">1. Ejecutar Test</text><rect x=\"176\" y=\"34\" width=\"130\" height=\"50\" rx=\"4\" fill=\"#dc2626\"/><text x=\"190\" y=\"63\" fill=\"#fff\" font-size=\"10\" font-weight=\"bold\">2. Diagnosticar</text><rect x=\"328\" y=\"34\" width=\"130\" height=\"50\" rx=\"4\" fill=\"#059669\"/><text x=\"348\" y=\"63\" fill=\"#fff\" font-size=\"10\" font-weight=\"bold\">3. Corregir</text><rect x=\"480\" y=\"34\" width=\"136\" height=\"50\" rx=\"4\" fill=\"#7c3aed\"/><text x=\"494\" y=\"63\" fill=\"#fff\" font-size=\"10\" font-weight=\"bold\">4. Informe PDF</text></svg>"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "El enlace R-TEST ↔ SRV-DOC está caído (down), haciendo fallar la prueba de conectividad de la matriz.",
+    "challenge": "Restablece el enlace R-TEST ↔ SRV-DOC y verifica el ping de PC-TEST hacia SRV-DOC.",
+    "hints": ["Haz clic en el enlace R-TEST ↔ SRV-DOC y cambia su estado a 'up'."],
+    "solutionSummary": "Conectividad restaurada y lista para generar el informe."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Probar solo desde un equipo cercano y asumir que toda la red funciona.",
+      "why": "Errores de gateway o ACL en segmentos específicos pasan desapercibidos.",
+      "fix": "Ejecuta una prueba por cada segmento y política definida."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "b115-q1",
+      "prompt": "¿Qué es una prueba negativa en una matriz de aceptación de red?",
+      "options": [
+        "Una prueba que falla por error de cableado",
+        "Una prueba que verifica que el tráfico prohibido sea bloqueado correctamente",
+        "Una prueba sin resultados",
+        "Una prueba de voltaje"
+      ],
+      "correctIndex": 1,
+      "explanation": "Las pruebas negativas confirman que las políticas de seguridad bloquean lo que deben bloquear."
+    }
+  ],
+  "glossary": [
+    { "term": "Matriz de pruebas", "definition": "Documento estructurado de casos de verificación y criterios de aceptación." }
+  ],
+  "sources": [
+    {
+      "title": "RFC 2544 — Benchmarking Methodology for Network Interconnect Devices",
+      "reference": "IETF RFC 2544",
+      "url": "https://datatracker.ietf.org/doc/html/rfc2544",
+      "verified": true
+    }
+  ]
+}

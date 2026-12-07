@@ -1,0 +1,95 @@
+{
+  "id": "C3.4",
+  "subject": "C",
+  "title": "Capas superiores, firewall y códecs",
+  "subtitle": "Filtrar tráfico en firewall y comparar códecs de voz/multimedia",
+  "support": "N",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en navegador + actividad guiada",
+  "labScenarioId": "lesson-c3-4",
+  "objectives": [
+    "Aplicar reglas de firewall de Capa 3/4 para bloquear tráfico no autorizado.",
+    "Comparar códecs de audio (G.711 vs G.729 vs Opus) según ancho de banda y calidad.",
+    "Comprobar en el simulador que el firewall descarta paquetes según la política."
+  ],
+  "prerequisites": [
+    "Modelo OSI Capas 3, 4 y 7 (C1.2)."
+  ],
+  "theory": [
+    {
+      "title": "Filtrado en firewalls de capas superiores (nivel básico)",
+      "level": "basico",
+      "body": "Mientras un router básico decide por dirección IP destino, un firewall evalúa reglas (ACL) combinando IP origen, IP destino, protocolo (ICMP, TCP, UDP) y puerto para permitir o denegar conexiones.",
+      "keyPoints": [
+        "Las reglas se evalúan en orden; una regla deny bloquea antes de alcanzar el servidor."
+      ]
+    },
+    {
+      "title": "Códecs de voz en capa de presentación/aplicación (nivel intermedio)",
+      "level": "intermedio",
+      "body": "Un códec (codificador-decodificador) digitaliza y comprime la voz para transmitirla sobre paquetes IP. G.711 ofrece máxima calidad sin compresión (64 kbps de carga útil), mientras G.729 comprime a 8 kbps sacrificando algo de fidelidad y aumentando el consumo de CPU.",
+      "keyPoints": [
+        "G.711: 64 kbps payload (ideal en LAN con ancho de banda sobrado).",
+        "G.729: 8 kbps payload (útil en enlaces WAN lentos)."
+      ]
+    },
+    {
+      "title": "Opus y adaptación moderna (nivel avanzado)",
+      "level": "avanzado",
+      "body": "Opus (RFC 6716) es un códec libre que adapta dinámicamente su tasa de bits entre 6 kbps y 510 kbps según la congestión de la red, siendo estándar en WebRTC y telefonía moderna.",
+      "keyPoints": [
+        "A menor bitrate del códec, menor consumo de enlace WAN, pero mayor sensibilidad a pérdida de paquetes."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Bloquear ICMP hacia servidor restringido",
+    "statement": "PC-LAN (192.168.10.10/24) no debe hacer ping a SRV-RESTRINGIDO (172.16.20.10).",
+    "steps": [
+      { "step": "1. Regla", "detail": "En FW-PERIM crear regla: action=deny, protocol=icmp, source=192.168.10.0/24, destination=172.16.20.10.", "result": "Regla instalada" },
+      { "step": "2. Verificación", "detail": "Ejecutar ping desde PC-LAN a 172.16.20.10.", "result": "Paquete descartado en FW-PERIM" }
+    ],
+    "conclusion": "El firewall aplica la política antes de entregar el tráfico al segmento protegido."
+  },
+  "diagrams": [
+    {
+      "title": "Filtrado en FW-PERIM hacia SRV-RESTRINGIDO",
+      "caption": "El firewall inspecciona origen, destino y protocolo antes de reenviar.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 130\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"110\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><rect x=\"30\" y=\"42\" width=\"120\" height=\"44\" rx=\"4\" fill=\"#0284c7\"/><text x=\"55\" y=\"68\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">PC-LAN</text><line x1=\"150\" y1=\"64\" x2=\"255\" y2=\"64\" stroke=\"#fbbf24\" stroke-width=\"2\"/><rect x=\"255\" y=\"38\" width=\"130\" height=\"52\" rx=\"6\" fill=\"#dc2626\"/><text x=\"282\" y=\"60\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">FW-PERIM</text><text x=\"266\" y=\"76\" fill=\"#fecaca\" font-size=\"9\">DENY ICMP</text><line x1=\"385\" y1=\"64\" x2=\"480\" y2=\"64\" stroke=\"#ef4444\" stroke-width=\"2\" stroke-dasharray=\"4 4\"/><rect x=\"480\" y=\"42\" width=\"130\" height=\"44\" rx=\"4\" fill=\"#334155\"/><text x=\"492\" y=\"68\" fill=\"#fff\" font-size=\"10\" font-weight=\"bold\">SRV-RESTRINGIDO</text></svg>"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "FW-PERIM no tiene reglas configuradas y permite todo el tráfico desde la LAN hacia SRV-RESTRINGIDO.",
+    "challenge": "Agrega en FW-PERIM una regla deny para protocolo icmp desde 192.168.10.0/24 hacia 172.16.20.10 y comprueba que el ping queda bloqueado.",
+    "hints": ["Abre el inspector de FW-PERIM → Reglas de Firewall y añade la regla deny."],
+    "solutionSummary": "El tráfico ICMP hacia SRV-RESTRINGIDO es bloqueado por FW-PERIM."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Elegir G.711 en un enlace WAN de 128 kbps para 5 llamadas simultáneas.",
+      "why": "Cada llamada G.711 consume ~87.2 kbps sobre Ethernet; 5 llamadas saturan el enlace.",
+      "fix": "Usa un códec comprimido como G.729 o Opus adaptativo."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "c34-q1",
+      "prompt": "¿Cuál es la tasa binaria de carga útil (payload) del códec G.711?",
+      "options": ["8 kbps", "32 kbps", "64 kbps", "128 kbps"],
+      "correctIndex": 2,
+      "explanation": "G.711 muestrea a 8 kHz con 8 bits por muestra: 64 kbps."
+    }
+  ],
+  "glossary": [
+    { "term": "Códec", "definition": "Algoritmo que codifica y decodifica flujos de audio o video digitales." }
+  ],
+  "sources": [
+    {
+      "title": "RFC 6716 — Definition of the Opus Audio Codec",
+      "reference": "IETF RFC 6716",
+      "url": "https://datatracker.ietf.org/doc/html/rfc6716",
+      "verified": true
+    }
+  ]
+}

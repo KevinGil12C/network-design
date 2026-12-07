@@ -1,0 +1,113 @@
+{
+  "id": "A1.2",
+  "subject": "A",
+  "title": "Organización de la red mediante segmentación en VLANs",
+  "subtitle": "Separación operativa de tráfico de voz, datos y administración en switches capa 2",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en motor propio",
+  "labScenarioId": "lesson-a1-2",
+  "objectives": [
+    "Organizar los puertos de un switch separando dominios de broadcast por función (Voz, Datos, Administración).",
+    "Reducir el alcance de tormentas de broadcast, capturas no autorizadas y congestión entre tipos de tráfico.",
+    "Configurar VLANs nominales y asignar puertos de acceso correctamente."
+  ],
+  "prerequisites": [
+    "Concepto de dominio de broadcast y trama IEEE 802.1Q."
+  ],
+  "theory": [
+    {
+      "title": "Organización funcional de puertos y tráfico",
+      "level": "basico",
+      "body": "Mantener todos los dispositivos en la VLAN 1 por defecto mezcla PCs de oficina, teléfonos IP y consolas de gestión en el mismo dominio de broadcast. Organizar la red consiste en crear VLANs dedicadas (ej. VLAN 10 Voz, VLAN 20 Datos, VLAN 99 Administración) para aislar cada tipo de tráfico.",
+      "keyPoints": [
+        "VLAN de Administración (Management) aísla la gestión de switches/routers del alcance de usuarios finales."
+      ]
+    },
+    {
+      "title": "Beneficios operativos y de seguridad",
+      "level": "intermedio",
+      "body": "Separar voz y datos facilita aplicar QoS por VLAN, impide que un PC en VLAN Datos capture paquetes RTP de llamadas mediante ARP spoofing simple, y permite aplicar listas de control de acceso granulares en el router o switch L3 entre VLANs.",
+      "keyPoints": [
+        "Evita usar la VLAN 1 para tráfico de producción o administración."
+      ]
+    },
+    {
+      "title": "Documentación de matriz VLAN-Puerto",
+      "level": "avanzado",
+      "body": "Cada puerto en producción debe tener descripción, VLAN asignada y estado administrativo (shutdown en puertos no utilizados) registrado en la bitácora del armario de comunicaciones.",
+      "keyPoints": [
+        "Enlaces entre switches usan modo trunk (802.1Q); enlaces a equipos finales usan modo access."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Segmentación en 3 VLANs en SW-ORG",
+    "statement": "En SW-ORG todos los puertos están en VLAN 1. Debe separarse TEL-1 en VLAN 10 (VOZ), PC-DATOS en VLAN 20 (DATOS) y PC-ADMIN en VLAN 99 (ADMIN).",
+    "steps": [
+      {
+        "step": "1. Crear VLANs en SW-ORG",
+        "detail": "Definir VLAN 10 (VOZ), VLAN 20 (DATOS) y VLAN 99 (ADMIN).",
+        "result": "Tres VLANs registradas."
+      },
+      {
+        "step": "2. Asignar puertos de acceso",
+        "detail": "Fa0/1 -> VLAN 10; Fa0/2 -> VLAN 20; Fa0/3 -> VLAN 99.",
+        "result": "Dominios de broadcast separados."
+      }
+    ],
+    "conclusion": "Cada función operativa queda aislada en su propia VLAN."
+  },
+  "diagrams": [
+    {
+      "title": "Separación de VLAN 10, 20 y 99 en SW-ORG",
+      "caption": "Puertos dedicados por rol administrativo en capa 2.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  TEL[\"TEL-1\"] -->|\"Fa0/1 (VLAN 10 VOZ)\"| SW[\"SW-ORG\"]\n  PC[\"PC-DATOS\"] -->|\"Fa0/2 (VLAN 20 DATOS)\"| SW\n  ADM[\"PC-ADMIN\"] -->|\"Fa0/3 (VLAN 99 ADMIN)\"| SW"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "SW-ORG tiene actualmente todos sus puertos en la VLAN 1 por defecto.",
+    "challenge": "Crea las VLAN 10 (VOZ), 20 (DATOS) y 99 (ADMIN) en SW-ORG y asigna Fa0/1 a VLAN 10, Fa0/2 a VLAN 20 y Fa0/3 a VLAN 99.",
+    "hints": [
+      "Agrega las VLAN 10, 20 y 99 en la configuración de VLANs de SW-ORG.",
+      "Edita cada interfaz de SW-ORG asignándole su VLAN correspondiente."
+    ],
+    "solutionSummary": "Crea VLANs 10, 20 y 99 en SW-ORG y asigna Fa0/1=10, Fa0/2=20 y Fa0/3=99."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Dejar los equipos de gestión y usuarios mezclados en la VLAN 1 por comodidad.",
+      "why": "Cualquier usuario puede intentar acceder a interfaces web/SSH de los switches o sufrir tormentas de broadcast compartidas.",
+      "fix": "Mueve la administración a una VLAN dedicada (ej. VLAN 99)."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Por qué se separa la VLAN de Administración de la VLAN de Datos de usuarios?",
+      "options": [
+        "Para reducir la velocidad del switch",
+        "Para aislar y proteger los planos de gestión de red frente a usuarios finales",
+        "Porque Ethernet prohíbe más de 10 equipos en una VLAN",
+        "Para evitar usar direcciones IP"
+      ],
+      "correctIndex": 1,
+      "explanation": "Aislar la gestión en su propia VLAN limita el acceso administrativo solo a personal autorizado."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "VLAN de Administración",
+      "definition": "VLAN dedicada exclusivamente al acceso de gestión (SSH, SNMP, Syslog) de equipos de red."
+    }
+  ],
+  "sources": [
+    {
+      "title": "IEEE 802.1Q — Bridges and Bridged Networks",
+      "reference": "IEEE Std 802.1Q",
+      "url": "https://standards.ieee.org/ieee/802.1Q/10323/",
+      "verified": true
+    }
+  ]
+}

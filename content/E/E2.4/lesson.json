@@ -1,0 +1,139 @@
+{
+  "id": "E2.4",
+  "subject": "E",
+  "title": "Internet dedicado vs banda ancha empresarial",
+  "subtitle": "Diferencias en SLA, simetría, contención, BGP/IPs públicas y justificación técnica",
+  "support": "G",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada con evaluación",
+  "objectives": [
+    "Contrastar un enlace de Internet dedicado (DIA) frente a banda ancha compartida (FTTH/HFC).",
+    "Interpretar métricas de SLA: disponibilidad anual, latencia máxima, pérdida de paquetes y MTTR.",
+    "Justificar qué tipo de enlace contratar según la criticidad y servicios de la organización."
+  ],
+  "prerequisites": [
+    "Conceptos de latencia, ancho de banda y disponibilidad."
+  ],
+  "theory": [
+    {
+      "title": "Contención, simetría y SLA",
+      "level": "basico",
+      "body": "La banda ancha convencional comparte capacidad en la última milla (relación de contención 10:1 a 30:1), suele ser asimétrica y ofrece reparación 'mejor esfuerzo' sin penalizaciones. El Internet Dedicado (DIA, Dedicated Internet Access) garantiza ancho de banda simétrico 1:1 hasta el troncal del ISP con SLA contractual.",
+      "keyPoints": [
+        "1:1 significa que los Mbps contratados están disponibles exclusivamente para el cliente.",
+        "Un SLA de 99.9 % equivale a máximo ~8.76 horas de caída acumuladas al año."
+      ]
+    },
+    {
+      "title": "IPs públicas fijas, BGP y soporte prioritario",
+      "level": "intermedio",
+      "body": "El servicio dedicado incluye bloques de IPv4/IPv6 estáticos, soporte para anunciar prefijos propios mediante BGP (multihoming), monitoreo proactivo NOC 24/7 y tiempos garantizados de reparación (MTTR de 4 horas típico).",
+      "keyPoints": [
+        "Publicar servidores, VPN corporativas o troncales SIP críticas requiere IPs fijas y baja variación de latencia."
+      ]
+    },
+    {
+      "title": "Combinación óptima en empresas (híbrido)",
+      "level": "avanzado",
+      "body": "Muchas organizaciones combinan un enlace Dedicado simétrico para tráfico crítico (VoIP, ERP, VPN) con un enlace de banda ancha de alta velocidad para descargas masivas, navegación de invitados y respaldo secundario.",
+      "keyPoints": [
+        "Descargar tráfico no crítico por banda ancha evita encarecer innecesariamente el enlace dedicado."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Selección para clínica con telemedicina y sucursal administrativa",
+    "statement": "Una clínica opera videoconferencias médicas, VPN con hospitales y respaldo en la nube; una bodega pequeña solo consulta correo web e inventario ligero.",
+    "steps": [
+      {
+        "step": "1. Evaluar la clínica",
+        "detail": "Exige simetría, baja latencia, IP fija y reparación garantizada (< 4 h).",
+        "result": "Internet Dedicado (DIA) con respaldo secundario."
+      },
+      {
+        "step": "2. Evaluar la bodega",
+        "detail": "Tráfico bajo y tolerante a interrupciones breves.",
+        "result": "Banda ancha empresarial + respaldo LTE económico."
+      }
+    ],
+    "conclusion": "Adecuar el nivel de servicio a la criticidad evita pagar de más o sufrir caídas costosas."
+  },
+  "diagrams": [
+    {
+      "title": "Comparativa de arquitectura Dedicado (1:1) vs Banda Ancha (compartido)",
+      "caption": "Acceso dedicado hasta el core del ISP frente a acceso compartido en última milla.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  DIA[\"Empresa Crítica\"] -->|\"Fibra 1:1 Simétrica + SLA\"| CORE[\"Backbone ISP\"]\n  BB1[\"Usuario A\"] --> SPLIT[\"Acceso Compartido (N:1)\"]\n  BB2[\"Usuario B\"] --> SPLIT\n  SPLIT --> CORE"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Responde las siguientes preguntas de análisis sobre Internet Dedicado vs. Banda Ancha.",
+    "tasks": [
+      {
+        "id": "e24-t1",
+        "prompt": "Un contrato de Internet Dedicado garantiza una disponibilidad anual del 99.9 %. Considerando un año de 8,760 horas, ¿cuántas horas máximas de indisponibilidad al año permite ese SLA (redondea a un decimal)?",
+        "kind": "number",
+        "expectedNumber": 8.76,
+        "tolerance": 0.15,
+        "unit": "horas",
+        "hint": "Calcula 8,760 x (1 - 0.999) = 8,760 x 0.001.",
+        "feedbackOk": "Correcto: 0.1 % de 8,760 horas equivale a 8.76 horas anuales (~8 h 45 min).",
+        "feedbackError": "Multiplica 8,760 horas por 0.001 (el 0.1 % de indisponibilidad permitida)."
+      },
+      {
+        "id": "e24-t2",
+        "prompt": "¿En cuál escenario es indispensable contratar Internet Dedicado en lugar de banda ancha residencial/pyme?",
+        "kind": "choice",
+        "choices": [
+          "Publicación de servicios críticos, troncales VoIP corporativas y multihoming BGP con SLA estricto",
+          "Navegación ocasional en una cafetería de invitados",
+          "Descarga nocturna de actualizaciones no críticas",
+          "Conexión de un sensor doméstico"
+        ],
+        "expectedChoiceIndex": 0,
+        "hint": "Identifica dónde el costo de caída y la necesidad de BGP/simetría justifican el SLA.",
+        "feedbackOk": "Exacto: los servicios críticos con VoIP, BGP y SLA estricto requieren acceso dedicado 1:1.",
+        "feedbackError": "El enlace dedicado se justifica cuando se requiere simetría garantizada, BGP y SLA contractual."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Confundir 'fibra óptica' comercial FTTH con 'Internet Dedicado'.",
+      "why": "FTTH sigue siendo un árbol PON compartido con contención y sin SLA estricto de reparación.",
+      "fix": "Revisa en el contrato la razón de contención (1:1), simetría y cláusula de SLA/MTTR."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué significa una relación de contención 1:1 en un enlace WAN?",
+      "options": [
+        "Que solo se permite 1 dispositivo conectado en la LAN",
+        "Que el ancho de banda contratado es exclusivo para el cliente sin compartición en el acceso",
+        "Que el enlace tiene 1 % de pérdida de paquetes",
+        "Que solo funciona de día"
+      ],
+      "correctIndex": 1,
+      "explanation": "Contención 1:1 significa ancho de banda dedicado sin sobreventa en el acceso."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "DIA (Dedicated Internet Access)",
+      "definition": "Servicio de acceso a Internet empresarial con ancho de banda simétrico dedicado 1:1 y SLA."
+    },
+    {
+      "term": "MTTR (Mean Time To Repair)",
+      "definition": "Tiempo medio comprometido para restaurar un enlace tras una falla."
+    }
+  ],
+  "sources": [
+    {
+      "title": "MEF 61.1 — IP Service Attributes (Carrier/Dedicated IP Access)",
+      "reference": "MEF Forum",
+      "url": "https://www.mef.net/resources/technical-specifications/",
+      "verified": true
+    }
+  ]
+}

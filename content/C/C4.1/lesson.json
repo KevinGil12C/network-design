@@ -1,0 +1,147 @@
+{
+  "id": "C4.1",
+  "subject": "C",
+  "title": "Subredes y agregación de rutas (CIDR)",
+  "subtitle": "Resumir 192.168.0.0/24 a 192.168.3.0/24 en 192.168.0.0/22",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en navegador",
+  "labScenarioId": "lesson-c4-1",
+  "objectives": [
+    "Comprender cómo la agregación de rutas (supernetting) reduce el tamaño de las tablas de enrutamiento.",
+    "Calcular en binario el prefijo común de un grupo contiguo de subredes.",
+    "Configurar y verificar una ruta resumida /22 en un router del simulador."
+  ],
+  "prerequisites": [
+    "Representación binaria de un octeto IPv4.",
+    "Concepto de ruta estática y siguiente salto (next-hop)."
+  ],
+  "theory": [
+    {
+      "title": "Qué es la agregación de rutas (nivel básico)",
+      "level": "basico",
+      "body": "Mientras el subneteo divide una red grande en subredes más pequeñas, la agregación (o sumarización) hace el proceso inverso: agrupa varias redes contiguas bajo un único prefijo más corto para anunciarlo en una sola entrada de la tabla de rutas.",
+      "keyPoints": [
+        "Menos entradas en la tabla de rutas significan búsquedas más rápidas y menos tráfico de actualización.",
+        "Para sumarizar exactamente, el número de redes contiguas debe ser potencia de 2 (2, 4, 8, 16...)."
+      ]
+    },
+    {
+      "title": "Cálculo binario del prefijo común (nivel intermedio)",
+      "level": "intermedio",
+      "body": "Para resumir un bloque de subredes, escribe sus direcciones de red en binario y cuenta cuántos bits coinciden de izquierda a derecha sin cambiar. Ese número es la nueva longitud de prefijo.",
+      "keyPoints": [
+        "192.168.0.0 → tercer octeto 00000000",
+        "192.168.1.0 → tercer octeto 00000001",
+        "192.168.2.0 → tercer octeto 00000010",
+        "192.168.3.0 → tercer octeto 00000011"
+      ]
+    },
+    {
+      "title": "Límites de bloque y riesgo de supernet demasiado amplio (nivel avanzado)",
+      "level": "avanzado",
+      "body": "En el ejemplo anterior coinciden los primeros 16 bits (192.168.) más los 6 primeros bits del tercer octeto (000000), sumando /22 (255.255.252.0). Usar /23 (255.255.254.0) dejaría fuera a .2.0 y .3.0; usar /21 (255.255.248.0) abarcaría hasta .7.0, atrayendo tráfico de redes que no pertenecen a la sucursal.",
+      "keyPoints": [
+        "La dirección base del resumen debe tener en 0 todos los bits posteriores al prefijo.",
+        "192.168.0.0/22 cubre exactamente de 192.168.0.0 a 192.168.3.255."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Sumarización de cuatro redes /24 contiguas",
+    "statement": "Un router central debe alcanzar 192.168.0.0/24, 192.168.1.0/24, 192.168.2.0/24 y 192.168.3.0/24 detrás del enlace 10.0.0.2 usando una sola ruta.",
+    "steps": [
+      {
+        "step": "1. Convertir el octeto variable a binario",
+        "detail": "0 = 00000000, 1 = 00000001, 2 = 00000010, 3 = 00000011.",
+        "result": "Los primeros 6 bits (000000) son idénticos en las 4 redes."
+      },
+      {
+        "step": "2. Sumar los bits fijos",
+        "detail": "8 bits (192) + 8 bits (168) + 6 bits compartidos = 22 bits.",
+        "result": "Prefijo /22"
+      },
+      {
+        "step": "3. Obtener la máscara decimal",
+        "detail": "11111111.11111111.11111100.00000000 en decimal.",
+        "result": "255.255.252.0"
+      },
+      {
+        "step": "4. Verificar el rango",
+        "detail": "Dirección base 192.168.0.0, salto de 4 en el tercer octeto.",
+        "result": "192.168.0.0/22 → siguiente salto 10.0.0.2"
+      }
+    ],
+    "conclusion": "Una única ruta 192.168.0.0 255.255.252.0 → 10.0.0.2 sustituye a las cuatro rutas /24."
+  },
+  "diagrams": [
+    {
+      "title": "Comparación binaria para sumarizar a /22",
+      "caption": "Los primeros 22 bits permanecen constantes en las cuatro subredes.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 165\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"12\" width=\"624\" height=\"142\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><text x=\"24\" y=\"36\" fill=\"#38bdf8\" font-size=\"12\" font-weight=\"bold\">192.168.0.0/24  →  192.168. 000000 | 00 .0</text><text x=\"24\" y=\"58\" fill=\"#38bdf8\" font-size=\"12\" font-weight=\"bold\">192.168.1.0/24  →  192.168. 000000 | 01 .0</text><text x=\"24\" y=\"80\" fill=\"#38bdf8\" font-size=\"12\" font-weight=\"bold\">192.168.2.0/24  →  192.168. 000000 | 10 .0</text><text x=\"24\" y=\"102\" fill=\"#38bdf8\" font-size=\"12\" font-weight=\"bold\">192.168.3.0/24  →  192.168. 000000 | 11 .0</text><rect x=\"20\" y=\"116\" width=\"600\" height=\"26\" rx=\"4\" fill=\"#065f46\"/><text x=\"30\" y=\"133\" fill=\"#ecfdf5\" font-size=\"11\" font-weight=\"bold\">Resumen exacto: 192.168.0.0/22 (máscara 255.255.252.0) · 22 bits fijos</text></svg>"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "CORE-RTR tiene configurada por error una ruta estática 192.168.0.0/23 hacia SUCURSAL-R1 (10.0.0.2), por lo que SRV-CENTRAL alcanza a PC-RED0 pero no a PC-RED3.",
+    "challenge": "Corrige la ruta estática en CORE-RTR para usar 192.168.0.0 con máscara 255.255.252.0 (/22) hacia 10.0.0.2 y comprueba el ping desde SRV-CENTRAL hacia PC-RED0 y PC-RED3.",
+    "hints": [
+      "Con /23 (255.255.254.0) solo cubres 192.168.0.0 y 192.168.1.0.",
+      "Cambia la máscara de la ruta en CORE-RTR a 255.255.252.0 (/22).",
+      "Mantén una sola ruta estática para el bloque completo."
+    ],
+    "solutionSummary": "CORE-RTR enruta todo el bloque 192.168.0.0/22 con una sola entrada y SRV-CENTRAL alcanza ambos extremos."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Usar /23 (255.255.254.0) al agrupar 4 redes /24.",
+      "why": "Un /23 solo agrupa 2 redes /24 (2^1 = 2); para 4 redes /24 necesitas 2 bits de host adicionales en el prefijo (/24 - 2 = /22).",
+      "fix": "Usa 255.255.252.0 (/22)."
+    },
+    {
+      "mistake": "Intentar sumarizar bloques que no empiezan en un múltiplo del tamaño del resumen.",
+      "why": "Por ejemplo, 192.168.1.0 a 192.168.4.0 no está alineado a potencia de 2 y requeriría un /21 que incluye redes ajenas.",
+      "fix": "Planifica bloques contiguos alineados a potencias de 2."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "c41-q1",
+      "prompt": "¿Cuántas redes /24 contiguas agrupa un prefijo /22?",
+      "options": ["2", "4", "8", "16"],
+      "correctIndex": 1,
+      "explanation": "La diferencia entre /24 y /22 es 2 bits: 2^2 = 4 redes /24."
+    },
+    {
+      "id": "c41-q2",
+      "prompt": "¿Cuál es la máscara decimal de un prefijo /22?",
+      "options": ["255.255.254.0", "255.255.252.0", "255.255.248.0", "255.255.240.0"],
+      "correctIndex": 1,
+      "explanation": "6 bits en 1 en el tercer octeto (11111100) equivalen a 252."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Sumarización (Route Aggregation)",
+      "definition": "Técnica que combina múltiples prefijos contiguos en una sola ruta con máscara más corta."
+    },
+    {
+      "term": "Supernetting",
+      "definition": "Agrupación de varias redes con prefijo largo bajo un prefijo común más corto."
+    }
+  ],
+  "sources": [
+    {
+      "title": "RFC 1519 — Classless Inter-Domain Routing (CIDR): an Address Assignment and Aggregation Strategy",
+      "reference": "IETF RFC 1519",
+      "url": "https://datatracker.ietf.org/doc/html/rfc1519",
+      "verified": true
+    },
+    {
+      "title": "RFC 4632 — Classless Inter-domain Routing (CIDR): The Internet Address Assignment and Aggregation Plan",
+      "reference": "IETF RFC 4632",
+      "url": "https://datatracker.ietf.org/doc/html/rfc4632",
+      "verified": true
+    }
+  ]
+}

@@ -1,0 +1,136 @@
+{
+  "id": "E3.5",
+  "subject": "E",
+  "title": "Jerarquía Digital Plesiócrona (PDH): enlaces E1 y T1",
+  "subtitle": "Multiplexación TDM de canales de voz de 64 kbps (DS0), tramas de 8,000 Hz y tasas 2.048 vs 1.544 Mbps",
+  "support": "G",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada con evaluación",
+  "objectives": [
+    "Calcular la tasa bruta de un enlace E1 (32 ranuras = 2.048 Mbps) y un T1 (24 canales + 1 bit = 1.544 Mbps).",
+    "Distinguir entre canales útiles de usuario y ranuras reservadas para sincronización y señalización.",
+    "Identificar la distribución geográfica y jerarquía superior (E2/E3 vs T2/T3)."
+  ],
+  "prerequisites": [
+    "Muestreo PCM de voz telefónica (8,000 muestras/s x 8 bits = 64 kbps)."
+  ],
+  "theory": [
+    {
+      "title": "El canal base DS0 de 64 kbps",
+      "level": "basico",
+      "body": "La telefonía digital muestrea la voz analógica (0.3–3.4 kHz) a 8,000 Hz (criterio de Nyquist > 2 x 4 kHz) con cuantificación de 8 bits por muestra, dando exactamente 64 kbps por canal de voz (DS0). Los sistemas PDH multiplexan múltiples canales de 64 kbps en el tiempo (TDM) cada 125 microsegundos.",
+      "keyPoints": [
+        "Cada trama dura 125 µs (8,000 tramas por segundo)."
+      ]
+    },
+    {
+      "title": "E1 (Europa / Latinoamérica) vs T1 (Norteamérica / Japón)",
+      "level": "intermedio",
+      "body": "Un enlace E1 (ITU-T G.703/G.704) agrupa 32 ranuras de 8 bits (TS0 para sincronización, TS16 para señalización y 30 canales de datos/voz): 32 x 64 kbps = 2.048 Mbps (1.920 Mbps útiles con señalización fuera de banda). Un enlace T1 (DS1) agrupa 24 canales de 8 bits más 1 bit de entramado por trama: (24 x 8 + 1) x 8,000 = 193 x 8,000 = 1.544 Mbps (1.536 Mbps útiles).",
+      "keyPoints": [
+        "E1: 2.048 Mbps totales (30 canales útiles de 64 kbps + TS0 + TS16).",
+        "T1: 1.544 Mbps totales (24 canales útiles de 64 kbps + bit de framing)."
+      ]
+    },
+    {
+      "title": "Limitación plesiócrona y transición a SDH/SONET",
+      "level": "avanzado",
+      "body": "PDH se denomina 'plesiócrona' (casi síncrona) porque cada reloj local tiene ligeras tolerancias y exige inserción de bits (bit stuffing). Por ello, extraer un único canal E1 dentro de un E3 (34.368 Mbps) obligaba a demultiplexar toda la pirámide paso a paso, problema resuelto por SONET/SDH.",
+      "keyPoints": [
+        "Jerarquía europea: E1 (2.048) -> E2 (8.448) -> E3 (34.368 Mbps).",
+        "Jerarquía norteamericana: T1 (1.544) -> T2 (6.312) -> T3 (44.736 Mbps)."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Verificación matemática de las tasas E1 y T1",
+    "statement": "Demuestra por qué E1 opera a 2.048 Mbps y T1 a 1.544 Mbps partiendo de 8,000 tramas/segundo.",
+    "steps": [
+      {
+        "step": "1. Cálculo de E1",
+        "detail": "32 ranuras x 8 bits/ranura x 8,000 tramas/s = 256 x 8,000",
+        "result": "2,048,000 bps = 2.048 Mbps"
+      },
+      {
+        "step": "2. Cálculo de T1",
+        "detail": "(24 ranuras x 8 bits + 1 bit de trama) x 8,000 tramas/s = 193 x 8,000",
+        "result": "1,544,000 bps = 1.544 Mbps"
+      }
+    ],
+    "conclusion": "Ambas tasas derivan directamente del entramado TDM de 8,000 Hz sobre canales PCM de 64 kbps."
+  },
+  "diagrams": [
+    {
+      "title": "Comparativa de trama E1 vs T1 (125 µs)",
+      "caption": "E1 emplea 32 ranuras de 8 bits; T1 emplea 24 ranuras más 1 bit de sincronización.",
+      "kind": "mermaid",
+      "code": "flowchart TB\n  E1[\"Trama E1 (256 bits x 8000 Hz = 2.048 Mbps)\"] --> E1D[\"TS0 Sync + 30 Canales Voz/Datos + TS16 Señalización\"]\n  T1[\"Trama T1 (193 bits x 8000 Hz = 1.544 Mbps)\"] --> T1D[\"1 bit Framing + 24 Canales Voz/Datos\"]"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Responde los cálculos y comparaciones sobre enlaces PDH E1 y T1.",
+    "tasks": [
+      {
+        "id": "e35-t1",
+        "prompt": "¿Cuál es la velocidad total en Mbps de un enlace E1 estándar (usa 3 decimales, ej. 2.048)?",
+        "kind": "number",
+        "expectedNumber": 2.048,
+        "tolerance": 0.005,
+        "unit": "Mbps",
+        "hint": "Multiplica 32 ranuras x 64 kbps.",
+        "feedbackOk": "Correcto: 32 x 64 kbps = 2,048 kbps = 2.048 Mbps.",
+        "feedbackError": "Calcula 32 ranuras de 64 kbps cada una."
+      },
+      {
+        "id": "e35-t2",
+        "prompt": "¿Cuál es la velocidad total en Mbps de un enlace T1 estándar (usa 3 decimales)?",
+        "kind": "number",
+        "expectedNumber": 1.544,
+        "tolerance": 0.005,
+        "unit": "Mbps",
+        "hint": "193 bits por trama x 8,000 tramas/s.",
+        "feedbackOk": "Exacto: 193 x 8,000 = 1.544 Mbps.",
+        "feedbackError": "Calcula (24 x 8 + 1) x 8,000 bps = 1.544 Mbps."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Suponer que los 32 canales de un E1 están todos disponibles para tráfico de datos.",
+      "why": "La ranura TS0 se reserva para sincronización de trama y TS16 típicamente para señalización CAS/CCS.",
+      "fix": "Considera 30 canales útiles (1.920 Mbps) en telefonía o 31 canales en modo unframed con TS0."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Cuántos canales útiles de voz de 64 kbps transporta un enlace E1 estándar con señalización en TS16?",
+      "options": [
+        "24 canales",
+        "30 canales",
+        "32 canales",
+        "64 canales"
+      ],
+      "correctIndex": 1,
+      "explanation": "De las 32 ranuras, TS0 es sincronización y TS16 es señalización, quedando 30 canales útiles."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "DS0",
+      "definition": "Canal digital básico de 64 kbps equivalente a una llamada telefónica PCM."
+    },
+    {
+      "term": "PDH (Plesiochronous Digital Hierarchy)",
+      "definition": "Jerarquía digital TDM donde los flujos operan con relojes casi síncronos independientes."
+    }
+  ],
+  "sources": [
+    {
+      "title": "ITU-T Recommendation G.704 — Synchronous frame structures used at 1544, 6312, 2048, 8448 and 44 736 kbit/s",
+      "reference": "ITU-T G.704",
+      "url": "https://www.itu.int/rec/T-REC-G.704",
+      "verified": true
+    }
+  ]
+}

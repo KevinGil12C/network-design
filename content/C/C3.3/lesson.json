@@ -1,0 +1,99 @@
+{
+  "id": "C3.3",
+  "subject": "C",
+  "title": "Dispositivos de capa de red",
+  "subtitle": "Conectar dos subredes IP distintas mediante un router",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en navegador",
+  "labScenarioId": "lesson-c3-3",
+  "objectives": [
+    "Comprender el rol del router y la puerta de enlace predeterminada (default gateway).",
+    "Configurar dos interfaces de red distintas en un router.",
+    "Verificar el enrutamiento directo entre 192.168.1.0/24 y 192.168.2.0/24."
+  ],
+  "prerequisites": [
+    "Direccionamiento IPv4 y máscaras de subred."
+  ],
+  "theory": [
+    {
+      "title": "Por qué hace falta un router (nivel básico)",
+      "level": "basico",
+      "body": "Dos equipos en subredes IP distintas (por ejemplo 192.168.1.0/24 y 192.168.2.0/24) no pueden comunicarse directamente por Capa 2. Necesitan un router con una interfaz en cada subred que reenvíe los paquetes IP entre ellas.",
+      "keyPoints": [
+        "El router mantiene una tabla de rutas; sus interfaces activas aparecen como rutas conectadas."
+      ]
+    },
+    {
+      "title": "Función del Default Gateway (nivel intermedio)",
+      "level": "intermedio",
+      "body": "Cuando PC-RED1 quiere enviar un paquete a 192.168.2.10, detecta mediante su máscara /24 que el destino es remoto. Entonces envía la trama Ethernet hacia la MAC de su gateway (192.168.1.1), quien desencapsula el paquete IP y lo reenvía por su interfaz 192.168.2.1.",
+      "keyPoints": [
+        "Si falta el gateway en cualquiera de los dos extremos, el ping falla aunque el router esté bien configurado (tráfico asimétrico sin retorno)."
+      ]
+    },
+    {
+      "title": "Tabla de rutas conectadas (nivel avanzado)",
+      "level": "avanzado",
+      "body": "No hace falta configurar rutas estáticas cuando ambas redes están conectadas directamente al mismo router: basta que ambas interfaces estén activas ('up') con su IP y máscara válidas.",
+      "keyPoints": [
+        "Con show ip route verás las entradas 'C' (Connected) para ambas subredes."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Enrutamiento entre 192.168.1.0/24 y 192.168.2.0/24",
+    "statement": "R-BORDE tiene Gi0/0 en 192.168.1.1/24 y Gi0/1 en 192.168.2.1/24.",
+    "steps": [
+      { "step": "1. Ida", "detail": "PC-RED1 (192.168.1.10) envía el paquete a su gateway 192.168.1.1.", "result": "R-BORDE consulta su tabla y reenvía por Gi0/1." },
+      { "step": "2. Vuelta", "detail": "PC-RED2 (192.168.2.10) responde enviando el Echo Reply a su gateway 192.168.2.1.", "result": "Ping exitoso de extremo a extremo." }
+    ],
+    "conclusion": "Ambos hosts deben tener su gateway apuntando a la interfaz local del router."
+  },
+  "diagrams": [
+    {
+      "title": "Enrutamiento de dos subredes en R-BORDE",
+      "caption": "El router une 192.168.1.0/24 y 192.168.2.0/24 mediante rutas conectadas.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 130\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"110\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><rect x=\"30\" y=\"42\" width=\"130\" height=\"44\" rx=\"4\" fill=\"#0284c7\"/><text x=\"46\" y=\"62\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">PC-RED1</text><text x=\"42\" y=\"78\" fill=\"#bae6fd\" font-size=\"9\">192.168.1.10/24</text><line x1=\"160\" y1=\"64\" x2=\"255\" y2=\"64\" stroke=\"#94a3b8\" stroke-width=\"2\"/><rect x=\"255\" y=\"38\" width=\"130\" height=\"52\" rx=\"6\" fill=\"#059669\"/><text x=\"288\" y=\"60\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">R-BORDE</text><text x=\"265\" y=\"76\" fill=\"#d1fae5\" font-size=\"9\">.1.1  |  .2.1</text><line x1=\"385\" y1=\"64\" x2=\"480\" y2=\"64\" stroke=\"#94a3b8\" stroke-width=\"2\"/><rect x=\"480\" y=\"42\" width=\"130\" height=\"44\" rx=\"4\" fill=\"#7c3aed\"/><text x=\"496\" y=\"62\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">PC-RED2</text><text x=\"492\" y=\"78\" fill=\"#ddd6fe\" font-size=\"9\">192.168.2.10/24</text></svg>"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "R-BORDE ya conecta 192.168.1.0/24 y 192.168.2.0/24, pero PC-RED2 no tiene gateway configurado y no puede devolver el ping.",
+    "challenge": "Configura 192.168.2.1 como gateway de PC-RED2 y verifica el ping desde PC-RED1.",
+    "hints": ["En el inspector de PC-RED2 escribe 192.168.2.1 en el campo Gateway de eth0."],
+    "solutionSummary": "PC-RED1 y PC-RED2 intercambian paquetes correctamente a través de R-BORDE."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Configurar el gateway del host apuntando a la IP del otro lado del router.",
+      "why": "El gateway debe pertenecer siempre a la misma subred local del host para poder resolverse por ARP.",
+      "fix": "Usa 192.168.2.1 para PC-RED2 y 192.168.1.1 para PC-RED1."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "c33-q1",
+      "prompt": "¿Por qué falla el ping si PC-RED1 tiene gateway pero PC-RED2 no tiene gateway?",
+      "options": [
+        "Porque R-BORDE no enruta ICMP",
+        "Porque el paquete llega a PC-RED2 pero PC-RED2 no sabe cómo devolver la respuesta",
+        "Porque falta un switch",
+        "Porque DNS está apagado"
+      ],
+      "correctIndex": 1,
+      "explanation": "La comunicación es bidireccional; sin gateway, PC-RED2 descarta la respuesta al destino remoto."
+    }
+  ],
+  "glossary": [
+    { "term": "Default Gateway", "definition": "Router local al que un host envía todo tráfico destinado a redes remotas." }
+  ],
+  "sources": [
+    {
+      "title": "RFC 1812 — Requirements for IP Version 4 Routers",
+      "reference": "IETF RFC 1812",
+      "url": "https://datatracker.ietf.org/doc/html/rfc1812",
+      "verified": true
+    }
+  ]
+}

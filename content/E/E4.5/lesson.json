@@ -1,0 +1,140 @@
+{
+  "id": "E4.5",
+  "subject": "E",
+  "title": "Redes celulares: reutilización de frecuencias y traspaso (handover)",
+  "subtitle": "Celdas hexagonales, factor de reutilización N, distancia cocanal y movilidad 4G/5G",
+  "support": "N",
+  "implementationLevel": "didactic-simulation",
+  "implementationLabel": "Simulación didáctica + actividad evaluable",
+  "objectives": [
+    "Explicar el concepto de división celular y reutilización espacial de frecuencias sin interferencia cocanal vecina.",
+    "Calcular distancias entre celdas cocanal en función del factor de reutilización N (ej. N = 3, N = 7).",
+    "Describir el proceso de traspaso (handover/handoff) al desplazarse un terminal entre celdas."
+  ],
+  "prerequisites": [
+    "Espectro electromagnético e interferencia radioeléctrica."
+  ],
+  "theory": [
+    {
+      "title": "Arquitectura celular y clúster de reutilización",
+      "level": "basico",
+      "body": "El espectro licenciado de un operador es limitado. En lugar de cubrir una ciudad con una sola antena de altísima potencia, el territorio se divide en celdas de baja/media potencia agrupadas en clústeres de N celdas (N = 3, 4, 7, ...). Cada celda del clúster usa un grupo distinto de frecuencias, y ese patrón se repite en toda la ciudad.",
+      "keyPoints": [
+        "Dos celdas adyacentes nunca deben usar exactamente la misma frecuencia en sistemas FDMA/TDMA clásicos.",
+        "Reducir el radio de celda (microceldas/picoceldas) permite reutilizar el espectro más veces y multiplicar la capacidad."
+      ]
+    },
+    {
+      "title": "Distancia cocanal y factor N",
+      "level": "intermedio",
+      "body": "La distancia entre los centros de dos celdas que reutilizan las mismas frecuencias (celdas cocanal) es D = R * sqrt(3 * N), donde R es el radio de la celda y N el tamaño del clúster. A mayor N, mayor separación D/R y menor interferencia cocanal, aunque menos canales por celda.",
+      "keyPoints": [
+        "Para N = 7: D/R = sqrt(21) ≈ 4.58.",
+        "En 4G LTE/5G (OFDMA) se logra reutilización N = 1 usando coordinación intercelda (ICIC) y MIMO."
+      ]
+    },
+    {
+      "title": "Traspaso (Handover) sin cortar la sesión",
+      "level": "avanzado",
+      "body": "Cuando un dispositivo móvil (UE) se aleja de la estación base actual (gNodeB/eNodeB), la potencia recibida RSRP cae mientras sube la de una celda vecina. La red ejecuta un handover (duro 'break-before-make' o suave/condicional), transfiriendo contexto y túneles GTP hacia la nueva celda sin perder la llamada ni la sesión IP.",
+      "keyPoints": [
+        "Se aplica histéresis (margen de algunos dB) para evitar efecto ping-pong en el borde entre dos celdas."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Planificación celular de 7 celdas (N = 7) y traspaso",
+    "statement": "Un operador divide su banda en 7 subconjuntos (A..G) para un clúster N = 7 con radio R = 2 km.",
+    "steps": [
+      {
+        "step": "1. Asignar frecuencias sin vecindad cocanal",
+        "detail": "La celda central usa grupo A y sus 6 vecinas inmediatas usan B, C, D, E, F, G.",
+        "result": "Ninguna celda vecina comparte grupo A."
+      },
+      {
+        "step": "2. Calcular separación cocanal D",
+        "detail": "D = R * sqrt(3 * 7) = 2 * 4.58",
+        "result": "D ≈ 9.16 km entre centros que repiten el grupo A"
+      }
+    ],
+    "conclusion": "La separación de 9.16 km garantiza relación señal/interferencia estable mientras el handover mantiene continuidad en movimiento."
+  },
+  "diagrams": [
+    {
+      "title": "Clúster celular N = 7 sin interferencia cocanal vecina",
+      "caption": "La celda A está rodeada por B-G; el siguiente grupo A aparece fuera del primer anillo.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 200\" xmlns=\"http://www.w3.org/2000/svg\">\n  <rect x=\"8\" y=\"8\" width=\"624\" height=\"184\" rx=\"10\" fill=\"#0f172a\" stroke=\"#334155\"/>\n  <circle cx=\"170\" cy=\"100\" r=\"28\" fill=\"#ef4444\"/><text x=\"164\" y=\"105\" fill=\"#fff\" font-weight=\"bold\">A</text>\n  <circle cx=\"170\" cy=\"42\" r=\"22\" fill=\"#3b82f6\"/><text x=\"165\" y=\"47\" fill=\"#fff\">B</text>\n  <circle cx=\"222\" cy=\"70\" r=\"22\" fill=\"#10b981\"/><text x=\"217\" y=\"75\" fill=\"#0f172a\">C</text>\n  <circle cx=\"222\" cy=\"130\" r=\"22\" fill=\"#f59e0b\"/><text x=\"217\" y=\"135\" fill=\"#0f172a\">D</text>\n  <circle cx=\"170\" cy=\"158\" r=\"22\" fill=\"#a855f7\"/><text x=\"165\" y=\"163\" fill=\"#fff\">E</text>\n  <circle cx=\"118\" cy=\"130\" r=\"22\" fill=\"#06b6d4\"/><text x=\"113\" y=\"135\" fill=\"#0f172a\">F</text>\n  <circle cx=\"118\" cy=\"70\" r=\"22\" fill=\"#84cc16\"/><text x=\"113\" y=\"75\" fill=\"#0f172a\">G</text>\n  <circle cx=\"430\" cy=\"100\" r=\"28\" fill=\"#ef4444\"/><text x=\"424\" y=\"105\" fill=\"#fff\" font-weight=\"bold\">A</text>\n  <line x1=\"198\" y1=\"100\" x2=\"402\" y2=\"100\" stroke=\"#94a3b8\" stroke-dasharray=\"5,5\" stroke-width=\"2\"/>\n  <text x=\"260\" y=\"92\" fill=\"#cbd5e1\" font-size=\"11\">Distancia cocanal D = R*sqrt(3N)</text>\n  <text x=\"360\" y=\"165\" fill=\"#94a3b8\" font-size=\"11\">Handover mantiene sesión activa al cruzar bordes</text>\n</svg>"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Analiza la reutilización de frecuencias y el traspaso en una red celular.",
+    "tasks": [
+      {
+        "id": "e45-t1",
+        "prompt": "En un plan celular con clúster N = 7 y radio de celda R = 1 km, ¿cuál es aproximadamente la distancia cocanal D = R * sqrt(3 * N) en km (usa 2 decimales)?",
+        "kind": "number",
+        "expectedNumber": 4.58,
+        "tolerance": 0.1,
+        "unit": "km",
+        "hint": "Calcula sqrt(21).",
+        "feedbackOk": "Correcto: 1 x sqrt(21) ≈ 4.58 km entre celdas con la misma frecuencia.",
+        "feedbackError": "Calcula sqrt(3 x 7) = sqrt(21) ≈ 4.58."
+      },
+      {
+        "id": "e45-t2",
+        "prompt": "¿Por qué se aplica un margen de histéresis (ej. 3 dB) antes de ejecutar un handover entre dos celdas?",
+        "kind": "choice",
+        "choices": [
+          "Para evitar saltos repetidos ('efecto ping-pong') cuando el usuario está en el borde",
+          "Para apagar la batería del teléfono",
+          "Para eliminar la necesidad de antenas",
+          "Para obligar a cortar la llamada cada kilómetro"
+        ],
+        "expectedChoiceIndex": 0,
+        "hint": "Piensa en fluctuaciones rápidas de señal en la frontera entre dos celdas.",
+        "feedbackOk": "Exacto: la histéresis exige que la celda vecina supere a la actual por un margen estable para evitar ping-pong.",
+        "feedbackError": "Sin histéresis, las variaciones de señal provocarían traspasos constantes de ida y vuelta."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Asignar el mismo canal sin coordinación a dos celdas adyacentes en esquemas N > 1.",
+      "why": "Genera severa interferencia cocanal en todo el borde compartido.",
+      "fix": "Asegura separación mediante un patrón de clúster válido (N = 3, 4, 7) o coordinación ICIC en LTE/5G."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué beneficio principal produce reducir el tamaño de las celdas (densificación) manteniendo el espectro?",
+      "options": [
+        "Permite reutilizar las mismas frecuencias más veces por kilómetro cuadrado, aumentando la capacidad total",
+        "Disminuye la velocidad máxima por usuario",
+        "Elimina el traspaso (handover)",
+        "Aumenta la longitud de onda"
+      ],
+      "correctIndex": 0,
+      "explanation": "La división celular aumenta la capacidad agregada del área al multiplicar los puntos de reutilización."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Handover (Handoff)",
+      "definition": "Transferencia transparente de una conexión móvil activa de una estación base a otra."
+    },
+    {
+      "term": "Interferencia cocanal",
+      "definition": "Interferencia causada por señales procedentes de otras celdas que reutilizan la misma frecuencia."
+    }
+  ],
+  "sources": [
+    {
+      "title": "3GPP TS 38.300 — NR and NG-RAN Overall Description (5G Mobility & Handover)",
+      "reference": "3GPP TS 38.300",
+      "url": "https://www.3gpp.org/specifications-technologies",
+      "verified": true
+    }
+  ]
+}

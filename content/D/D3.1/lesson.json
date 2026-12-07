@@ -1,0 +1,138 @@
+{
+  "id": "D3.1",
+  "subject": "D",
+  "title": "Políticas de seguridad de la información (Acceso remoto)",
+  "subtitle": "Estructura normativa de una política corporativa: objetivo, alcance, roles, requisitos técnicos y sanciones",
+  "support": "G",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada con evaluación",
+  "objectives": [
+    "Identificar los apartados obligatorios de una política formal de seguridad (propósito, alcance, roles, controles, excepciones y cumplimiento).",
+    "Definir requisitos técnicos mínimos para acceso remoto seguro (VPN cifrada, MFA, dispositivos autorizados).",
+    "Alinear responsabilidades y sanciones por incumplimiento."
+  ],
+  "prerequisites": [
+    "Conceptos básicos de seguridad organizacional y acceso remoto."
+  ],
+  "theory": [
+    {
+      "title": "Jerarquía documental: Política, Estándar, Procedimiento y Guía",
+      "level": "basico",
+      "body": "Una política de seguridad es un mandato de alto nivel aprobado por la dirección que establece 'qué' debe protegerse y 'por qué'. Los estándares fijan valores técnicos obligatorios (ej. cifrado AES-256 y MFA obligatorio); los procedimientos detallan el 'cómo' paso a paso; y las guías ofrecen recomendaciones opcionales.",
+      "keyPoints": [
+        "Una política sin respaldo de la alta dirección y sin sanciones definidas queda en letra muerta."
+      ]
+    },
+    {
+      "title": "Elementos esenciales de una política de acceso remoto",
+      "level": "intermedio",
+      "body": "Toda política de acceso remoto debe especificar: 1) Alcance (empleados, contratistas, proveedores que conectan desde fuera), 2) Roles y responsabilidades (usuario, área de TI/Seguridad, aprobadores), 3) Requisitos mínimos (VPN corporativa cifrada, autenticación multifactor MFA, bloqueo de pantalla y parches al día), 4) Proceso de excepciones y 5) Régimen de cumplimiento y sanciones.",
+      "keyPoints": [
+        "Prohíbe compartir credenciales o conectar equipos personales sin cumplimiento mínimo."
+      ]
+    },
+    {
+      "title": "Revisión periódica y acuse de conocimiento",
+      "level": "avanzado",
+      "body": "Las políticas deben revisarse al menos anualmente o ante cambios mayores de arquitectura, y contar con registro de aceptación firmada por todo el personal.",
+      "keyPoints": [
+        "El registro de aceptación es clave para demostrar debida diligencia y sustentar sanciones laborales."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Revisión de borrador de política de acceso remoto",
+    "statement": "Un borrador solo dice: 'Los empleados deben usar VPN cuando trabajen desde casa'. ¿Qué le falta?",
+    "steps": [
+      {
+        "step": "1. Detectar omisiones estructurales",
+        "detail": "No define alcance (contratistas), roles de aprobación/revocación, requisito de MFA ni sanciones por incumplimiento.",
+        "result": "Política ambigua e inaplicable."
+      },
+      {
+        "step": "2. Completar apartados",
+        "detail": "Añadir alcance explícito, matriz de roles, MFA + equipo cifrado obligatorio y cláusula de cumplimiento/sanciones.",
+        "result": "Política auditable y completa."
+      }
+    ],
+    "conclusion": "Alcance, roles, requisitos verificables y sanciones convierten un deseo en una política formal."
+  },
+  "diagrams": [
+    {
+      "title": "Estructura de una política de acceso remoto",
+      "caption": "Componentes esenciales que garantizan aplicabilidad y auditoría.",
+      "kind": "mermaid",
+      "code": "flowchart TB\n  POL[\"Política de Acceso Remoto\"] --> A[\"Alcance (Personal y Terceros)\"]\n  POL --> R[\"Roles y Aprobación\"]\n  POL --> T[\"Controles (VPN + MFA + Cifrado)\"]\n  POL --> S[\"Cumplimiento y Sanciones\"]"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Evalúa los elementos indispensables de una política de acceso remoto.",
+    "tasks": [
+      {
+        "id": "d31-t1",
+        "prompt": "¿Qué tres elementos estructurales no pueden faltar en una política formal de acceso remoto para que sea auditable y exigible?",
+        "kind": "choice",
+        "choices": [
+          "Alcance, roles/responsabilidades y consecuencias o sanciones por incumplimiento",
+          "Únicamente el precio del router doméstico",
+          "Solo el nombre del proveedor de Internet del empleado",
+          "Contraseña compartida escrita en la portada"
+        ],
+        "expectedChoiceIndex": 0,
+        "hint": "Define a quién aplica, quién es responsable y qué ocurre si se incumple.",
+        "feedbackOk": "Correcto: alcance claro, roles definidos y cumplimiento/sanciones son pilares de toda política.",
+        "feedbackError": "Sin alcance, roles ni sanciones claras, la política no puede exigirse ni auditarse."
+      },
+      {
+        "id": "d31-t2",
+        "prompt": "Para reforzar el acceso remoto por VPN ante robo de contraseñas, ¿qué requisito técnico debe exigir la política?",
+        "kind": "choice",
+        "choices": [
+          "Autenticación multifactor (MFA) además de cifrado en tránsito",
+          "Desactivar el firewall local",
+          "Usar Telnet en lugar de VPN",
+          "Permitir acceso sin contraseña los fines de semana"
+        ],
+        "expectedChoiceIndex": 0,
+        "hint": "Combina algo que el usuario sabe con algo que tiene.",
+        "feedbackOk": "Exacto: exigir MFA sobre la VPN reduce drásticamente el riesgo por credenciales filtradas.",
+        "feedbackError": "La medida estándar obligatoria en acceso remoto moderno es la autenticación multifactor (MFA)."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Redactar políticas copiadas de Internet que exigen tecnologías que la empresa no tiene.",
+      "why": "Crea incumplimiento permanente y pérdida de credibilidad en auditorías.",
+      "fix": "Adapta la política a la realidad operativa y planifica transición gradual si falta algún control."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Cuál es la diferencia entre una Política y un Procedimiento?",
+      "options": [
+        "La política fija el mandato general ('qué' y 'por qué'); el procedimiento describe los pasos operativos ('cómo')",
+        "El procedimiento es opcional y la política es código fuente",
+        "No existe diferencia",
+        "La política solo aplica a impresoras"
+      ],
+      "correctIndex": 0,
+      "explanation": "La política marca la dirección normativa y el procedimiento detalla la ejecución paso a paso."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Política de seguridad",
+      "definition": "Documento normativo de alto nivel aprobado por dirección que establece reglas y responsabilidades para proteger los activos de información."
+    }
+  ],
+  "sources": [
+    {
+      "title": "NIST SP 800-46 Rev. 2 — Guide to Enterprise Telework, Remote Access, and Bring Your Own Device (BYOD) Security",
+      "reference": "NIST SP 800-46",
+      "url": "https://csrc.nist.gov/publications/detail/sp/800-46/rev-2/final",
+      "verified": true
+    }
+  ]
+}

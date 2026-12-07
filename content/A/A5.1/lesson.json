@@ -1,0 +1,138 @@
+{
+  "id": "A5.1",
+  "subject": "A",
+  "title": "Requisitos de redes IoT: energía, alcance y latencia",
+  "subtitle": "Selección de tecnologías de conectividad (BLE, Zigbee, Wi-Fi, LoRaWAN, NB-IoT, Ethernet) por perfil de sensor",
+  "support": "G",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada con evaluación",
+  "objectives": [
+    "Clasificar sensores IoT según presupuesto energético, alcance requerido, latencia máxima y tamaño de mensaje.",
+    "Asociar cada perfil de sensor con la tecnología de acceso adecuada (PAN, LAN o LPWAN).",
+    "Evitar sobredimensionar conectividad de alto consumo en nodos alimentados por batería."
+  ],
+  "prerequisites": [
+    "Conceptos básicos de redes inalámbricas y protocolos IoT."
+  ],
+  "theory": [
+    {
+      "title": "Dimensiones clave para elegir conectividad IoT",
+      "level": "basico",
+      "body": "Al diseñar una red de Internet de las Cosas (IoT) deben evaluarse cuatro variables antes de elegir protocolo: 1) Alimentación (red eléctrica continua vs batería por años), 2) Alcance físico (metros en sala vs kilómetros en campo), 3) Tasa y frecuencia de datos (bytes por hora vs video continuo) y 4) Latencia tolerable (milisegundos en control industrial vs minutos en riego).",
+      "keyPoints": [
+        "No existe una única tecnología IoT universal."
+      ]
+    },
+    {
+      "title": "Mapa de tecnologías según requisitos",
+      "level": "intermedio",
+      "body": "Para sensores portátiles de < 10 m con bajo consumo destaca BLE (Bluetooth Low Energy). Para domótica en malla dentro de un edificio (~10–100 m) destaca Zigbee / Thread (IEEE 802.15.4). Para cámaras HD con alimentación eléctrica destaca Wi-Fi o Ethernet PoE. Para sensores rurales a kilómetros con batería de años destaca LoRaWAN o NB-IoT.",
+      "keyPoints": [
+        "La latencia crítica en lazos de control industrial suele requerir Ethernet cableado determinista (TSN) o 5G URLLC."
+      ]
+    },
+    {
+      "title": "Protocolos de mensajería y ciclo de vida del dispositivo",
+      "level": "avanzado",
+      "body": "Los nodos restringidos emplean CoAP (UDP) o MQTT (TCP) con modos de sueño profundo (deep sleep) para despertar solo milisegundos, enviar la lectura y volver a dormir.",
+      "keyPoints": [
+        "Evalúa también actualizaciones OTA (Over-The-Air) seguras y vida útil de la batería."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Clasificación de tres sensores en un campus",
+    "statement": "Asigna tecnología a: S1) Cámara térmica de vigilancia con PoE; S2) Sensor de temperatura agrícola a 5 km con batería de 5 años; S3) Pulsera biométrica a 2 m del teléfono.",
+    "steps": [
+      {
+        "step": "1. S1 (Cámara térmica con PoE)",
+        "detail": "Alto ancho de banda y energía por cable.",
+        "result": "Ethernet PoE (802.3at)"
+      },
+      {
+        "step": "2. S2 (Agrícola 5 km a batería) y S3 (Pulsera 2 m)",
+        "detail": "S2 exige largo alcance y ultra bajo consumo -> LoRaWAN; S3 exige corto alcance y mínimo consumo -> BLE.",
+        "result": "LoRaWAN para S2 y BLE para S3."
+      }
+    ],
+    "conclusion": "Cada perfil encuentra su ajuste óptimo equilibrando energía, alcance y tasa."
+  },
+  "diagrams": [
+    {
+      "title": "Selección de tecnología IoT por alcance y energía",
+      "caption": "BLE/Zigbee para corto alcance, Ethernet/Wi-Fi para alta tasa y LPWAN para kilómetros a batería.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  S[\"Perfil de Sensor IoT\"] --> C1[\"Corto alcance + batería -> BLE / Zigbee\"]\n  S --> C2[\"Alta tasa + energía -> Ethernet PoE / Wi-Fi\"]\n  S --> C3[\"Kilómetros + batería años -> LoRaWAN / NB-IoT\"]"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Selecciona la tecnología más adecuada según energía, alcance y latencia para cada caso IoT.",
+    "tasks": [
+      {
+        "id": "a51-t1",
+        "prompt": "Un actuador industrial en línea de ensamblaje requiere latencia determinista < 10 ms y dispone de toma eléctrica y cableado en planta. ¿Qué opción es la más adecuada?",
+        "kind": "choice",
+        "choices": [
+          "LoRaWAN en banda libre",
+          "Ethernet cableado industrial",
+          "Satélite GEO",
+          "Bluetooth clásico"
+        ],
+        "expectedChoiceIndex": 1,
+        "hint": "Cuando hay energía y se exige baja latencia determinista en planta, el medio cableado gana.",
+        "feedbackOk": "Correcto: Ethernet cableado ofrece latencia mínima determinista sin restricciones de batería.",
+        "feedbackError": "LoRaWAN y GEO tienen latencias altas; Ethernet cableado cumple < 10 ms con fiabilidad."
+      },
+      {
+        "id": "a51-t2",
+        "prompt": "Un sensor de puerta/ventana en un edificio inteligente debe durar 3 años con una pila de botón y comunicarse en malla dentro de 30 metros hacia un coordinador. ¿Qué estándar encaja mejor?",
+        "kind": "choice",
+        "choices": [
+          "IEEE 802.15.4 (Zigbee / Thread)",
+          "Fibra óptica DWDM",
+          "ADSL2+",
+          "Wi-Fi 4K streaming"
+        ],
+        "expectedChoiceIndex": 0,
+        "hint": "Estándar de malla de bajo consumo para domótica e interiores.",
+        "feedbackOk": "Exacto: Zigbee/Thread sobre IEEE 802.15.4 está diseñado para sensores interiores a batería en malla.",
+        "feedbackError": "Para sensores interiores de bajo consumo en malla, el estándar es IEEE 802.15.4 (Zigbee/Thread)."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Elegir Wi-Fi para cientos de sensores pequeños alimentados con pilas.",
+      "why": "El enlace Wi-Fi consume demasiada energía en asociación y transmisión, agotando baterías en días.",
+      "fix": "Usa BLE, Zigbee/Thread o LPWAN para nodos a batería."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué característica distingue a IEEE 802.15.4 (Zigbee/Thread) frente a Wi-Fi?",
+      "options": [
+        "Mayor velocidad en Gbps",
+        "Muy bajo consumo energético y soporte nativo de topología en malla para mensajes pequeños",
+        "Alcance de 50 kilómetros sin repetidores",
+        "Requiere cable coaxial"
+      ],
+      "correctIndex": 1,
+      "explanation": "802.15.4 sacrifica tasa de datos para maximizar autonomía de batería y malla de baja potencia."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "IEEE 802.15.4",
+      "definition": "Estándar de capa física y MAC de baja tasa y bajo consumo sobre el que operan Zigbee y Thread."
+    }
+  ],
+  "sources": [
+    {
+      "title": "IEEE 802.15.4 — Low-Rate Wireless Networks",
+      "reference": "IEEE Std 802.15.4",
+      "url": "https://standards.ieee.org/ieee/802.15.4/7029/",
+      "verified": true
+    }
+  ]
+}

@@ -1,0 +1,144 @@
+{
+  "id": "E4.4",
+  "subject": "E",
+  "title": "WiMAX (IEEE 802.16) y comparativa con Wi-Fi y redes celulares",
+  "subtitle": "Acceso inalámbrico de banda ancha metropolitana (WMAN), alcance, NLOS y nicho actual",
+  "support": "G",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada con evaluación",
+  "objectives": [
+    "Comparar WiMAX (IEEE 802.16) frente a Wi-Fi (802.11) y LTE/5G en alcance, movilidad y espectro.",
+    "Identificar casos de uso típicos de WiMAX (acceso fijo inalámbrico rural/empresarial).",
+    "Explicar por qué LTE y 5G desplazaron a WiMAX móvil en redes públicas."
+  ],
+  "prerequisites": [
+    "Conceptos de redes WLAN (Wi-Fi) y espectro radioeléctrico."
+  ],
+  "theory": [
+    {
+      "title": "Qué es WiMAX (IEEE 802.16)",
+      "level": "basico",
+      "body": "WiMAX (Worldwide Interoperability for Microwave Access), basado en IEEE 802.16, nació para llevar banda ancha inalámbrica a escala metropolitana (WMAN), cubriendo radios de varios kilómetros (5–15 km típicos, hasta ~50 km en línea de vista directa fija) mediante OFDM/SOFDMA y acceso programado sin contención aleatoria.",
+      "keyPoints": [
+        "Wi-Fi (802.11) es WLAN de corto alcance (decenas de metros) con contención CSMA/CA.",
+        "WiMAX usa planificación TDMA/OFDMA con QoS nativa por suscriptor."
+      ]
+    },
+    {
+      "title": "Comparativa frente a Wi-Fi y LTE/5G",
+      "level": "intermedio",
+      "body": "Mientras Wi-Fi domina interiores/campus en bandas no licenciadas (2.4/5/6 GHz) y las redes celulares 4G LTE / 5G dominan movilidad nacional y acceso fijo inalámbrico masivo (FWA), WiMAX quedó en nichos específicos de operadores regionales o redes privadas industriales/utilities en bandas como 3.5 GHz o 5.8 GHz.",
+      "keyPoints": [
+        "LTE/5G obtuvo economías de escala globales, mejor handover a alta velocidad y ecosistema masivo de terminales."
+      ]
+    },
+    {
+      "title": "Uso moderno en redes privadas e industriales",
+      "level": "avanzado",
+      "body": "Variantes como IEEE 802.16s/AeroMACS o enlaces FWA propietarios heredados aún operan en telemetría eléctrica, aeropuertos y última milla donde no conviene tender fibra ni depender de operadores celulares comerciales.",
+      "keyPoints": [
+        "Al elegir entre Wi-Fi, WiMAX y 4G/5G evalúa: cobertura requerida, movilidad, licencia de espectro y soporte de equipos."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Selección de tecnología inalámbrica para tres escenarios",
+    "statement": "Clasifica la tecnología óptima: 1) oficina interior de 30 m; 2) enlace fijo punto-multipunto a 8 km en zona industrial; 3) flota de vehículos repartidores en ciudad.",
+    "steps": [
+      {
+        "step": "1. Oficina interior",
+        "detail": "Corto alcance y alta densidad de portátiles en banda libre.",
+        "result": "Wi-Fi (802.11ax/ac)"
+      },
+      {
+        "step": "2. Enlace fijo a 8 km",
+        "detail": "Cobertura WMAN fija con QoS entre torres.",
+        "result": "WiMAX / FWA punto-multipunto (o 5G FWA)"
+      },
+      {
+        "step": "3. Flota móvil urbana",
+        "detail": "Traspaso continuo (handover) a velocidad vehicular.",
+        "result": "Red celular 4G LTE / 5G"
+      }
+    ],
+    "conclusion": "Cada estándar responde a una escala distinta: LAN (Wi-Fi), MAN fija (WiMAX/FWA) y WAN móvil (4G/5G)."
+  },
+  "diagrams": [
+    {
+      "title": "Escala de cobertura: Wi-Fi vs WiMAX vs Celular",
+      "caption": "Diferencias en alcance típico, movilidad y estándar IEEE/3GPP.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  WF[\"Wi-Fi (802.11)\\n~30-100 m | Interior/Campus\"] --> WX[\"WiMAX (802.16)\\n~5-15 km | WMAN Fijo\"]\n  WX --> CEL[\"4G LTE / 5G (3GPP)\\nNacional | Alta Movilidad\"]"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Responde las comparativas de alcance y aplicación entre WiMAX, Wi-Fi y redes celulares.",
+    "tasks": [
+      {
+        "id": "e44-t1",
+        "prompt": "¿Cuál fue el propósito principal para el que se diseñó IEEE 802.16 (WiMAX) frente a IEEE 802.11 (Wi-Fi)?",
+        "kind": "choice",
+        "choices": [
+          "Redes personales de 1 metro para auriculares",
+          "Acceso inalámbrico metropolitano (WMAN) de varios kilómetros con QoS programada",
+          "Reemplazar el cableado interno de centros de datos a 100 Gbps",
+          "Comunicaciones submarinas acústicas"
+        ],
+        "expectedChoiceIndex": 1,
+        "hint": "WiMAX cubre el segmento de última milla metropolitana.",
+        "feedbackOk": "Correcto: WiMAX se diseñó como tecnología WMAN de varios kilómetros con QoS determinista.",
+        "feedbackError": "WiMAX (802.16) es una tecnología de red metropolitana (WMAN), no PAN ni de centro de datos."
+      },
+      {
+        "id": "e44-t2",
+        "prompt": "¿Qué tecnología reemplazó mayoritariamente a WiMAX móvil en operadores públicos de telecomunicaciones?",
+        "kind": "choice",
+        "choices": [
+          "Bluetooth",
+          "3GPP LTE (4G) y 5G",
+          "Token Ring",
+          "Frame Relay"
+        ],
+        "expectedChoiceIndex": 1,
+        "hint": "Estandarización global de telefonía móvil de cuarta y quinta generación.",
+        "feedbackOk": "Exacto: LTE y 5G (3GPP) prevalecieron globalmente en movilidad y banda ancha celular.",
+        "feedbackError": "El estándar 3GPP LTE / 5G fue el que desplazó a WiMAX en redes móviles públicas."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Confundir WiMAX con un 'Wi-Fi de más potencia' usando el mismo protocolo CSMA/CA.",
+      "why": "WiMAX usa planificación por estación base (TDMA/OFDMA), no contención aleatoria tipo Wi-Fi.",
+      "fix": "Recuerda que son estándares distintos (802.16 vs 802.11) con capas MAC diferentes."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué grupo de estándares define WiMAX?",
+      "options": [
+        "IEEE 802.3",
+        "IEEE 802.11",
+        "IEEE 802.16",
+        "IEEE 802.15.4"
+      ],
+      "correctIndex": 2,
+      "explanation": "WiMAX se basa en la familia de estándares IEEE 802.16."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "WMAN",
+      "definition": "Wireless Metropolitan Area Network, red inalámbrica de alcance urbano o regional."
+    }
+  ],
+  "sources": [
+    {
+      "title": "IEEE 802.16 — Broadband Wireless Metropolitan Area Networks",
+      "reference": "IEEE Std 802.16",
+      "url": "https://standards.ieee.org/ieee/802.16/6780/",
+      "verified": true
+    }
+  ]
+}

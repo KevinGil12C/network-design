@@ -1,0 +1,101 @@
+{
+  "id": "C4.3a",
+  "subject": "C",
+  "title": "Enrutamiento dinámico: RIP, OSPF y BGP",
+  "subtitle": "Enrutar entre tres sitios observando tablas completas y convergencia",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en navegador",
+  "labScenarioId": "lesson-c4-3a",
+  "objectives": [
+    "Comparar protocolos de vector-distancia (RIP), estado de enlace (OSPF) y vector-ruta (BGP).",
+    "Comprender el criterio de selección de rutas del motor (conectada > estática > BGP > OSPF > RIP).",
+    "Activar OSPF en un router de borde para lograr convergencia entre tres sitios."
+  ],
+  "prerequisites": [
+    "Enrutamiento básico y rutas estáticas (C3.3, C4.1)."
+  ],
+  "theory": [
+    {
+      "title": "IGP vs EGP: RIP, OSPF y BGP (nivel básico)",
+      "level": "basico",
+      "body": "Los protocolos IGP (RIP, OSPF) operan dentro de un mismo sistema autónomo (empresa o campus). BGP es el protocolo EGP que interconecta sistemas autónomos distintos en Internet.",
+      "keyPoints": [
+        "RIP: cuenta saltos (máximo 15); simple pero lento en redes grandes.",
+        "OSPF: usa algoritmo Dijkstra (SPF) con métrica basada en ancho de banda."
+      ]
+    },
+    {
+      "title": "Cómo converge OSPF (nivel intermedio)",
+      "level": "intermedio",
+      "body": "Cada router OSPF anuncia sus enlaces locales (LSA) en un área (área 0 es el backbone). Todos construyen el mismo mapa topológico (LSDB) y calculan la ruta más corta por coste (100 Mbps / ancho de banda).",
+      "keyPoints": [
+        "Todos los routers de una misma área deben compartir el número de área para intercambiar rutas."
+      ]
+    },
+    {
+      "title": "Precedencia de rutas y BGP (nivel avanzado)",
+      "level": "avanzado",
+      "body": "Cuando un router aprende la misma red por varios orígenes, aplica distancia administrativa / precedencia: conectada > estática > eBGP > OSPF > RIP > failover WAN.",
+      "keyPoints": [
+        "BGP decide por AS-PATH más corto y Local Preference."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Convergencia OSPF entre SITIO-A, SITIO-B y SITIO-C",
+    "statement": "SITIO-A (10.1.0.0/24) y SITIO-C (10.3.0.0/24) se unen a través de SITIO-B.",
+    "steps": [
+      { "step": "1. Adyacencias", "detail": "SITIO-A, B y C activan OSPF área 0 sobre 172.16.1.0/30 y 172.16.2.0/30.", "result": "Tablas OSPF sincronizadas." },
+      { "step": "2. Cálculo SPF", "detail": "SITIO-A aprende 10.3.0.0/24 vía 172.16.1.2 (O).", "result": "Ping PC-SITIO-A ↔ PC-SITIO-C exitoso." }
+    ],
+    "conclusion": "OSPF propaga automáticamente las subredes sin escribir rutas estáticas en cada salto."
+  },
+  "diagrams": [
+    {
+      "title": "Tres sitios enlazados con OSPF Área 0",
+      "caption": "Las rutas dinámicas (O) convergen entre SITIO-A, SITIO-B y SITIO-C.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 130\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"110\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><rect x=\"30\" y=\"42\" width=\"120\" height=\"44\" rx=\"4\" fill=\"#0284c7\"/><text x=\"54\" y=\"62\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">SITIO-A</text><text x=\"46\" y=\"78\" fill=\"#bae6fd\" font-size=\"9\">10.1.0.0/24</text><line x1=\"150\" y1=\"64\" x2=\"260\" y2=\"64\" stroke=\"#38bdf8\" stroke-width=\"2\"/><rect x=\"260\" y=\"42\" width=\"120\" height=\"44\" rx=\"4\" fill=\"#059669\"/><text x=\"284\" y=\"62\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">SITIO-B</text><text x=\"276\" y=\"78\" fill=\"#d1fae5\" font-size=\"9\">Área 0</text><line x1=\"380\" y1=\"64\" x2=\"490\" y2=\"64\" stroke=\"#38bdf8\" stroke-width=\"2\"/><rect x=\"490\" y=\"42\" width=\"120\" height=\"44\" rx=\"4\" fill=\"#7c3aed\"/><text x=\"514\" y=\"62\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">SITIO-C</text><text x=\"506\" y=\"78\" fill=\"#ddd6fe\" font-size=\"9\">10.3.0.0/24</text></svg>"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "SITIO-A y SITIO-B ya ejecutan OSPF área 0, pero SITIO-C tiene OSPF desactivado y no anuncia 10.3.0.0/24.",
+    "challenge": "Activa OSPF área 0 en SITIO-C con las redes 172.16.2.0/30 y 10.3.0.0/24 y verifica el ping desde PC-SITIO-A hasta PC-SITIO-C.",
+    "hints": ["Abre el inspector de SITIO-C → sección OSPF, actívalo en área 0 y agrega 172.16.2.0/30 y 10.3.0.0/24."],
+    "solutionSummary": "Los tres sitios convergen en OSPF y PC-SITIO-A alcanza a PC-SITIO-C."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Olvidar incluir el enlace WAN entre routers dentro de las redes declaradas en OSPF.",
+      "why": "Si el enlace entre dos routers no coincide con las redes de OSPF, no formarán adyacencia.",
+      "fix": "Incluye tanto las LAN como las subredes punto a punto WAN en OSPF."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "c43a-q1",
+      "prompt": "¿Cuál es la métrica que utiliza OSPF para elegir la mejor ruta?",
+      "options": ["Número de saltos", "Coste basado en ancho de banda", "Dirección MAC menor", "Orden alfabético"],
+      "correctIndex": 1,
+      "explanation": "OSPF calcula el coste inversamente proporcional al ancho de banda usando Dijkstra."
+    }
+  ],
+  "glossary": [
+    { "term": "OSPF", "definition": "Open Shortest Path First: protocolo de enrutamiento interior de estado de enlace." }
+  ],
+  "sources": [
+    {
+      "title": "RFC 2328 — OSPF Version 2",
+      "reference": "IETF RFC 2328",
+      "url": "https://datatracker.ietf.org/doc/html/rfc2328",
+      "verified": true
+    },
+    {
+      "title": "RFC 4271 — A Border Gateway Protocol 4 (BGP-4)",
+      "reference": "IETF RFC 4271",
+      "url": "https://datatracker.ietf.org/doc/html/rfc4271",
+      "verified": true
+    }
+  ]
+}

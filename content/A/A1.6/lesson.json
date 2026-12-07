@@ -1,0 +1,114 @@
+{
+  "id": "A1.6",
+  "subject": "A",
+  "title": "Políticas operativas de acceso administrativo (SSH por VLAN)",
+  "subtitle": "Control de acceso al plano de gestión permitiendo SSH solo desde la subred de administración",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en motor propio",
+  "labScenarioId": "lesson-a1-6",
+  "objectives": [
+    "Restringir el acceso administrativo SSH (TCP puerto 22) exclusivamente a la subred de gestión.",
+    "Bloquear intentos de administración desde subredes de usuarios generales.",
+    "Validar reglas de firewall ordenadas en el router de borde/núcleo."
+  ],
+  "prerequisites": [
+    "Segmentación por VLANs/subredes y reglas básicas de firewall."
+  ],
+  "theory": [
+    {
+      "title": "Protección del plano de administración (Management Plane)",
+      "level": "basico",
+      "body": "El plano de gestión incluye SSH, HTTPS administrativo y SNMP de servidores y equipos de red. Si cualquier estación de usuario puede alcanzar el puerto 22 de servidores o routers, aumenta el riesgo de ataques de fuerza bruta o explotación de vulnerabilidades.",
+      "keyPoints": [
+        "Usa siempre protocolos cifrados (SSH en lugar de Telnet).",
+        "Limita los orígenes permitidos a la subred/VLAN de Administración."
+      ]
+    },
+    {
+      "title": "Orden de evaluación en listas de control de acceso (ACL/Firewall)",
+      "level": "intermedio",
+      "body": "Las reglas se evalúan secuencialmente de arriba hacia abajo (first-match). Primero se permite TCP 22 desde la red de Administración (10.99.0.0/24) hacia el servidor (10.10.0.10) y se deniega TCP 22 desde la red de Usuarios (10.20.0.0/24).",
+      "keyPoints": [
+        "Si pones primero una regla amplia de denegación antes de la regla de permiso, bloquearás también al administrador."
+      ]
+    },
+    {
+      "title": "Endurecimiento adicional de SSH",
+      "level": "avanzado",
+      "body": "Además del filtrado de red, las políticas administrativas recomiendan usar SSHv2 con autenticación por llaves públicas en lugar de contraseña, deshabilitar acceso root directo y registrar todos los intentos en Syslog.",
+      "keyPoints": [
+        "Registra tanto accesos exitosos como denegados para auditoría."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Política SSH diferenciada en R-POL",
+    "statement": "SRV-SSH (10.10.0.10) debe aceptar SSH (TCP 22) desde PC-ADMIN (10.99.0.0/24) y rechazarlo desde PC-USER (10.20.0.0/24).",
+    "steps": [
+      {
+        "step": "1. Habilitar firewall en R-POL",
+        "detail": "Activar firewallEnabled = true en R-POL.",
+        "result": "Inspección de reglas activa."
+      },
+      {
+        "step": "2. Aplicar reglas ordenadas",
+        "detail": "Regla 1: allow tcp 22 de 10.99.0.0/24 a 10.10.0.10. Regla 2: deny tcp 22 de 10.20.0.0/24 a 10.10.0.10.",
+        "result": "Admin entra por SSH; Usuarios bloqueados."
+      }
+    ],
+    "conclusion": "El plano administrativo queda restringido únicamente a la VLAN de gestión."
+  },
+  "diagrams": [
+    {
+      "title": "Control de acceso SSH por subred origen",
+      "caption": "R-POL permite puerto 22 desde 10.99.0.0/24 y deniega desde 10.20.0.0/24.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  ADM[\"PC-ADMIN\\n10.99.0.10/24\"] -->|\"TCP 22 ALLOW\"| R[\"R-POL (Firewall)\"]\n  USR[\"PC-USER\\n10.20.0.10/24\"] -.->|\"TCP 22 DENY\"| R\n  R --> SRV[\"SRV-SSH\\n10.10.0.10/24\"]"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "R-POL conecta la subred Admin (10.99.0.0/24), Usuarios (10.20.0.0/24) y SRV-SSH (10.10.0.10), pero tiene el firewall apagado.",
+    "challenge": "Habilita el firewall en R-POL, permite TCP puerto 22 desde 10.99.0.0/24 hacia 10.10.0.10 y deniega TCP puerto 22 desde 10.20.0.0/24 hacia 10.10.0.10.",
+    "hints": [
+      "Activa firewallEnabled en R-POL.",
+      "Agrega regla allow tcp port 22 source 10.99.0.0/24 dest 10.10.0.10 y regla deny tcp port 22 source 10.20.0.0/24 dest 10.10.0.10."
+    ],
+    "solutionSummary": "Activa el firewall en R-POL con allow TCP 22 para 10.99.0.0/24 y deny TCP 22 para 10.20.0.0/24."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Crear las reglas de firewall olvidando activar el interruptor global firewallEnabled en el router.",
+      "why": "Las reglas guardadas sin habilitar el motor no filtran ningún paquete.",
+      "fix": "Verifica siempre que firewallEnabled esté activo."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué puerto TCP utiliza por defecto el protocolo SSH?",
+      "options": [
+        "21",
+        "22",
+        "23",
+        "80"
+      ],
+      "correctIndex": 1,
+      "explanation": "SSH opera por defecto en TCP puerto 22 (Telnet usa 23 en claro)."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Plano de administración (Management Plane)",
+      "definition": "Conjunto de protocolos y accesos empleados para configurar, monitorear y gestionar equipos de red."
+    }
+  ],
+  "sources": [
+    {
+      "title": "RFC 4251 — The Secure Shell (SSH) Protocol Architecture",
+      "reference": "IETF RFC 4251",
+      "url": "https://datatracker.ietf.org/doc/html/rfc4251",
+      "verified": true
+    }
+  ]
+}

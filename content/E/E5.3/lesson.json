@@ -1,0 +1,137 @@
+{
+  "id": "E5.3",
+  "subject": "E",
+  "title": "Dimensionamiento de ancho de banda en VoIP (G.711 sobre Ethernet)",
+  "subtitle": "Cálculo exacto de cabeceras RTP/UDP/IP/Ethernet, empaquetado de 20 ms (50 pps) y tasa de 87.2 kbps",
+  "support": "G",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada con evaluación",
+  "objectives": [
+    "Calcular los bytes totales por paquete VoIP sumando carga útil del códec y cabeceras RTP/UDP/IP/L2.",
+    "Determinar la tasa de paquetes por segundo (pps) según el intervalo de muestreo (20 ms = 50 pps).",
+    "Calcular el ancho de banda real por sentido para G.711 sobre Ethernet (≈ 87.2 kbps)."
+  ],
+  "prerequisites": [
+    "Tasas de bits y estructura de cabeceras IP (20 B), UDP (8 B), RTP (12 B) y Ethernet (18 B)."
+  ],
+  "theory": [
+    {
+      "title": "Por qué una llamada de 64 kbps consume más en la red",
+      "level": "basico",
+      "body": "El códec G.711 sin compresión genera 64 kbps de audio puro (8,000 bytes/segundo). Sin embargo, en VoIP cada fragmento de audio viaja encapsulado dentro de paquetes RTP + UDP + IP + enlace (Ethernet). Como los paquetes de voz son pequeños para mantener baja latencia, el porcentaje de sobrecarga de cabeceras es considerable.",
+      "keyPoints": [
+        "Cabecera IPv4 = 20 bytes; UDP = 8 bytes; RTP = 12 bytes -> 40 bytes de sobrecarga IP/UDP/RTP.",
+        "Trama Ethernet (14 B cabecera + 4 B FCS) añade 18 bytes adicionales -> 58 bytes totales de cabeceras."
+      ]
+    },
+    {
+      "title": "Cálculo exacto para G.711 a 20 ms sobre Ethernet",
+      "level": "intermedio",
+      "body": "Con un intervalo estándar de empaquetado de 20 ms se envían 1,000 ms / 20 ms = 50 paquetes por segundo (pps) por sentido. En G.711 (64 kbps = 8,000 B/s), cada paquete lleva 8,000 / 50 = 160 bytes de voz. Sumando 40 B (RTP/UDP/IP) + 18 B (Ethernet) = 218 bytes por trama. Tasa por sentido = 218 bytes x 8 bits x 50 pps = 87,200 bps = 87.2 kbps.",
+      "keyPoints": [
+        "Si se incluyen preámbulo (7 B) + SFD (1 B) + IFG (12 B) de capa 1 (20 B extra), sube a 238 x 8 x 50 = 95.2 kbps.",
+        "Una llamada bidireccional full-duplex consume 87.2 kbps de subida + 87.2 kbps de bajada."
+      ]
+    },
+    {
+      "title": "Códecs comprimidos (G.729) y cRTP",
+      "level": "avanzado",
+      "body": "Códecs como G.729 (8 kbps, 20 bytes por 20 ms) reducen el consumo sobre Ethernet a (20 + 58) x 8 x 50 = 31.2 kbps por sentido. En enlaces WAN lentos, la compresión de cabeceras cRTP reduce los 40 bytes IP/UDP/RTP a ~2–4 bytes.",
+      "keyPoints": [
+        "Aumentar el periodo de empaquetado (ej. 30 ms) reduce sobrecarga pero añade retardo de paquetización."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Ancho de banda Ethernet para 1 llamada G.711 (20 ms)",
+    "statement": "Calcula el ancho de banda L2 Ethernet por sentido para una llamada G.711 (64 kbps) con paquetes cada 20 ms.",
+    "steps": [
+      {
+        "step": "1. Calcular paquetes/segundo y payload de voz",
+        "detail": "pps = 1000 / 20 = 50 pps; payload = 64,000 bps / 8 / 50 = 160 bytes",
+        "result": "160 bytes de voz por paquete"
+      },
+      {
+        "step": "2. Sumar cabeceras RTP/UDP/IP + Ethernet",
+        "detail": "160 + 12 (RTP) + 8 (UDP) + 20 (IP) + 18 (Ethernet MAC+FCS)",
+        "result": "218 bytes totales por trama"
+      },
+      {
+        "step": "3. Calcular tasa en kbps",
+        "detail": "218 bytes x 8 bits/byte x 50 pps = 87,200 bps",
+        "result": "87.2 kbps por sentido"
+      }
+    ],
+    "conclusion": "Cada llamada G.711 (20 ms) requiere ~87.2 kbps en capa 2 Ethernet por sentido."
+  },
+  "diagrams": [
+    {
+      "title": "Anatomía de una trama VoIP G.711 (20 ms) sobre Ethernet",
+      "caption": "Total 218 bytes enviados 50 veces por segundo = 87.2 kbps.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 120\" xmlns=\"http://www.w3.org/2000/svg\">\n  <rect x=\"8\" y=\"8\" width=\"624\" height=\"104\" rx=\"10\" fill=\"#0f172a\" stroke=\"#334155\"/>\n  <rect x=\"24\" y=\"36\" width=\"80\" height=\"42\" fill=\"#64748b\"/><text x=\"32\" y=\"61\" fill=\"#fff\" font-size=\"11\">Eth 14B</text>\n  <rect x=\"106\" y=\"36\" width=\"80\" height=\"42\" fill=\"#3b82f6\"/><text x=\"116\" y=\"61\" fill=\"#fff\" font-size=\"11\">IP 20B</text>\n  <rect x=\"188\" y=\"36\" width=\"68\" height=\"42\" fill=\"#0ea5e9\"/><text x=\"194\" y=\"61\" fill=\"#0f172a\" font-size=\"11\">UDP 8B</text>\n  <rect x=\"258\" y=\"36\" width=\"76\" height=\"42\" fill=\"#f59e0b\"/><text x=\"266\" y=\"61\" fill=\"#0f172a\" font-size=\"11\">RTP 12B</text>\n  <rect x=\"336\" y=\"36\" width=\"210\" height=\"42\" fill=\"#10b981\"/><text x=\"378\" y=\"61\" fill=\"#0f172a\" font-size=\"12\" font-weight=\"bold\">Voz G.711 (160 B)</text>\n  <rect x=\"548\" y=\"36\" width=\"64\" height=\"42\" fill=\"#64748b\"/><text x=\"554\" y=\"61\" fill=\"#fff\" font-size=\"11\">FCS 4B</text>\n</svg>"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Verifica el dimensionamiento de ancho de banda para llamadas VoIP G.711 con empaquetado de 20 ms sobre Ethernet.",
+    "tasks": [
+      {
+        "id": "e53-t1",
+        "prompt": "¿Cuántos bytes totales (Ethernet 18 B + IP 20 B + UDP 8 B + RTP 12 B + voz 160 B) mide cada trama VoIP?",
+        "kind": "number",
+        "expectedNumber": 218,
+        "tolerance": 0,
+        "unit": "bytes",
+        "hint": "Suma 18 + 20 + 8 + 12 + 160.",
+        "feedbackOk": "Correcto: 218 bytes por trama.",
+        "feedbackError": "Suma todas las cabeceras (58 B) más los 160 bytes de voz G.711."
+      },
+      {
+        "id": "e53-t2",
+        "prompt": "¿Cuántos kbps por sentido consume esa llamada G.711 (20 ms = 50 pps) sobre Ethernet (usa 1 decimal)?",
+        "kind": "number",
+        "expectedNumber": 87.2,
+        "tolerance": 0.2,
+        "unit": "kbps",
+        "hint": "Multiplica 218 bytes x 8 bits x 50 paquetes/segundo y divide entre 1,000.",
+        "feedbackOk": "Exacto: 218 x 8 x 50 = 87,200 bps = 87.2 kbps por sentido.",
+        "feedbackError": "Calcula (218 x 8 x 50) / 1,000 = 87.2 kbps."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Dimensionar un enlace VoIP asignando solo 64 kbps por llamada G.711.",
+      "why": "Olvidar las cabeceras RTP/UDP/IP/Ethernet subestima el tráfico real en más de un 36 %.",
+      "fix": "Usa 87.2 kbps por sentido (o ~95.2 kbps en capa física) al dimensionar G.711."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Cuántos paquetes por segundo envía cada sentido de una llamada VoIP con empaquetado de 20 ms?",
+      "options": [
+        "20 pps",
+        "50 pps",
+        "100 pps",
+        "160 pps"
+      ],
+      "correctIndex": 1,
+      "explanation": "1,000 ms / 20 ms = 50 paquetes por segundo."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "RTP (Real-time Transport Protocol)",
+      "definition": "Protocolo sobre UDP que transporta audio/video en tiempo real con marcas de tiempo y número de secuencia."
+    }
+  ],
+  "sources": [
+    {
+      "title": "RFC 3550 — RTP: A Transport Protocol for Real-Time Applications",
+      "reference": "IETF RFC 3550",
+      "url": "https://datatracker.ietf.org/doc/html/rfc3550",
+      "verified": true
+    }
+  ]
+}

@@ -1,0 +1,138 @@
+{
+  "id": "D4.2",
+  "subject": "D",
+  "title": "Criptografía de clave pública: cifrado y firma digital",
+  "subtitle": "Uso correcto de clave pública y privada para confidencialidad (cifrar) frente a autenticidad/no repudio (firmar)",
+  "support": "N",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación WebCrypto en cryptoLabEngine.ts",
+  "objectives": [
+    "Distinguir qué clave se usa al cifrar (pública del destinatario) vs al descifrar (privada del destinatario).",
+    "Distinguir qué clave se usa al firmar (privada del emisor) vs al verificar firma (pública del emisor).",
+    "Explicar el cifrado híbrido usado en TLS/PGP (asimétrico para clave de sesión + simétrico para datos)."
+  ],
+  "prerequisites": [
+    "Criptografía simétrica (D4.1)."
+  ],
+  "theory": [
+    {
+      "title": "Par de claves pública y privada",
+      "level": "basico",
+      "body": "En criptografía asimétrica (RSA, ECC/ECDSA, Ed25519), cada participante genera un par matemático: una clave pública que puede distribuirse libremente, y una clave privada que jamás debe salir de su resguardo.",
+      "keyPoints": [
+        "Lo que se cifra con la clave pública de Bob solo puede descifrarlo Bob con su clave privada."
+      ]
+    },
+    {
+      "title": "Confidencialidad vs Firma Digital",
+      "level": "intermedio",
+      "body": "Es común invertir las claves al aprender. Regla de oro: 1) Para enviar un mensaje confidencial a Bob: Alicia cifra con la clave PÚBLICA de Bob, y Bob descifra con su clave PRIVADA. 2) Para firmar un documento como Alicia: Alicia firma con su clave PRIVADA, y cualquiera verifica la autoría usando la clave PÚBLICA de Alicia.",
+      "keyPoints": [
+        "La firma digital aporta integridad, autenticidad y no repudio."
+      ]
+    },
+    {
+      "title": "Cifrado híbrido en la práctica",
+      "level": "avanzado",
+      "body": "Como RSA o ECC son órdenes de magnitud más lentos que AES, en la práctica se usa cifrado híbrido: se genera una clave simétrica aleatoria de sesión para cifrar los datos con AES-GCM, y solo esa clave corta se protege o negocia con clave pública (ECDH/RSA).",
+      "keyPoints": [
+        "TLS 1.3 combina ECDHE para clave de sesión, ECDSA/RSA para firma de identidad y AES-GCM para datos."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Alicia envía un mensaje firmado y confidencial a Bob",
+    "statement": "Alicia desea que solo Bob lea el contrato y que Bob esté seguro de que lo envió Alicia.",
+    "steps": [
+      {
+        "step": "1. Alicia firma",
+        "detail": "Alicia firma el hash del mensaje con la clave PRIVADA de Alicia.",
+        "result": "Firma verificable por cualquiera con la pública de Alicia."
+      },
+      {
+        "step": "2. Alicia cifra y Bob procesa",
+        "detail": "Alicia cifra con la clave PÚBLICA de Bob. Bob descifra con su PRIVADA y verifica firma con la PÚBLICA de Alicia.",
+        "result": "Confidencialidad + Autenticidad + Integridad."
+      }
+    ],
+    "conclusion": "Cada operación usa exactamente la clave correspondiente."
+  },
+  "diagrams": [
+    {
+      "title": "Uso de claves en Cifrado vs Firma Digital",
+      "caption": "Cifrar usa la pública del receptor; firmar usa la privada del emisor.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  C[\"Confidencialidad: Cifrar con Pública(Bob)\"] --> D[\"Descifrar con Privada(Bob)\"]\n  F[\"Autenticidad: Firmar con Privada(Alicia)\"] --> V[\"Verificar con Pública(Alicia)\"]"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Selecciona la clave correcta para cada paso de cifrado y firma digital.",
+    "tasks": [
+      {
+        "id": "d42-t1",
+        "prompt": "Alicia quiere enviar un secreto que únicamente Bob pueda leer. ¿Con qué clave debe cifrar Alicia?",
+        "kind": "choice",
+        "choices": [
+          "Con la clave pública de Bob",
+          "Con la clave privada de Alicia",
+          "Con la clave pública de Alicia",
+          "Con el hash SHA-256 de Bob"
+        ],
+        "expectedChoiceIndex": 0,
+        "hint": "Solo quien posee la clave privada correspondiente podrá descifrarlo.",
+        "feedbackOk": "Correcto: al cifrar con la clave pública de Bob, únicamente Bob (con su privada) puede descifrarlo.",
+        "feedbackError": "Para confidencialidad hacia Bob se cifra con la clave pública de Bob."
+      },
+      {
+        "id": "d42-t2",
+        "prompt": "Alicia firma un mensaje para demostrar que ella es la autora. ¿Qué clave usa Alicia para generar la firma y qué clave usa Bob para verificarla?",
+        "kind": "choice",
+        "choices": [
+          "Alicia firma con la pública de Bob; Bob verifica con la privada de Alicia",
+          "Alicia firma con la privada de Alicia; Bob verifica con la pública de Alicia",
+          "Ambos usan la clave pública de Bob",
+          "Ambos usan la clave privada de Alicia"
+        ],
+        "expectedChoiceIndex": 1,
+        "hint": "Solo el autor debe poder crear la firma; cualquiera debe poder comprobarla.",
+        "feedbackOk": "Exacto: Alicia firma con su clave privada y Bob verifica con la clave pública de Alicia.",
+        "feedbackError": "La firma se genera con la clave privada del emisor y se verifica con su clave pública."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Compartir la clave privada por correo pensando que sirve para que otros verifiquen tu firma.",
+      "why": "Si entregas tu clave privada, cualquiera puede suplantarte y firmar o descifrar por ti.",
+      "fix": "La clave privada nunca sale del equipo/HSM del titular; solo se comparte la clave pública."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Por qué los protocolos modernos como TLS 1.3 usan cifrado híbrido en lugar de cifrar todo el tráfico web con RSA?",
+      "options": [
+        "Porque RSA no soporta texto",
+        "Porque la criptografía simétrica (AES-GCM) es muchísimo más rápida para grandes volúmenes tras acordar la clave",
+        "Porque AES no usa claves",
+        "Para deshabilitar la autenticación"
+      ],
+      "correctIndex": 1,
+      "explanation": "Asimétrica resuelve intercambio de clave y firma; simétrica cifra los datos masivos a alta velocidad."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Firma digital",
+      "definition": "Valor criptográfico calculado con una clave privada sobre un mensaje/hash que cualquiera puede verificar con la clave pública."
+    }
+  ],
+  "sources": [
+    {
+      "title": "FIPS 186-5 — Digital Signature Standard (DSS)",
+      "reference": "NIST FIPS 186-5",
+      "url": "https://csrc.nist.gov/publications/detail/fips/186/5/final",
+      "verified": true
+    }
+  ]
+}

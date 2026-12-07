@@ -1,0 +1,123 @@
+{
+  "id": "B5.3",
+  "subject": "B",
+  "title": "Integración de la documentación final del proyecto de red",
+  "subtitle": "Topología As-Built, tabla de direccionamiento, servicios operativos y registro de pruebas",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en motor propio",
+  "labScenarioId": "lesson-b5-3",
+  "objectives": [
+    "Consolidar el estado final 'As-Built' de la red con todos sus servicios esenciales operativos.",
+    "Verificar la integración de direccionamiento, DHCP/DNS, registro de eventos (syslog) y conectividad extremo a extremo.",
+    "Garantizar que no existan discrepancias entre la documentación entregada y la configuración real."
+  ],
+  "prerequisites": [
+    "Configuración de servicios básicos de red (DHCP, DNS, Syslog) y enrutamiento.",
+    "Principios de documentación técnica y física."
+  ],
+  "theory": [
+    {
+      "title": "Documentación As-Built vs. diseño inicial",
+      "level": "basico",
+      "body": "Durante la implementación de una red suelen surgir ajustes de puertos, direcciones o rutas. La documentación final 'As-Built' refleja exactamente cómo quedó instalada y configurada la infraestructura en producción, sirviendo de referencia oficial para operación y mantenimiento.",
+      "keyPoints": [
+        "Incluye diagrama lógico y físico actualizado, inventario de equipos, tabla IP/VLAN y credenciales resguardadas en bóveda.",
+        "Toda desviación respecto al diseño original debe quedar registrada."
+      ]
+    },
+    {
+      "title": "Servicios transversales de operación",
+      "level": "intermedio",
+      "body": "Un proyecto completo no termina con el ping entre dos PCs: debe validar que servicios transversales como DHCP/DNS, resolución de nombres y registro centralizado (Syslog) estén activos y documentados junto con el resultado de las pruebas de aceptación.",
+      "keyPoints": [
+        "Syslog centralizado permite auditar eventos e incidentes sin entrar equipo por equipo.",
+        "DNS interno facilita la administración usando nombres en lugar de recordar decenas de direcciones IP."
+      ]
+    },
+    {
+      "title": "Entrega formal y transferencia operativa",
+      "level": "avanzado",
+      "body": "El cierre de proyecto integra la carpeta técnica (planos, memorias de cálculo, configuraciones respaldadas), la carpeta económica final y el acta de pruebas de aceptación firmada tras verificar conectividad, seguridad y observabilidad.",
+      "keyPoints": [
+        "Guarda respaldos de configuración verificados antes de entregar el proyecto.",
+        "Documenta los procedimientos de escalamiento y recuperación ante fallos."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Lista de verificación de entrega As-Built",
+    "statement": "Al cerrar la sede, el integrador verifica que R-CORE (10.53.0.1/24), SRV-OPS (10.53.0.50/24 con Syslog activo) y PC-ADM (10.53.0.10/24) estén interconectados y documentados.",
+    "steps": [
+      {
+        "step": "1. Validar servicios en SRV-OPS",
+        "detail": "Confirmar IP 10.53.0.50/24, gateway 10.53.0.1 y servicio Syslog habilitado.",
+        "result": "Servicio de bitácora operativo."
+      },
+      {
+        "step": "2. Validar estación cliente y enrutamiento",
+        "detail": "PC-ADM con 10.53.0.10/24 alcanzando tanto R-CORE como SRV-OPS.",
+        "result": "Conectividad extremo a extremo comprobada."
+      },
+      {
+        "step": "3. Emitir paquete As-Built",
+        "detail": "Adjuntar capturas/resultados de ping y tabla de equipos.",
+        "result": "Documentación lista para aceptación."
+      }
+    ],
+    "conclusion": "La validación simultánea de topología, servicios y pruebas garantiza una entrega limpia."
+  },
+  "diagrams": [
+    {
+      "title": "Topología As-Built con servicios de operación",
+      "caption": "Red integrada con router núcleo, servidor de operaciones (Syslog) y estación de administración.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  PC[\"PC-ADM\\n10.53.0.10/24\"] --> R[\"R-CORE\\n10.53.0.1/24\"]\n  R --> SRV[\"SRV-OPS (Syslog)\\n10.53.0.50/24\"]"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "Preparas la entrega final de la red integrada: R-CORE (10.53.0.1/24), SRV-OPS (10.53.0.50/24) y PC-ADM (10.53.0.10/24).",
+    "challenge": "Verifica e implementa la configuración final para que SRV-OPS tenga Syslog habilitado, PC-ADM tenga direccionamiento completo en 10.53.0.0/24 y exista conectividad verificada desde PC-ADM hasta SRV-OPS.",
+    "hints": [
+      "En SRV-OPS activa el servicio Syslog y verifica su IP 10.53.0.50/24 con gateway 10.53.0.1.",
+      "En PC-ADM asigna IP 10.53.0.10, máscara 255.255.255.0 y gateway 10.53.0.1.",
+      "Ejecuta ping desde PC-ADM hacia 10.53.0.50."
+    ],
+    "solutionSummary": "Habilita Syslog en SRV-OPS (10.53.0.50/24), configura PC-ADM (10.53.0.10/24, gateway 10.53.0.1) y comprueba ping hacia SRV-OPS."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Entregar planos con direcciones IP del borrador inicial que fueron cambiadas en obra.",
+      "why": "Induce errores durante futuras ventanas de mantenimiento o resolución de fallos.",
+      "fix": "Actualiza las tablas IP y diagramas inmediatamente después de las pruebas finales."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué significa que la documentación de red sea 'As-Built'?",
+      "options": [
+        "Que es un borrador preliminar antes de comprar equipos",
+        "Que refleja fielmente la topología, conexiones y configuraciones realmente implementadas",
+        "Que solo contiene precios estimados",
+        "Que excluye las direcciones IP"
+      ],
+      "correctIndex": 1,
+      "explanation": "As-Built significa 'tal como se construyó', documentando el estado real final del sistema."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "As-Built",
+      "definition": "Documentación técnica definitiva que describe la instalación exacta tras finalizar la implementación."
+    }
+  ],
+  "sources": [
+    {
+      "title": "ANSI/TIA-606-D — Administration Standard for Telecommunications Infrastructure",
+      "reference": "TIA-606-D",
+      "url": "https://www.tiaonline.org/standards/",
+      "verified": true
+    }
+  ]
+}

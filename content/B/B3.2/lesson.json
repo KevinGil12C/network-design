@@ -1,0 +1,99 @@
+{
+  "id": "B3.2",
+  "subject": "B",
+  "title": "Diseño de red alambrada de voz y datos",
+  "subtitle": "Integrar VLAN de voz, servidor DHCP y QoS en una sede corporativa",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en navegador",
+  "labScenarioId": "lesson-b3-2",
+  "objectives": [
+    "Integrar en un solo diseño cableado: segmentación VLAN, DHCP dinámico y QoS de voz.",
+    "Habilitar el servicio DHCP para la subred de telefonía IP.",
+    "Activar QoS prioritario para voz en el enlace troncal ascendente."
+  ],
+  "prerequisites": [
+    "Arquitectura voz/datos (B1.1.1) y DHCP (C4.2a)."
+  ],
+  "theory": [
+    {
+      "title": "Componentes de una red cableada voz/datos (nivel básico)",
+      "level": "basico",
+      "body": "Una sede moderna combina switches PoE en acceso, VLANs separadas (10 Datos, 20 Voz), asignación automática de IPs vía DHCP y QoS en los uplinks hacia el router.",
+      "keyPoints": [
+        "Cada componente cumple una función: VLAN aísla, DHCP escala, QoS protege la calidad."
+      ]
+    },
+    {
+      "title": "Opciones DHCP y direccionamiento (nivel intermedio)",
+      "level": "intermedio",
+      "body": "El pool DHCP de voz entrega IP, máscara, gateway y servidor DNS/TFTP (Opción 150/66 en despliegues reales) para que los teléfonos se registren automáticamente al conectarse.",
+      "keyPoints": [
+        "No mezcles pools DHCP de datos y voz."
+      ]
+    },
+    {
+      "title": "Prioridad extremo a extremo (nivel avanzado)",
+      "level": "avanzado",
+      "body": "QoS debe activarse en el uplink del switch hacia el router donde ocurre la agregación de tráfico y la posible congestión.",
+      "keyPoints": [
+        "Sin QoS, una actualización de Windows puede degradar las llamadas de toda la oficina."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Puesta en marcha de SW-SEDE y R-SEDE",
+    "statement": "VOIP-SEDE está en VLAN 20, pero R-SEDE tiene DHCP apagado y el uplink no tiene QoS.",
+    "steps": [
+      { "step": "1. Activar DHCP", "detail": "Habilitar servicio DHCP en R-SEDE para pool VOZ-20.", "result": "Teléfonos obtienen IP automática." },
+      { "step": "2. Activar QoS", "detail": "Habilitar QoS + Voz en el uplink SW-SEDE ↔ R-SEDE.", "result": "Llamadas protegidas." }
+    ],
+    "conclusion": "La sede cableada opera de forma automatizada y con calidad garantizada."
+  },
+  "diagrams": [
+    {
+      "title": "Sede Alambrada Voz + Datos + DHCP + QoS",
+      "caption": "VLAN 10/20 en switch PoE, DHCP en router y QoS EF en uplink.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 135\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"115\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><rect x=\"24\" y=\"22\" width=\"135\" height=\"36\" rx=\"4\" fill=\"#0284c7\"/><text x=\"36\" y=\"44\" fill=\"#fff\" font-size=\"10\">PC-SEDE (V10)</text><rect x=\"24\" y=\"76\" width=\"135\" height=\"36\" rx=\"4\" fill=\"#059669\"/><text x=\"34\" y=\"98\" fill=\"#fff\" font-size=\"10\">VOIP-SEDE (V20)</text><rect x=\"245\" y=\"42\" width=\"130\" height=\"50\" rx=\"4\" fill=\"#334155\"/><text x=\"276\" y=\"72\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">SW-SEDE</text><rect x=\"470\" y=\"42\" width=\"145\" height=\"50\" rx=\"6\" fill=\"#7c3aed\"/><text x=\"505\" y=\"64\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">R-SEDE</text><text x=\"488\" y=\"80\" fill=\"#ddd6fe\" font-size=\"9\">DHCP + Gateway</text><line x1=\"159\" y1=\"40\" x2=\"245\" y2=\"58\" stroke=\"#38bdf8\" stroke-width=\"2\"/><line x1=\"159\" y1=\"94\" x2=\"245\" y2=\"76\" stroke=\"#22c55e\" stroke-width=\"2\"/><line x1=\"375\" y1=\"67\" x2=\"470\" y2=\"67\" stroke=\"#fbbf24\" stroke-width=\"3\"/><text x=\"380\" y=\"56\" fill=\"#fbbf24\" font-size=\"9\">Trunk+QoS</text></svg>"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "El DHCP en R-SEDE está apagado y el uplink SW-SEDE ↔ R-SEDE no tiene QoS de voz.",
+    "challenge": "Activa el servidor DHCP en R-SEDE y habilita QoS con prioridad de voz en el enlace SW-SEDE ↔ R-SEDE.",
+    "hints": ["En R-SEDE → Servicios → DHCP actívalo; en el enlace SW-SEDE ↔ R-SEDE activa QoS + Voz."],
+    "solutionSummary": "La red cableada de voz y datos queda operativa con VLAN, DHCP y QoS."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Configurar QoS solo en los teléfonos olvidando el enlace ascendente del switch.",
+      "why": "La congestión real ocurre en el uplink donde convergen todos los usuarios.",
+      "fix": "Aplica QoS en todos los enlaces troncales y WAN."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "b32-q1",
+      "prompt": "¿Por qué conviene usar DHCP en lugar de IPs estáticas para 100 teléfonos VoIP?",
+      "options": [
+        "Porque evita errores manuales y escala automáticamente al mover teléfonos",
+        "Porque DHCP cifra el audio",
+        "Porque elimina la necesidad de switches",
+        "Porque reemplaza las VLANs"
+      ],
+      "correctIndex": 0,
+      "explanation": "DHCP automatiza el aprovisionamiento y reduce errores humanos."
+    }
+  ],
+  "glossary": [
+    { "term": "Aprovisionamiento", "definition": "Configuración automática inicial de equipos de red o teléfonos al conectarse." }
+  ],
+  "sources": [
+    {
+      "title": "RFC 2131 — Dynamic Host Configuration Protocol",
+      "reference": "IETF RFC 2131",
+      "url": "https://datatracker.ietf.org/doc/html/rfc2131",
+      "verified": true
+    }
+  ]
+}

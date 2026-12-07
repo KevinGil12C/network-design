@@ -1,0 +1,138 @@
+{
+  "id": "D2.2",
+  "subject": "D",
+  "title": "Modelado de amenazas (Activo, Amenaza, Vulnerabilidad e Impacto)",
+  "subtitle": "Metodología STRIDE y priorización de escenarios de amenaza sobre una sede",
+  "support": "G",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada con evaluación",
+  "objectives": [
+    "Distinguir entre activo, amenaza, agente de amenaza, vulnerabilidad e impacto.",
+    "Aplicar las seis categorías STRIDE (Spoofing, Tampering, Repudiation, Info Disclosure, DoS, Elevation).",
+    "Construir un modelo de amenazas defensivo para una sede corporativa."
+  ],
+  "prerequisites": [
+    "Tríada CIA (D1.1) y vulnerabilidades (D2.1)."
+  ],
+  "theory": [
+    {
+      "title": "Elementos del modelado de amenazas",
+      "level": "basico",
+      "body": "Un activo es todo recurso valioso (base de datos de clientes, router core, credenciales). Una amenaza es cualquier evento o acción potencial capaz de dañarlo. La vulnerabilidad es la debilidad que permite que la amenaza se materialice, y el impacto es el daño técnico o financiero resultante.",
+      "keyPoints": [
+        "El modelado de amenazas se realiza idealmente durante el diseño, antes de desplegar la red."
+      ]
+    },
+    {
+      "title": "Categorías STRIDE",
+      "level": "intermedio",
+      "body": "STRIDE agrupa las amenazas en seis clases: Spoofing (suplantación de identidad/IP), Tampering (manipulación de datos), Repudiation (repudio de acciones sin bitácora), Information Disclosure (fuga de información), Denial of Service (denegación de servicio) y Elevation of Privilege (escalamiento de privilegios).",
+      "keyPoints": [
+        "Cada categoría STRIDE se mitiga con controles concretos: autenticación, integridad, auditoría, cifrado, disponibilidad y autorización."
+      ]
+    },
+    {
+      "title": "Priorización de mitigaciones",
+      "level": "avanzado",
+      "body": "Para cada diagrama de flujo de datos de la sede se listan las amenazas posibles, se estima probabilidad e impacto y se asignan controles defensivos verificables hasta reducir el riesgo a un nivel aceptable.",
+      "keyPoints": [
+        "Incluye siempre amenazas internas (errores, abuso de privilegios) y externas."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Modelado de amenazas para portal de nómina",
+    "statement": "Activo: Base de datos de nómina. Amenaza: Alteración de cuentas bancarias por usuario sin registro.",
+    "steps": [
+      {
+        "step": "1. Clasificar en STRIDE",
+        "detail": "Alteración = Tampering; falta de bitácora = Repudiation.",
+        "result": "Amenazas T y R identificadas."
+      },
+      {
+        "step": "2. Definir mitigación e impacto",
+        "detail": "Impacto: fraude financiero alto. Mitigación: MFA, control de acceso por roles y Syslog inmutable.",
+        "result": "Modelo Activo-Amenaza-Impacto-Mitigación completo."
+      }
+    ],
+    "conclusion": "Vincular cada activo con su amenaza e impacto permite justificar controles específicos."
+  },
+  "diagrams": [
+    {
+      "title": "Relación Activo, Amenaza, Vulnerabilidad, Impacto y Control",
+      "caption": "El control defensivo reduce la vulnerabilidad o contiene el impacto.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  ACT[\"Activo\"] --> VUL[\"Vulnerabilidad\"]\n  AME[\"Amenaza (STRIDE)\"] --> VUL\n  VUL --> IMP[\"Impacto al Negocio\"]\n  CTR[\"Control Defensivo\"] -.->|\"Mitiga\"| VUL"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Asocia correctamente los conceptos de modelado de amenazas y STRIDE.",
+    "tasks": [
+      {
+        "id": "d22-t1",
+        "prompt": "En el modelo de amenazas, ¿qué nombre recibe la debilidad técnica o de configuración que una amenaza puede aprovechar para afectar un activo?",
+        "kind": "choice",
+        "choices": [
+          "Vulnerabilidad",
+          "Activo intangible",
+          "Disponibilidad",
+          "Ancho de banda"
+        ],
+        "expectedChoiceIndex": 0,
+        "hint": "Es la brecha o fallo que permite concretar la amenaza.",
+        "feedbackOk": "Correcto: una vulnerabilidad es la debilidad explotable por una amenaza.",
+        "feedbackError": "La debilidad en un sistema o proceso se denomina vulnerabilidad."
+      },
+      {
+        "id": "d22-t2",
+        "prompt": "Un atacante suplanta la identidad de un administrador para acceder al portal de gestión. ¿A qué letra de STRIDE corresponde?",
+        "kind": "choice",
+        "choices": [
+          "Spoofing (Suplantación)",
+          "Denial of Service (DoS)",
+          "Repudiation (Repudio)",
+          "Tampering (Manipulación)"
+        ],
+        "expectedChoiceIndex": 0,
+        "hint": "Hacerse pasar por otro usuario o sistema legítimo.",
+        "feedbackOk": "Exacto: suplantar identidad corresponde a Spoofing.",
+        "feedbackError": "Suplantar una identidad legítima es Spoofing (S en STRIDE)."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Confundir 'amenaza' con 'vulnerabilidad'.",
+      "why": "Un puerto SSH abierto con contraseña débil es una vulnerabilidad; un actor malicioso intentando fuerza bruta es la amenaza.",
+      "fix": "Identifica por separado el activo, la amenaza, la debilidad y el impacto."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué categoría de STRIDE ataca directamente la Disponibilidad de la tríada CIA?",
+      "options": [
+        "Spoofing",
+        "Tampering",
+        "Denial of Service (DoS)",
+        "Information Disclosure"
+      ],
+      "correctIndex": 2,
+      "explanation": "Denial of Service busca volver inaccesible el sistema o recurso."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "STRIDE",
+      "definition": "Mnemotecnia de modelado de amenazas: Spoofing, Tampering, Repudiation, Information Disclosure, Denial of Service, Elevation of Privilege."
+    }
+  ],
+  "sources": [
+    {
+      "title": "NIST SP 800-154 — Guide to Data-Centric System Threat Modeling",
+      "reference": "NIST SP 800-154",
+      "url": "https://csrc.nist.gov/publications/detail/sp/800-154/draft",
+      "verified": true
+    }
+  ]
+}

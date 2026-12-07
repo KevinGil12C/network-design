@@ -123,7 +123,7 @@ export function LeftToolbox({ onOpenLabs }: { onOpenLabs: () => void }) {
   return (
     <aside className="flex w-[252px] shrink-0 flex-col border-r border-ink-700 bg-ink-900">
       {/* Pestañas subrayadas estilo IDE */}
-      <div className="flex h-9 shrink-0 items-stretch border-b border-ink-700 px-2">
+      <div role="tablist" aria-label="Panel lateral" className="flex h-9 shrink-0 items-stretch border-b border-ink-700 px-2">
         {(
           [
             { id: 'devices' as Tab, label: 'Equipos' },
@@ -134,12 +134,14 @@ export function LeftToolbox({ onOpenLabs }: { onOpenLabs: () => void }) {
           <button
             key={item.id}
             type="button"
+            role="tab"
+            aria-selected={tab === item.id}
             onClick={() => setTab(item.id)}
             className={cn(
               'relative flex-1 border-b-2 text-[11px] font-medium transition',
               tab === item.id
                 ? 'border-brand-500 text-white'
-                : 'border-transparent text-zinc-500 hover:text-zinc-300',
+                : 'border-transparent text-slate-400 hover:text-slate-200',
             )}
           >
             {item.label}
@@ -304,10 +306,10 @@ export function LeftToolbox({ onOpenLabs }: { onOpenLabs: () => void }) {
                     )}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="truncate text-[11px] font-medium text-zinc-200">
+                      <span className="truncate text-[11px] font-medium text-slate-100">
                         {tutorial.title}
                       </span>
-                      <span className="font-mono text-[10px] text-zinc-500">
+                      <span className="font-mono text-[10px] text-slate-300">
                         {done}/{tutorial.steps.length}
                       </span>
                     </div>
@@ -324,13 +326,13 @@ export function LeftToolbox({ onOpenLabs }: { onOpenLabs: () => void }) {
 
             <div className="rounded border border-ink-700 bg-ink-950 p-2.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+                <span className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-300">
                   <GraduationCap size={11} className="text-brand-500" />
                   Laboratorio activo
                 </span>
-                <span className="font-mono text-[10px] text-zinc-400">{labResult.score}%</span>
+                <span className="font-mono text-[10px] text-slate-300">{labResult.score}%</span>
               </div>
-              <p className="mt-1 truncate text-[11px] font-medium text-zinc-100">
+              <p className="mt-1 truncate text-[11px] font-medium text-white">
                 {activeLab.title}
               </p>
               <div className="mt-1.5">
@@ -340,7 +342,7 @@ export function LeftToolbox({ onOpenLabs }: { onOpenLabs: () => void }) {
                 />
               </div>
               <div className="mt-2 flex items-center justify-between gap-2">
-                <span className="font-mono text-[9.5px] text-zinc-500">
+                <span className="font-mono text-[9.5px] text-slate-300">
                   {labResult.completed.length}/{labResult.total} objetivos
                 </span>
                 <Button variant="ghost" onClick={onOpenLabs}>
@@ -365,7 +367,7 @@ export function LeftToolbox({ onOpenLabs }: { onOpenLabs: () => void }) {
                   {activeTutorial.difficulty}
                 </Badge>
               </div>
-              <p className="mt-1 text-[10.5px] leading-snug text-zinc-500">
+              <p className="mt-1 text-[10.5px] leading-snug text-slate-300">
                 {activeTutorial.subtitle}
               </p>
 
@@ -378,8 +380,8 @@ export function LeftToolbox({ onOpenLabs }: { onOpenLabs: () => void }) {
                         className={cn(
                           'mt-0.5 flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border',
                           isDone
-                            ? 'border-green-500 bg-green-500/15 text-green-500'
-                            : 'border-ink-600 text-zinc-600',
+                            ? 'border-green-500 bg-green-500/15 text-green-400'
+                            : 'border-slate-500 text-slate-400',
                         )}
                       >
                         {isDone ? <Check size={9} /> : <Circle size={6} />}
@@ -388,13 +390,13 @@ export function LeftToolbox({ onOpenLabs }: { onOpenLabs: () => void }) {
                         <p
                           className={cn(
                             'text-[11px] font-medium leading-snug',
-                            isDone ? 'text-zinc-500 line-through' : 'text-zinc-200',
+                            isDone ? 'text-slate-400 line-through' : 'text-slate-100',
                           )}
                         >
                           {index + 1}. {step.title}
                         </p>
                         {!isDone ? (
-                          <p className="mt-0.5 text-[10px] leading-snug text-zinc-500">
+                          <p className="mt-0.5 text-[10px] leading-snug text-slate-300">
                             {step.description}
                           </p>
                         ) : null}
@@ -409,7 +411,7 @@ export function LeftToolbox({ onOpenLabs }: { onOpenLabs: () => void }) {
                   <RotateCcw size={11} />
                   Reiniciar
                 </Button>
-                <span className="font-mono text-[10px] text-zinc-500">
+                <span className="font-mono text-[10px] text-slate-300">
                   {Math.round(percent)}%
                 </span>
               </div>

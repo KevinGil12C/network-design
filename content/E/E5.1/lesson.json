@@ -1,0 +1,114 @@
+{
+  "id": "E5.1",
+  "subject": "E",
+  "title": "VPN sitio a sitio: túneles cifrados sobre redes públicas",
+  "subtitle": "Confidencialidad, integridad y autenticación entre sedes mediante IPsec y WireGuard",
+  "support": "N",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en motor propio",
+  "labScenarioId": "lesson-e5-1",
+  "objectives": [
+    "Comprender cómo un túnel VPN encapsula y cifra paquetes privados sobre Internet público.",
+    "Diferenciar IPsec (IKEv2 + ESP) y WireGuard en arquitectura de túneles sitio a sitio.",
+    "Configurar política de túnel cifrado activo y rutas entre dos sedes verificando conectividad."
+  ],
+  "prerequisites": [
+    "Enrutamiento IP básico y subredes privadas (RFC 1918)."
+  ],
+  "theory": [
+    {
+      "title": "Principio de encapsulación y cifrado en tránsito",
+      "level": "basico",
+      "body": "Una VPN (Virtual Private Network) sitio a sitio crea un túnel lógico seguro sobre una red no confiable como Internet. El router de borde encapsula el paquete IP privado original dentro de un nuevo paquete con IPs públicas de origen y destino, cifrando la carga útil (por ejemplo AES-256-GCM o ChaCha20-Poly1305) y protegiendo su integridad contra alteraciones.",
+      "keyPoints": [
+        "Un observador intermedio solo ve tráfico cifrado entre las IPs públicas de los routers.",
+        "Las subredes internas de ambas sedes deben ser disjuntas para enrutar limpiamente."
+      ]
+    },
+    {
+      "title": "IPsec (IKEv2 + ESP) vs WireGuard",
+      "level": "intermedio",
+      "body": "IPsec negocia claves y asociaciones de seguridad (SA) mediante IKEv2 (UDP 500/4500) y cifra el tráfico con el protocolo ESP (Encapsulating Security Payload). WireGuard es un protocolo libre moderno basado en claves públicas Curve25519, ChaCha20-Poly1305 y rutas por 'Cryptokey Routing' con código mucho más compacto y rápido.",
+      "keyPoints": [
+        "Cuidado con la MTU: al añadir cabeceras ESP/VPN (~50-80 bytes), conviene ajustar MTU/MSS para evitar fragmentación."
+      ]
+    },
+    {
+      "title": "Topologías VPN y Split Tunneling",
+      "level": "avanzado",
+      "body": "Las VPN sitio a sitio conectan sucursales permanentes; las VPN de acceso remoto conectan usuarios móviles. En política de enrutamiento, 'full tunnel' envía todo el tráfico (incluido Internet) por la sede central para inspección, mientras 'split tunnel' solo cifra el tráfico hacia subredes corporativas.",
+      "keyPoints": [
+        "En Docker/Linux libre, WireGuard o strongSwan implementan túneles reales de producción."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Enlace VPN entre Sede Central y Sucursal",
+    "statement": "R-HQ-VPN (LAN 10.51.1.0/24, WAN 198.51.100.1) y R-SUC-VPN (LAN 10.51.2.0/24, WAN 198.51.100.2) establecen un túnel IPsec AES-256-GCM.",
+    "steps": [
+      {
+        "step": "1. Activar túnel cifrado en ambos peers",
+        "detail": "Habilitar vpn-ipsec=up con AES-256-GCM apuntando al peer remoto.",
+        "result": "Asociación de seguridad establecida."
+      },
+      {
+        "step": "2. Configurar rutas hacia la LAN remota",
+        "detail": "R-HQ apunta 10.51.2.0/24 -> 198.51.100.2; R-SUC apunta 10.51.1.0/24 -> 198.51.100.1.",
+        "result": "Ping cifrado exitoso entre PC-HQ (10.51.1.10) y PC-SUC (10.51.2.10)."
+      }
+    ],
+    "conclusion": "Ambas sedes intercambian tráfico privado protegido en tránsito."
+  },
+  "diagrams": [
+    {
+      "title": "Túnel VPN sitio a sitio cifrado sobre Internet",
+      "caption": "Tráfico privado entre 10.51.1.0/24 y 10.51.2.0/24 encapsulado y cifrado entre peers WAN.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  PC1[\"PC-HQ\\n10.51.1.10/24\"] --> R1[\"R-HQ-VPN\\n198.51.100.1\"]\n  R1 <==>|\"Túnel Cifrado AES-256-GCM\"| R2[\"R-SUC-VPN\\n198.51.100.2\"]\n  R2 --> PC2[\"PC-SUC\\n10.51.2.10/24\"]"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "El túnel VPN entre R-HQ-VPN y R-SUC-VPN está caído (vpn-ipsec=down) y faltan las rutas hacia la sede remota.",
+    "challenge": "Activa la política de túnel cifrado en ambos routers (vpn-ipsec=up), configura las rutas entre 10.51.1.0/24 y 10.51.2.0/24 y comprueba conectividad entre PC-HQ y PC-SUC.",
+    "hints": [
+      "En las notas de R-HQ-VPN y R-SUC-VPN configura vpn-ipsec=up;cipher=aes-256-gcm.",
+      "Añade la ruta estática 10.51.2.0/24 vía 198.51.100.2 en R-HQ-VPN y 10.51.1.0/24 vía 198.51.100.1 en R-SUC-VPN."
+    ],
+    "solutionSummary": "Activa vpn-ipsec=up en ambos routers, define rutas estáticas mutuas y verifica ping entre PC-HQ y PC-SUC."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Configurar el túnel criptográfico pero olvidar la ruta de regreso en el router remoto.",
+      "why": "El paquete llega cifrado al destino pero la respuesta no sabe regresar por el túnel.",
+      "fix": "Verifica rutas simétricas o usa enrutamiento dinámico sobre interfaces de túnel (VTI/WireGuard)."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué protocolo de la suite IPsec cifra e integra la carga útil del paquete en un túnel VPN?",
+      "options": [
+        "ARP",
+        "ESP (Encapsulating Security Payload)",
+        "ICMP",
+        "TFTP"
+      ],
+      "correctIndex": 1,
+      "explanation": "ESP (RFC 4303) proporciona confidencialidad, autenticación e integridad al paquete encapsulado."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "ESP (Encapsulating Security Payload)",
+      "definition": "Protocolo IPsec encargado de cifrar y autenticar paquetes dentro de un túnel VPN."
+    }
+  ],
+  "sources": [
+    {
+      "title": "RFC 4301 — Security Architecture for the Internet Protocol (IPsec)",
+      "reference": "IETF RFC 4301",
+      "url": "https://datatracker.ietf.org/doc/html/rfc4301",
+      "verified": true
+    }
+  ]
+}

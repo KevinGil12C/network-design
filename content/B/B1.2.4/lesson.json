@@ -1,0 +1,99 @@
+{
+  "id": "B1.2.4",
+  "subject": "B",
+  "title": "Diseño de capa de Núcleo (Core)",
+  "subtitle": "Núcleo con rutas redundantes OSPF que converge al cortar un enlace",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en navegador",
+  "labScenarioId": "lesson-b1-2-4",
+  "objectives": [
+    "Comprender los requisitos de la capa de Núcleo: alta velocidad, baja latencia y redundancia.",
+    "Evitar aplicar listas de acceso complejas o inspección pesada en el núcleo.",
+    "Validar la convergencia OSPF en un núcleo en triángulo ante la caída de un enlace."
+  ],
+  "prerequisites": [
+    "OSPF (C4.3a) y Distribución (B1.2.3)."
+  ],
+  "theory": [
+    {
+      "title": "Propósito del Núcleo (nivel básico)",
+      "level": "basico",
+      "body": "El Núcleo (Core) es la autopista central que une los bloques de Distribución y centros de datos. Debe conmutar paquetes lo más rápido posible sin cuellos de botella ni puntos únicos de falla.",
+      "keyPoints": [
+        "Enlaces de fibra óptica de alta capacidad y rutas alternas."
+      ]
+    },
+    {
+      "title": "Redundancia L3 en el Núcleo con OSPF (nivel intermedio)",
+      "level": "intermedio",
+      "body": "A diferencia de los bucles L2 que bloquean enlaces con STP, un núcleo enrutado con OSPF aprovecha todos los caminos activos y reconverge automáticamente si se corta una fibra.",
+      "keyPoints": [
+        "Un triángulo de routers CORE-1, CORE-2 y CORE-3 tolera la pérdida de cualquier enlace troncal."
+      ]
+    },
+    {
+      "title": "Qué NO poner en el Núcleo (nivel avanzado)",
+      "level": "avanzado",
+      "body": "No conectes usuarios finales directamente al núcleo ni sobrecargues el núcleo con reglas ACL granulares; esas funciones corresponden a Acceso y Distribución.",
+      "keyPoints": [
+        "Mantener el núcleo simple acelera la convergencia y reduce fallas operativas."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Conmutación OSPF en núcleo CORE-1 / CORE-2 / CORE-3",
+    "statement": "Se corta la fibra directa entre CORE-1 y CORE-2.",
+    "steps": [
+      { "step": "1. Detección", "detail": "CORE-1 y CORE-2 detectan enlace down.", "result": "OSPF recalcula SPF." },
+      { "step": "2. Ruta alterna", "detail": "El tráfico entre 10.1.0.0/24 y 10.2.0.0/24 pasa por CORE-3.", "result": "Conectividad preservada." }
+    ],
+    "conclusion": "El diseño en triángulo con OSPF garantiza continuidad ante cortes de fibra."
+  },
+  "diagrams": [
+    {
+      "title": "Núcleo OSPF en triángulo redundante",
+      "caption": "CORE-3 provee camino alterno cuando cae el enlace CORE-1 ↔ CORE-2.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 155\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"135\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><rect x=\"140\" y=\"24\" width=\"110\" height=\"36\" rx=\"4\" fill=\"#0284c7\"/><text x=\"166\" y=\"46\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">CORE-1</text><rect x=\"390\" y=\"24\" width=\"110\" height=\"36\" rx=\"4\" fill=\"#0284c7\"/><text x=\"416\" y=\"46\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">CORE-2</text><rect x=\"265\" y=\"96\" width=\"110\" height=\"36\" rx=\"4\" fill=\"#059669\"/><text x=\"291\" y=\"118\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">CORE-3</text><line x1=\"250\" y1=\"42\" x2=\"390\" y2=\"42\" stroke=\"#ef4444\" stroke-width=\"2\" stroke-dasharray=\"5 3\"/><line x1=\"195\" y1=\"60\" x2=\"290\" y2=\"96\" stroke=\"#22c55e\" stroke-width=\"2\"/><line x1=\"445\" y1=\"60\" x2=\"350\" y2=\"96\" stroke=\"#22c55e\" stroke-width=\"2\"/><text x=\"285\" y=\"32\" fill=\"#fca5a5\" font-size=\"9\">Corte simulado</text></svg>"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "El enlace de respaldo CORE-1 ↔ CORE-3 está apagado (down), dejando al núcleo sin redundancia.",
+    "challenge": "Enciende el enlace CORE-1 ↔ CORE-3 y comprueba que PC-SEDE-1 sigue llegando a PC-SEDE-2 aunque caiga CORE-1 ↔ CORE-2.",
+    "hints": ["Selecciona el enlace caído entre CORE-1 y CORE-3 y cámbialo a estado 'up'."],
+    "solutionSummary": "El núcleo OSPF converge por CORE-3 cuando falla el enlace principal."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Dejar un enlace de respaldo apagado administrativamente sin probar el failover.",
+      "why": "Al ocurrir una falla real, el respaldo nunca entra en operación.",
+      "fix": "Mantén los enlaces redundantes activos y prueba la conmutación periódicamente."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "b124-q1",
+      "prompt": "¿Por qué se prefiere enrutamiento L3 (como OSPF) en el núcleo en lugar de depender solo de STP L2?",
+      "options": [
+        "Porque STP bloquea enlaces redundantes y no hace balanceo por ruta más corta",
+        "Porque OSPF no usa direcciones IP",
+        "Porque STP solo funciona en Wi-Fi",
+        "Porque OSPF elimina la necesidad de fibra"
+      ],
+      "correctIndex": 0,
+      "explanation": "El enrutamiento L3 evita dominios de broadcast gigantes y aprovecha mejor múltiples rutas."
+    }
+  ],
+  "glossary": [
+    { "term": "Capa de Núcleo", "definition": "Backbone de alta velocidad que interconecta los bloques de distribución sin cuellos de botella." }
+  ],
+  "sources": [
+    {
+      "title": "RFC 2328 — OSPF Version 2",
+      "reference": "IETF RFC 2328",
+      "url": "https://datatracker.ietf.org/doc/html/rfc2328",
+      "verified": true
+    }
+  ]
+}

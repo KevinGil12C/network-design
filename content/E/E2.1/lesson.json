@@ -1,0 +1,144 @@
+{
+  "id": "E2.1",
+  "subject": "E",
+  "title": "Acceso ADSL: asimetría y atenuación por distancia",
+  "subtitle": "Multiplexación DMT sobre par telefónico de cobre, bandas de frecuencia y caída de velocidad",
+  "support": "N",
+  "implementationLevel": "didactic-simulation",
+  "implementationLabel": "Simulación didáctica + actividad evaluable",
+  "objectives": [
+    "Explicar por qué ADSL asigna más subportadoras a bajada (downstream) que a subida (upstream).",
+    "Analizar cómo la longitud y atenuación del bucle de cobre reducen la velocidad máxima alcanzable.",
+    "Relacionar la relación señal/ruido (SNR) con la estabilidad del enlace DSL."
+  ],
+  "prerequisites": [
+    "Conceptos de frecuencia, ancho de banda analógico y atenuación en cobre."
+  ],
+  "theory": [
+    {
+      "title": "Separación espectral en ADSL (DMT)",
+      "level": "basico",
+      "body": "ADSL aprovecha el par trenzado telefónico tradicional (POTS) reservando 0–4 kHz para voz analógica mediante un microfiltro/splitter, 25–138 kHz para subida (upstream) y 138 kHz–1.1 MHz (hasta 2.2 MHz en ADSL2+) para bajada (downstream). Por eso la capacidad de descarga es muy superior a la de subida.",
+      "keyPoints": [
+        "La modulación DMT (Discrete Multitone) divide el espectro en subcanales de 4.3125 kHz.",
+        "Cada subcanal transporta más o menos bits según su relación señal/ruido (SNR)."
+      ]
+    },
+    {
+      "title": "Efecto de la distancia en la atenuación",
+      "level": "intermedio",
+      "body": "La atenuación del par telefónico crece con la distancia y con la frecuencia (efecto piel). A 500 m de la central (DSLAM), ADSL2+ puede superar 20 Mbps; a 3 km la atenuación supera 40 dB y las frecuencias altas se vuelven inutilizables, cayendo la velocidad a unos pocos Mbps; más allá de ~5 km el servicio es inviable.",
+      "keyPoints": [
+        "Las frecuencias más altas (bajada) se atenúan más rápido que las bajas.",
+        "Empalmes oxidados o derivaciones en puente (bridge taps) degradan abruptamente el SNR."
+      ]
+    },
+    {
+      "title": "Evolución hacia VDSL2 y G.fast",
+      "level": "avanzado",
+      "body": "Para superar el límite de distancia de ADSL, los operadores acercaron la fibra óptica hasta el gabinete de calle (FTTC) dejando solo 100–500 m de cobre con VDSL2 (hasta 100+ Mbps) o decenas de metros con G.fast.",
+      "keyPoints": [
+        "A menor tramo de cobre, mayor espectro utilizable y tasas más simétricas."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Diagnóstico de caída de velocidad por distancia al DSLAM",
+    "statement": "Un abonado A está a 800 m del DSLAM (atenuación 11 dB) y sincroniza a 18 Mbps/1 Mbps. El abonado B está a 3,800 m (atenuación 52 dB) y apenas sincroniza a 2.5 Mbps/0.4 Mbps.",
+    "steps": [
+      {
+        "step": "1. Comparar atenuación de bucle",
+        "detail": "52 dB frente a 11 dB (~13.8 dB/km típico en cobre 0.4 mm).",
+        "result": "Las subportadoras altas (> 500 kHz) quedan por debajo del piso de ruido en el abonado B."
+      },
+      {
+        "step": "2. Explicar asimetría",
+        "detail": "Aunque la bajada cae drásticamente, sigue superando a la subida porque dispone de un rango espectral mucho mayor.",
+        "result": "Distancia es el factor limitante."
+      }
+    ],
+    "conclusion": "Acercar el DSLAM (FTTC) o migrar a FTTH es la única solución cuando el bucle de cobre supera ~3.5 km."
+  },
+  "diagrams": [
+    {
+      "title": "Espectro ADSL2+ y curva didáctica velocidad vs distancia",
+      "caption": "Distribución asimétrica de bandas (Voz, Upstream, Downstream) y degradación por longitud del bucle.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 220\" xmlns=\"http://www.w3.org/2000/svg\">\n  <rect x=\"10\" y=\"10\" width=\"620\" height=\"200\" rx=\"10\" fill=\"#0f172a\" stroke=\"#334155\"/>\n  <text x=\"28\" y=\"36\" fill=\"#e2e8f0\" font-size=\"14\" font-family=\"sans-serif\" font-weight=\"bold\">Bandas de frecuencia ADSL2+ (0 - 2.2 MHz)</text>\n  <rect x=\"28\" y=\"52\" width=\"52\" height=\"42\" rx=\"4\" fill=\"#38bdf8\"/>\n  <text x=\"36\" y=\"77\" fill=\"#0f172a\" font-size=\"11\" font-weight=\"bold\">Voz</text>\n  <rect x=\"94\" y=\"52\" width=\"96\" height=\"42\" rx=\"4\" fill=\"#f59e0b\"/>\n  <text x=\"106\" y=\"77\" fill=\"#0f172a\" font-size=\"11\" font-weight=\"bold\">Subida (Up)</text>\n  <rect x=\"202\" y=\"52\" width=\"408\" height=\"42\" rx=\"4\" fill=\"#10b981\"/>\n  <text x=\"335\" y=\"77\" fill=\"#0f172a\" font-size=\"12\" font-weight=\"bold\">Bajada (Downstream - mayor ancho)</text>\n  <text x=\"28\" y=\"130\" fill=\"#cbd5e1\" font-size=\"12\">Efecto de la distancia en cobre:</text>\n  <line x1=\"32\" y1=\"190\" x2=\"590\" y2=\"190\" stroke=\"#64748b\" stroke-width=\"1.5\"/>\n  <path d=\"M 40 142 Q 180 145 320 165 T 575 186\" fill=\"none\" stroke=\"#38bdf8\" stroke-width=\"3\"/>\n  <text x=\"42\" y=\"158\" fill=\"#94a3b8\" font-size=\"11\">0.5 km (~22 Mbps)</text>\n  <text x=\"265\" y=\"156\" fill=\"#94a3b8\" font-size=\"11\">2.5 km (~8 Mbps)</text>\n  <text x=\"485\" y=\"178\" fill=\"#94a3b8\" font-size=\"11\">4.5 km (~1.5 Mbps)</text>\n</svg>"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Analiza el comportamiento físico de ADSL según los datos de espectro y distancia.",
+    "tasks": [
+      {
+        "id": "e21-t1",
+        "prompt": "¿Por qué ADSL es asimétrico (mayor velocidad de bajada que de subida)?",
+        "kind": "choice",
+        "choices": [
+          "Porque asigna muchas más subportadoras de frecuencia al canal de bajada que al de subida",
+          "Porque el cable telefónico solo conduce electricidad en una dirección",
+          "Porque IPv4 prohíbe subir datos rápido",
+          "Porque el microfiltro bloquea la bajada"
+        ],
+        "expectedChoiceIndex": 0,
+        "hint": "Observa el ancho espectral asignado a cada sentido en el diagrama DMT.",
+        "feedbackOk": "Correcto: ADSL reserva la banda ancha superior (138 kHz a 1.1/2.2 MHz) para descarga y una banda estrecha para subida.",
+        "feedbackError": "La asimetría proviene de asignar mucho mayor espectro (más tonos DMT) al downstream que al upstream."
+      },
+      {
+        "id": "e21-t2",
+        "prompt": "Si un cliente se muda de 600 m a 4,000 m de la central DSLAM sobre el mismo calibre de cobre, ¿qué ocurre con su tasa de sincronización?",
+        "kind": "choice",
+        "choices": [
+          "Aumenta porque el cable acumula más energía",
+          "Se mantiene idéntica gracias a TCP",
+          "Disminuye fuertemente al aumentar la atenuación de las frecuencias altas",
+          "Pasa a ser simétrica automáticamente"
+        ],
+        "expectedChoiceIndex": 2,
+        "hint": "A mayor longitud de cobre, mayor pérdida en dB en las frecuencias altas.",
+        "feedbackOk": "Exacto: al subir la atenuación con la distancia, las subportadoras altas pierden SNR y el módem reduce la tasa.",
+        "feedbackError": "La atenuación del cobre crece con la distancia y reduce drásticamente la capacidad."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Conectar un teléfono analógico sin microfiltro en una línea ADSL.",
+      "why": "El teléfono introduce ruido e impedancia variable en la banda DSL y provoca microcortes al sonar o descolgar.",
+      "fix": "Instala microfiltros en cada teléfono o un splitter centralizado."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué función cumple el microfiltro o splitter ADSL?",
+      "options": [
+        "Cifrar la señal Wi-Fi",
+        "Separar la banda de voz (0-4 kHz) de las frecuencias altas de datos DSL",
+        "Convertir fibra en cobre",
+        "Asignar direcciones IP privadas"
+      ],
+      "correctIndex": 1,
+      "explanation": "Es un filtro pasa-bajos que aísla la telefonía POTS (0-4 kHz) de las portadoras ADSL."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "DSLAM",
+      "definition": "Multiplexor de acceso DSL ubicado en la central o gabinete que concentra las líneas de cobre de los abonados."
+    },
+    {
+      "term": "DMT (Discrete Multitone)",
+      "definition": "Técnica de modulación multiportadora usada en ADSL/VDSL."
+    }
+  ],
+  "sources": [
+    {
+      "title": "ITU-T Recommendation G.992.5 — Asymmetric digital subscriber line 2 transceivers (ADSL2+)",
+      "reference": "ITU-T G.992.5",
+      "url": "https://www.itu.int/rec/T-REC-G.992.5",
+      "verified": true
+    }
+  ]
+}

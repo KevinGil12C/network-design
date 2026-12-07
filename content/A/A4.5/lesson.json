@@ -1,0 +1,135 @@
+{
+  "id": "A4.5",
+  "subject": "A",
+  "title": "Dimensionamiento de almacenamiento para series temporales SNMP",
+  "subtitle": "Cálculo de volumen bruto de métricas (interfaces x contadores x tamaño x frecuencia x retención)",
+  "support": "G",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada con evaluación",
+  "objectives": [
+    "Calcular el almacenamiento necesario para retener contadores SNMP históricos en un NMS.",
+    "Evaluar el impacto de aumentar el número de interfaces, métricas o frecuencia de muestreo.",
+    "Distinguir entre datos brutos sin comprimir y formatos compactados (RRD/TSDB)."
+  ],
+  "prerequisites": [
+    "Multiplicación básica y conversión entre bytes y megabytes (1 MB = 10^6 bytes)."
+  ],
+  "theory": [
+    {
+      "title": "Variables que determinan el espacio en disco del NMS",
+      "level": "basico",
+      "body": "Guardar métricas históricas (octetos de entrada/salida, paquetes, errores) consume espacio proporcional a cinco factores: 1) número de interfaces monitoreadas (N), 2) contadores por interfaz (C), 3) bytes por muestra/contador (B), 4) muestras por día (86,400 / intervalo_en_segundos) y 5) días de retención (D).",
+      "keyPoints": [
+        "Fórmula base sin sobrecarga: Bytes_totales = N * C * B * (86,400 / T_seg) * D."
+      ]
+    },
+    {
+      "title": "Contadores de 64 bits (Counter64) vs 32 bits",
+      "level": "intermedio",
+      "body": "En interfaces Gigabit y 10GbE los contadores de 32 bits (4 bytes) dan la vuelta (wrap around) en pocos segundos, produciendo lecturas falsas. Por ello MIB-II/IF-MIB usa contadores de 64 bits (8 bytes, Counter64 como ifHCInOctets). Cada lectura ocupa 8 bytes por contador.",
+      "keyPoints": [
+        "Con 100 interfaces x 4 contadores x 8 bytes = 3,200 bytes por cada ciclo de muestreo."
+      ]
+    },
+    {
+      "title": "Bases de datos de series temporales (TSDB / RRD)",
+      "level": "avanzado",
+      "body": "En producción, además de los bytes brutos de valores, hay que considerar índices, marcas de tiempo (timestamps) y metadatos, aunque motores TSDB (Prometheus, VictoriaMetrics, InfluxDB) y RRDtool aplican compresión delta/XOR y consolidación (rollups) para reducir el tamaño final en disco.",
+      "keyPoints": [
+        "Separar retención fina (ej. 30 días a 5 min) de retención agregada (1 año a 1 hora) optimiza almacenamiento."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Almacenamiento para 100 interfaces durante 30 días",
+    "statement": "Un NMS recolecta 4 contadores de 64 bits (8 bytes) de 100 interfaces cada 300 segundos (5 min) durante 30 días. Calcula el volumen bruto sin sobrecarga en MB (1 MB = 1,000,000 B).",
+    "steps": [
+      {
+        "step": "1. Bytes por cada ciclo de muestreo",
+        "detail": "100 interfaces x 4 contadores x 8 bytes",
+        "result": "3,200 bytes por muestra"
+      },
+      {
+        "step": "2. Número de muestras en 30 días",
+        "detail": "(86,400 s/día / 300 s) x 30 días = 288 x 30",
+        "result": "8,640 muestras"
+      },
+      {
+        "step": "3. Multiplicar y convertir a MB",
+        "detail": "3,200 x 8,640 = 27,648,000 bytes / 1,000,000",
+        "result": "27.648 MB (≈ 27.6 MB)"
+      }
+    ],
+    "conclusion": "Sin sobrecarga de índices ni timestamps, 30 días de datos brutos ocupan ≈ 27.6 MB."
+  },
+  "diagrams": [
+    {
+      "title": "Dimensionamiento de almacenamiento SNMP a 30 días",
+      "caption": "100 interfaces x 4 contadores x 8 B x 288 muestras/día x 30 días ≈ 27.6 MB.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  A[\"100 interfaces x 4 x 8 B = 3,200 B/ciclo\"] --> B[\"288 ciclos/día x 30 días = 8,640 ciclos\"]\n  B --> C[\"27,648,000 B ≈ 27.6 MB\"]"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Resuelve los cálculos de almacenamiento bruto para recolección SNMP (1 día = 86,400 s; 1 MB = 1,000,000 bytes).",
+    "tasks": [
+      {
+        "id": "a45-t1",
+        "prompt": "Con un intervalo de sondeo de 300 segundos (5 minutos), ¿cuántas muestras se toman en 30 días (86,400 s/día)?",
+        "kind": "number",
+        "expectedNumber": 8640,
+        "tolerance": 1,
+        "unit": "muestras",
+        "hint": "(86,400 / 300) x 30.",
+        "feedbackOk": "Correcto: 288 muestras/día x 30 días = 8,640 muestras.",
+        "feedbackError": "Divide 86,400 entre 300 (= 288 muestras/día) y multiplica por 30 días."
+      },
+      {
+        "id": "a45-t2",
+        "prompt": "Para 100 interfaces x 4 contadores de 8 bytes cada 300 s durante 30 días, ¿cuántos MB brutos (1 MB = 10^6 B) se generan sin sobrecarga (usa 1 decimal, ej. 27.6)?",
+        "kind": "number",
+        "expectedNumber": 27.6,
+        "tolerance": 0.2,
+        "unit": "MB",
+        "hint": "(100 x 4 x 8 x 8,640) / 1,000,000.",
+        "feedbackOk": "Exacto: 27,648,000 bytes ≈ 27.6 MB.",
+        "feedbackError": "Multiplica 3,200 bytes/muestra x 8,640 muestras = 27,648,000 bytes ≈ 27.6 MB."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Usar contadores de 32 bits en interfaces de 1 Gbps o 10 Gbps con intervalos de 300 s.",
+      "why": "A 10 Gbps un contador de 32 bits desborda en ~3.4 segundos, dando picos o valores negativos erróneos.",
+      "fix": "Usa siempre contadores Counter64 (8 bytes) de IF-MIB (ifHCInOctets/ifHCOutOctets)."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Cuántos bytes ocupa cada muestra de un contador SNMP de 64 bits (Counter64)?",
+      "options": [
+        "4 bytes",
+        "8 bytes",
+        "16 bytes",
+        "64 bytes"
+      ],
+      "correctIndex": 1,
+      "explanation": "64 bits equivalen a 8 bytes por contador."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Counter64",
+      "definition": "Tipo de dato SNMP entero sin signo de 64 bits (8 bytes) diseñado para enlaces de alta velocidad."
+    }
+  ],
+  "sources": [
+    {
+      "title": "RFC 2578 — Structure of Management Information Version 2 (SMIv2 - Counter64)",
+      "reference": "IETF RFC 2578",
+      "url": "https://datatracker.ietf.org/doc/html/rfc2578",
+      "verified": true
+    }
+  ]
+}

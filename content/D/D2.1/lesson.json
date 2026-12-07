@@ -1,0 +1,113 @@
+{
+  "id": "D2.1",
+  "subject": "D",
+  "title": "Gestión de vulnerabilidades y auditoría defensiva de servicios",
+  "subtitle": "Reducción de superficie de ataque, clasificación de severidad (CVSS) y cierre de puertos innecesarios",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en motor propio",
+  "labScenarioId": "lesson-d2-1",
+  "objectives": [
+    "Identificar servicios y puertos expuestos innecesariamente en un servidor aislado.",
+    "Clasificar hallazgos por severidad (Crítica, Alta, Media, Baja) según impacto y exposición.",
+    "Mitigar vulnerabilidades desactivando servicios sobrantes y bloqueando protocolos inseguros (Telnet/23)."
+  ],
+  "prerequisites": [
+    "Puertos TCP/UDP comunes y reglas básicas de firewall."
+  ],
+  "theory": [
+    {
+      "title": "Superficie de ataque y exposición de servicios",
+      "level": "basico",
+      "body": "Cada puerto abierto y servicio escuchando en un servidor representa una posible vía de entrada si contiene un error de software o credenciales débiles. La auditoría defensiva inventaría qué puertos están activos y cierra todo servicio que no sea estrictamente necesario para la función del equipo.",
+      "keyPoints": [
+        "Regla básica: deshabilita primero los servicios innecesarios en el propio servidor y refuerza con firewall."
+      ]
+    },
+    {
+      "title": "Evaluación de severidad (CVSS) y remediación",
+      "level": "intermedio",
+      "body": "El estándar CVSS (Common Vulnerability Scoring System) califica vulnerabilidades de 0.0 a 10.0 (Baja, Media, Alta, Crítica). Protocolos en texto claro como Telnet (TCP 23) o servicios de archivos abiertos sin uso elevan el riesgo y deben cerrarse o sustituirse por SSH/SFTP cifrados.",
+      "keyPoints": [
+        "Prioriza remediar primero hallazgos Críticos y Altos expuestos hacia redes no confiables."
+      ]
+    },
+    {
+      "title": "Ciclo continuo de gestión de vulnerabilidades",
+      "level": "avanzado",
+      "body": "La gestión de vulnerabilidades no es un evento único: combina descubrimiento periódico de activos, evaluación contra bases CVE, priorización por contexto de negocio, parchado/mitigación y verificación posterior.",
+      "keyPoints": [
+        "Si un sistema legado no puede parcharse de inmediato, aplica controles compensatorios en firewall/VLAN."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Remediación de SRV-AUDIT en red aislada",
+    "statement": "La auditoría sobre SRV-AUDIT detecta fileServer activo sin uso y puerto Telnet (23) sin bloquear en R-AUDIT.",
+    "steps": [
+      {
+        "step": "1. Cerrar servicio innecesario en el servidor",
+        "detail": "Deshabilitar fileServer en SRV-AUDIT y marcar audit=closed-insecure-services.",
+        "result": "Superficie de ataque reducida en el host."
+      },
+      {
+        "step": "2. Bloquear Telnet (23) en el router firewall",
+        "detail": "Activar firewall en R-AUDIT y añadir regla deny tcp puerto 23.",
+        "result": "Protocolo en claro bloqueado en perímetro."
+      }
+    ],
+    "conclusion": "La defensa en profundidad combina endurecimiento del host y filtrado perimetral."
+  },
+  "diagrams": [
+    {
+      "title": "Reducción de superficie de ataque en SRV-AUDIT",
+      "caption": "Cierre de fileServer local y bloqueo perimetral de Telnet (23).",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  R[\"R-AUDIT (Firewall: DENY TCP 23)\"] --> SRV[\"SRV-AUDIT\\nHTTP ON | fileServer OFF\"]"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "SRV-AUDIT expone fileServer sin necesidad y R-AUDIT no bloquea el puerto inseguro Telnet (23).",
+    "challenge": "Desactiva fileServer en SRV-AUDIT, registra audit=closed-insecure-services en sus notas y habilita el firewall de R-AUDIT bloqueando TCP puerto 23.",
+    "hints": [
+      "En SRV-AUDIT pon fileServer.enabled = false y añade audit=closed-insecure-services en notes.",
+      "En R-AUDIT activa firewallEnabled = true con regla deny tcp puerto 23."
+    ],
+    "solutionSummary": "Deshabilita fileServer en SRV-AUDIT, registra el cierre y bloquea TCP 23 en R-AUDIT."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Dejar un servicio vulnerable encendido detrás del firewall confiando en que 'nadie lo va a usar'.",
+      "why": "Si otro equipo interno es comprometido, podrá alcanzar el servicio directamente en la LAN.",
+      "fix": "Apaga el servicio directamente en el sistema operativo además de filtrarlo en red."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Cuál es la medida más efectiva frente a un servicio innecesario escuchando en un servidor?",
+      "options": [
+        "Cambiarlo a otro puerto aleatorio solamente",
+        "Detener y deshabilitar el servicio en el servidor y reforzarlo con firewall",
+        "Aumentar la memoria RAM",
+        "Dejarlo abierto con mensaje de bienvenida"
+      ],
+      "correctIndex": 1,
+      "explanation": "Deshabilitar el servicio innecesario elimina por completo su superficie de ataque."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "CVSS",
+      "definition": "Common Vulnerability Scoring System, estándar abierto para puntuar la severidad de vulnerabilidades técnicas."
+    }
+  ],
+  "sources": [
+    {
+      "title": "FIRST — Common Vulnerability Scoring System (CVSS)",
+      "reference": "FIRST CVSS",
+      "url": "https://www.first.org/cvss/",
+      "verified": true
+    }
+  ]
+}

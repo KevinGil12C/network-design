@@ -1,0 +1,113 @@
+{
+  "id": "D2.5",
+  "subject": "D",
+  "title": "Mecanismos de seguridad: listas de control de acceso (ACL)",
+  "subtitle": "Implementación y prueba de filtrado granular por protocolo, puerto y subred en router aislado",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en motor propio",
+  "labScenarioId": "lesson-d2-5",
+  "objectives": [
+    "Implementar una lista de control de acceso (ACL) defensiva sobre un router de borde.",
+    "Permitir únicamente los puertos de aplicación autorizados (ej. HTTPS 443) y denegar puertos administrativos (ej. SSH 22).",
+    "Verificar mediante pruebas que la política se cumpla sin romper la conectividad autorizada."
+  ],
+  "prerequisites": [
+    "Servicios de seguridad (D2.4) y puertos TCP/UDP."
+  ],
+  "theory": [
+    {
+      "title": "Mecanismos de filtrado de paquetes (ACL)",
+      "level": "basico",
+      "body": "Una ACL (Access Control List) evalúa cada paquete que atraviesa una interfaz de router comparando dirección origen, dirección destino, protocolo (TCP/UDP/ICMP) y puerto. La primera regla que coincide determina si el paquete se permite (allow/permit) o se descarta (deny).",
+      "keyPoints": [
+        "Toda ACL debe cerrarse idealmente con una política de denegación por defecto para tráfico no contemplado."
+      ]
+    },
+    {
+      "title": "Reglas específicas antes de reglas generales",
+      "level": "intermedio",
+      "body": "Al diseñar una ACL para R-ACL-DEF entre PC-CLIENTE (10.25.1.0/24) y SRV-APP (10.25.2.10), se habilita primero TCP 443 (HTTPS) y se bloquea explícitamente TCP 22 (SSH) desde la red de clientes.",
+      "keyPoints": [
+        "Coloca siempre las reglas más específicas arriba en la lista."
+      ]
+    },
+    {
+      "title": "Pruebas positivas y negativas",
+      "level": "avanzado",
+      "body": "Una ACL nunca se da por terminada tras comprobar únicamente lo que funciona: debe validarse también que el puerto bloqueado (SSH 22) es efectivamente rechazado.",
+      "keyPoints": [
+        "Registra los descartes en Syslog para detectar intentos de acceso indebido."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "ACL en R-ACL-DEF para SRV-APP",
+    "statement": "PC-CLIENTE (10.25.1.10) debe acceder por HTTPS (443) a SRV-APP (10.25.2.10) pero tener bloqueado SSH (22).",
+    "steps": [
+      {
+        "step": "1. Activar firewall en R-ACL-DEF",
+        "detail": "firewallEnabled = true.",
+        "result": "Motor ACL activo."
+      },
+      {
+        "step": "2. Configurar reglas",
+        "detail": "allow tcp 443 y deny tcp 22 de 10.25.1.0/24 hacia 10.25.2.10.",
+        "result": "HTTPS permitido y SSH denegado."
+      }
+    ],
+    "conclusion": "La ACL aplica control de acceso granular por puerto."
+  },
+  "diagrams": [
+    {
+      "title": "Filtrado ACL en R-ACL-DEF",
+      "caption": "Permite TCP 443 y bloquea TCP 22 hacia SRV-APP.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  PC[\"PC-CLIENTE\\n10.25.1.10\"] --> R[\"R-ACL-DEF\"]\n  R -->|\"TCP 443 ALLOW / TCP 22 DENY\"| SRV[\"SRV-APP\\n10.25.2.10\"]"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "R-ACL-DEF tiene el firewall deshabilitado, dejando todos los puertos de SRV-APP expuestos ante PC-CLIENTE.",
+    "challenge": "Habilita el firewall en R-ACL-DEF con una regla allow TCP puerto 443 y una regla deny TCP puerto 22 desde 10.25.1.0/24 hacia 10.25.2.10.",
+    "hints": [
+      "Activa firewallEnabled en R-ACL-DEF.",
+      "Agrega allow tcp 443 y deny tcp 22 de 10.25.1.0/24 a 10.25.2.10."
+    ],
+    "solutionSummary": "Activa firewall en R-ACL-DEF con allow TCP 443 y deny TCP 22 hacia 10.25.2.10."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Olvidar que las ACL sin estado (stateless) deben considerar también el tráfico de retorno si se filtran en ambas direcciones.",
+      "why": "Un router stateless bloquea la respuesta del servidor si no hay regla para puertos efímeros o estado establecido.",
+      "fix": "Usa reglas stateful o contempla puertos de retorno en ACLs extendidas."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Cómo evalúa un router las entradas de una ACL?",
+      "options": [
+        "Aleatoriamente",
+        "Secuencialmente de arriba hacia abajo hasta encontrar la primera coincidencia (first-match)",
+        "Solo la última línea",
+        "Únicamente por tamaño del paquete"
+      ],
+      "correctIndex": 1,
+      "explanation": "El procesamiento secuencial detiene la evaluación en la primera regla que coincide."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "ACL (Access Control List)",
+      "definition": "Lista ordenada de reglas que permiten o deniegan paquetes según IP, protocolo y puerto."
+    }
+  ],
+  "sources": [
+    {
+      "title": "NIST SP 800-41 Rev. 1 — Guidelines on Firewalls and Firewall Policy",
+      "reference": "NIST SP 800-41",
+      "url": "https://csrc.nist.gov/publications/detail/sp/800-41/rev-1/final",
+      "verified": true
+    }
+  ]
+}

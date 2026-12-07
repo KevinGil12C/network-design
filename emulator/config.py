@@ -7,6 +7,7 @@ HOST_IMAGE = "alpine:3.20"
 OVS_IMAGE = "openvswitch/ovs:3.3.0"
 ROUTER_TYPES = {"router", "mikrotik", "load-balancer", "firewall", "modem-ont"}
 SWITCH_TYPES = {"switch-l2", "switch-l3", "switch"}
+CLOUD_TYPES = {"cloud"}
 
 
 @dataclass
@@ -46,8 +47,19 @@ class Device:
     config: dict[str, Any] = field(default_factory=dict)
 
     @property
+    def has_real_services(self) -> bool:
+        services = self.config.get("services") or {}
+        http_on = bool((services.get("http") or {}).get("enabled"))
+        dns_on = bool((services.get("dns") or {}).get("enabled"))
+        return http_on or dns_on or self.type == "server-web"
+
+    @property
+    def is_cloud(self) -> bool:
+        return self.type in CLOUD_TYPES
+
+    @property
     def image(self) -> str:
-        if self.type in ROUTER_TYPES:
+        if self.type in ROUTER_TYPES or self.is_cloud or self.has_real_services:
             return FRR_IMAGE
         if self.is_switch and bool(self.config.get("ovs")):
             return OVS_IMAGE
@@ -300,4 +312,101 @@ def ovs_commands(device: Device, interface_map: dict[str, str]) -> list[str]:
             trunk_values = ",".join(str(int(value)) for value in trunks)
             add += f" trunks={trunk_values}"
         commands.append(add)
+    return commands
+
+
+def netem_args(link: Link) -> list[str]:
+    """Build `tc netem` arguments for latency, packet loss, and bandwidth."""
+    args: list[str] = []
+    if link.latency_ms is not None and float(link.latency_ms) > 0:
+        args.extend(["delay", f"{float(link.latency_ms):g}ms"])
+    if link.packet_loss_percent is not None and float(link.packet_loss_percent) > 0:
+        args.extend(["loss", f"{float(link.packet_loss_percent):g}%"])
+    if link.bandwidth_mbps is not None and float(link.bandwidth_mbps) > 0:
+        args.extend(["rate", f"{float(link.bandwidth_mbps):g}mbit"])
+    return args
+
+
+def firewall_iptables_commands(device: Device, interface_map: dict[str, str]) -> list[str]:
+    """Generate real Linux iptables rules for firewall ACLs and NAT/PAT."""
+    commands: list[str] = []
+    rules = device.config.get("firewallRules") or []
+    for rule in rules:
+        if not isinstance(rule, dict):
+            continue
+        action = "ACCEPT" if str(rule.get("action", "allow")).lower() == "allow" else "DROP"
+        proto = str(rule.get("protocol", "ip")).lower()
+        parts = ["iptables", "-A", "FORWARD"]
+        if proto in {"icmp", "tcp", "udp"}:
+            parts.extend(["-p", proto])
+        src_ip = str(rule.get("sourceIp") or "").strip()
+        if src_ip and src_ip != "any":
+            parts.extend(["-s", src_ip])
+        dst_ip = str(rule.get("destinationIp") or "").strip()
+        if dst_ip and dst_ip != "any":
+            parts.extend(["-d", dst_ip])
+        port = rule.get("port")
+        if port is not None and proto in {"tcp", "udp"}:
+            parts.extend(["--dport", str(int(port))])
+        parts.extend(["-j", action])
+        commands.append(" ".join(parts))
+
+    nat = device.config.get("nat") or {}
+    if nat.get("enabled"):
+        wan_id = str(nat.get("wanInterfaceId") or "")
+        wan_iface = interface_map.get(wan_id) or next(iter(interface_map.values()), None)
+        if wan_iface:
+            commands.append(f"iptables -t nat -A POSTROUTING -o {wan_iface} -j MASQUERADE")
+    return commands
+
+
+def service_commands(device: Device) -> list[str]:
+    """Generate real HTTP and DNS daemon startup commands for server containers."""
+    commands: list[str] = []
+    services = device.config.get("services") or {}
+    http_cfg = services.get("http") or {}
+    if http_cfg.get("enabled") or device.type == "server-web":
+        port = int(http_cfg.get("port") or 80)
+        title = str(http_cfg.get("title") or device.name).replace("'", "")
+        html = f"<html><body><h1>{title}</h1><p>Network Design Docker HTTP</p></body></html>"
+        commands.append(
+            f"mkdir -p /srv/www && printf '%s' '{html}' > /srv/www/index.html && "
+            f"nohup python3 -m http.server {port} --directory /srv/www >/tmp/http.log 2>&1 &"
+        )
+
+    dns_cfg = services.get("dns") or {}
+    if dns_cfg.get("enabled"):
+        records: dict[str, str] = {}
+        for rec in dns_cfg.get("records") or []:
+            if isinstance(rec, dict) and rec.get("host") and rec.get("ip"):
+                records[str(rec["host"]).rstrip(".").lower()] = str(rec["ip"])
+        if records:
+            script = (
+                "import socket, struct\n"
+                f"RECS = {records!r}\n"
+                "s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)\n"
+                "s.bind(('0.0.0.0', 53))\n"
+                "while True:\n"
+                "    data, addr = s.recvfrom(512)\n"
+                "    if len(data) < 12: continue\n"
+                "    tid = data[:2]\n"
+                "    i = 12; labels = []\n"
+                "    while i < len(data) and data[i] != 0:\n"
+                "        n = data[i]; labels.append(data[i+1:i+1+n].decode('ascii', 'ignore')); i += 1 + n\n"
+                "    qend = i + 5; qname = '.'.join(labels).lower()\n"
+                "    ip = RECS.get(qname)\n"
+                "    if ip:\n"
+                "        resp = tid + b'\\x81\\x80\\x00\\x01\\x00\\x01\\x00\\x00\\x00\\x00' + data[12:qend] + b'\\xc0\\x0c\\x00\\x01\\x00\\x01\\x00\\x00\\x00\\x3c\\x00\\x04' + socket.inet_aton(ip)\n"
+                "    else:\n"
+                "        resp = tid + b'\\x81\\x83\\x00\\x01\\x00\\x00\\x00\\x00\\x00\\x00' + data[12:qend]\n"
+                "    s.sendto(resp, addr)\n"
+            )
+            commands.append(f"nohup python3 -c {script!r} >/tmp/dns.log 2>&1 &")
+    return commands
+
+
+def cloud_nat_commands(device: Device, interface_map: dict[str, str]) -> list[str]:
+    """Configure Cloud container as a real NAT gateway via its eth0 bridge uplink."""
+    commands = host_commands(device, interface_map)
+    commands.append("iptables -t nat -A POSTROUTING -o eth0 -j MASQUERADE")
     return commands

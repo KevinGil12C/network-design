@@ -1,0 +1,133 @@
+{
+  "id": "B5.4",
+  "subject": "B",
+  "title": "Definición de criterios y ponderación de propuestas",
+  "subtitle": "Construcción de rúbricas multicriterio objetivas sumando exactamente 100 %",
+  "support": "N",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada con evaluación",
+  "objectives": [
+    "Definir criterios técnicos, económicos, de seguridad y soporte para comparar propuestas de red.",
+    "Asignar pesos porcentuales coherentes que sumen exactamente 100 %.",
+    "Evitar sesgos subjetivos estableciendo escalas de puntuación reproducibles."
+  ],
+  "prerequisites": [
+    "Comprensión de requisitos técnicos y propuesta económica."
+  ],
+  "theory": [
+    {
+      "title": "Por qué usar una matriz de decisión ponderada",
+      "level": "basico",
+      "body": "Elegir una propuesta únicamente por el precio más bajo suele resultar caro si sacrifica redundancia, seguridad o soporte. Una matriz multicriterio pondera cada dimensión según su importancia estratégica para el proyecto.",
+      "keyPoints": [
+        "La suma de todos los pesos debe ser exactamente 100 % (o 1.0).",
+        "Cada criterio debe contar con indicadores medibles antes de recibir ofertas."
+      ]
+    },
+    {
+      "title": "Criterios habituales en proyectos de redes",
+      "level": "intermedio",
+      "body": "Una licitación típica distribuye el peso entre: cumplimiento técnico y escalabilidad (ej. 35 %), seguridad y disponibilidad (20 %), costo total TCO (25 %), soporte/garantía/SLA (10 %) y plan de implementación/experiencia (10 %).",
+      "keyPoints": [
+        "Los requisitos obligatorios (pasa/no pasa) se filtran antes de ponderar.",
+        "Los pesos deben reflejar la criticidad del negocio (en banca pesa más seguridad y SLA; en un entorno de prueba puede pesar más el costo)."
+      ]
+    },
+    {
+      "title": "Normalización y transparencia en la rúbrica",
+      "level": "avanzado",
+      "body": "Para combinar métricas en distintas unidades (dinero, horas de SLA, puntos técnicos), todas se llevan a una escala común (por ejemplo 0 a 10 o 0 a 100 puntos) mediante fórmulas explícitas antes de multiplicar por cada peso.",
+      "keyPoints": [
+        "Para el costo suele usarse puntuación inversa proporcional al mínimo ofertado: Puntaje = 100 x (Precio_min / Precio_oferta).",
+        "Publicar la rúbrica previamente reduce impugnaciones y mejora la calidad de las propuestas."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Balanceo de pesos de una matriz de evaluación",
+    "statement": "Se proponen cuatro criterios: Arquitectura Técnica (40 %), Seguridad y Redundancia (25 %), Costo TCO (25 %) y Soporte/SLA (¿cuánto falta para 100 %?).",
+    "steps": [
+      {
+        "step": "1. Sumar pesos definidos",
+        "detail": "40 % + 25 % + 25 %",
+        "result": "90 %"
+      },
+      {
+        "step": "2. Calcular peso restante",
+        "detail": "100 % - 90 %",
+        "result": "10 % para Soporte/SLA"
+      }
+    ],
+    "conclusion": "La rúbrica queda cerrada en 40 + 25 + 25 + 10 = 100 %."
+  },
+  "diagrams": [
+    {
+      "title": "Distribución de ponderación al 100 %",
+      "caption": "Ejemplo de pesos balanceados para evaluación multicriterio.",
+      "kind": "mermaid",
+      "code": "flowchart TB\n  TOTAL[\"Rúbrica Total: 100 %\"] --> T[\"Técnico: 40 %\"]\n  TOTAL --> S[\"Seguridad y SLA: 25 %\"]\n  TOTAL --> C[\"Costo TCO: 25 %\"]\n  TOTAL --> P[\"Soporte e Implementación: 10 %\"]"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Completa y valida las reglas de ponderación de la matriz de evaluación.",
+    "tasks": [
+      {
+        "id": "b54-t1",
+        "prompt": "Una rúbrica tiene: Diseño técnico = 35 %, Seguridad = 25 %, Costo TCO = 25 %. ¿Qué porcentaje corresponde al criterio de Soporte y Garantía para sumar exactamente 100 %?",
+        "kind": "number",
+        "expectedNumber": 15,
+        "tolerance": 0.1,
+        "unit": "%",
+        "hint": "Resta 35 + 25 + 25 de 100.",
+        "feedbackOk": "Correcto: 35 + 25 + 25 + 15 = 100 %.",
+        "feedbackError": "La suma actual es 85 %; falta 15 % para llegar a 100 %."
+      },
+      {
+        "id": "b54-t2",
+        "prompt": "Para puntuar el costo de forma objetiva en escala 0-100, si la oferta más barata cuesta $10,000 y otra cuesta $12,500, ¿qué puntaje obtiene la de $12,500 usando la fórmula 100 x (Precio_min / Precio_oferta)?",
+        "kind": "number",
+        "expectedNumber": 80,
+        "tolerance": 0.5,
+        "unit": "puntos",
+        "hint": "Calcula 100 x (10,000 / 12,500).",
+        "feedbackOk": "Exacto: 10,000 / 12,500 = 0.80, que equivale a 80 puntos sobre 100.",
+        "feedbackError": "Divide el precio mínimo (10,000) entre el precio de la oferta (12,500) y multiplica por 100."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Definir pesos que suman 95 % o 110 %.",
+      "why": "Distorsiona la escala final y vuelve inconsistentes las comparaciones.",
+      "fix": "Verifica siempre que la suma de pesos sea exactamente 100 %."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Cuándo deben definirse los criterios y pesos de evaluación de propuestas?",
+      "options": [
+        "Después de conocer qué proveedor ganó",
+        "Antes de evaluar las ofertas, alineados con las prioridades del proyecto",
+        "Únicamente si hay empate técnico",
+        "Solo para compras mayores a un millón"
+      ],
+      "correctIndex": 1,
+      "explanation": "Definir la rúbrica antes de abrir o calificar ofertas garantiza imparcialidad y trazabilidad."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Matriz multicriterio",
+      "definition": "Herramienta cuantitativa que califica alternativas frente a varios criterios ponderados."
+    }
+  ],
+  "sources": [
+    {
+      "title": "ISO 20400 — Sustainable procurement — Guidance (Evaluation criteria)",
+      "reference": "ISO 20400",
+      "url": "https://www.iso.org/standard/63026.html",
+      "verified": true
+    }
+  ]
+}

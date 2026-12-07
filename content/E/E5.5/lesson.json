@@ -1,0 +1,143 @@
+{
+  "id": "E5.5",
+  "subject": "E",
+  "title": "Servicios en la nube: IaaS, PaaS y SaaS",
+  "subtitle": "Modelo de responsabilidad compartida, interconexión WAN hacia la nube y criterios de adopción",
+  "support": "G",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada con evaluación",
+  "objectives": [
+    "Clasificar qué capas administra el proveedor y cuáles el cliente en On-Premises, IaaS, PaaS y SaaS.",
+    "Relacionar la conectividad WAN (VPN, enlaces dedicados directos) con la arquitectura de nube.",
+    "Seleccionar el modelo de servicio adecuado según control, agilidad y equipo técnico disponible."
+  ],
+  "prerequisites": [
+    "Conceptos básicos de servidores, sistemas operativos, aplicaciones y redes WAN."
+  ],
+  "theory": [
+    {
+      "title": "Capas de TI y modelo de responsabilidad compartida",
+      "level": "basico",
+      "body": "En un centro de datos propio (On-Premises), la empresa administra todo: energía, red física, servidores, hipervisor, sistema operativo, middleware, runtime, datos y aplicación. En la nube pública se delega parte de esa pila al proveedor según el modelo elegido.",
+      "keyPoints": [
+        "El cliente siempre es responsable de sus propios datos, identidades y control de acceso."
+      ]
+    },
+    {
+      "title": "Diferencias entre IaaS, PaaS y SaaS",
+      "level": "intermedio",
+      "body": "En IaaS (Infrastructure as a Service: máquinas virtuales, VPC, almacenamiento), el proveedor gestiona hardware e hipervisor; el cliente administra sistema operativo, parches, red virtual y aplicaciones. En PaaS (Platform as a Service: bases de datos gestionadas, contenedores/App Engine), el proveedor también gestiona SO y runtime; el cliente solo sube su código y datos. En SaaS (Software as a Service: correo, CRM web), el proveedor opera toda la pila y el usuario solo configura cuentas y datos.",
+      "keyPoints": [
+        "IaaS da máximo control de red/SO; PaaS acelera desarrollo; SaaS elimina mantenimiento de infraestructura."
+      ]
+    },
+    {
+      "title": "Impacto en el diseño WAN corporativo",
+      "level": "avanzado",
+      "body": "Al migrar aplicaciones a SaaS o IaaS, enviar todo el tráfico por un túnel hacia la sede central ('hairpinning' o efecto trombón) satura los enlaces centrales y añade latencia. Por ello las sucursales modernas usan ruptura local a Internet (local breakout) protegida con firewall/SASE o enlaces dedicados privados hacia regiones cloud.",
+      "keyPoints": [
+        "Múltiples regiones y zonas de disponibilidad mejoran la continuidad ante fallos."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Clasificación de tres cargas de trabajo empresariales",
+    "statement": "Clasifica: 1) alquilar máquinas virtuales Linux donde el equipo instala su propio firewall y ERP; 2) usar una plataforma donde solo se despliega código Python y la base de datos se parcha sola; 3) contratar correo corporativo web por usuario.",
+    "steps": [
+      {
+        "step": "1. Máquinas virtuales administradas por el cliente",
+        "detail": "El cliente controla SO, parches y red virtual.",
+        "result": "IaaS (Infrastructure as a Service)"
+      },
+      {
+        "step": "2. Entorno gestionado para código",
+        "detail": "El proveedor mantiene SO y runtime; el cliente despliega su app.",
+        "result": "PaaS (Platform as a Service)"
+      },
+      {
+        "step": "3. Correo web listo para usar",
+        "detail": "Aplicación completa administrada por el proveedor.",
+        "result": "SaaS (Software as a Service)"
+      }
+    ],
+    "conclusion": "Cada modelo intercambia grado de control operativo por simplicidad de gestión."
+  },
+  "diagrams": [
+    {
+      "title": "Matriz de responsabilidad: On-Premises vs IaaS vs PaaS vs SaaS",
+      "caption": "Delegación progresiva de la pila tecnológica hacia el proveedor cloud.",
+      "kind": "mermaid",
+      "code": "flowchart TB\n  IAAS[\"IaaS: Cliente gestiona SO + App + Datos | Proveedor: Hardware/Red/Virtualización\"]\n  PAAS[\"PaaS: Cliente gestiona App + Datos | Proveedor: Hardware + SO + Runtime\"]\n  SAAS[\"SaaS: Cliente gestiona Datos/Accesos | Proveedor: Toda la pila hasta la App\"]"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Asigna las responsabilidades y el modelo de nube correcto a cada escenario.",
+    "tasks": [
+      {
+        "id": "e55-t1",
+        "prompt": "En el modelo IaaS, ¿quién es responsable normalmente de aplicar los parches de seguridad del sistema operativo de la máquina virtual?",
+        "kind": "choice",
+        "choices": [
+          "Siempre el proveedor de la nube automáticamente",
+          "El cliente que alquila la máquina virtual",
+          "El operador de fibra óptica local",
+          "Nadie, los sistemas en IaaS no requieren parches"
+        ],
+        "expectedChoiceIndex": 1,
+        "hint": "En IaaS el proveedor solo gestiona hasta el hipervisor.",
+        "feedbackOk": "Correcto: en IaaS el cliente administra el sistema operativo, sus parches y configuraciones.",
+        "feedbackError": "En IaaS el proveedor llega hasta la virtualización; el SO y sus parches son responsabilidad del cliente."
+      },
+      {
+        "id": "e55-t2",
+        "prompt": "Una empresa contrata un servicio web de ofimática y correo por suscripción sin administrar servidores, SO ni actualizaciones de la aplicación. ¿Qué modelo es?",
+        "kind": "choice",
+        "choices": [
+          "IaaS",
+          "PaaS",
+          "SaaS",
+          "On-Premises"
+        ],
+        "expectedChoiceIndex": 2,
+        "hint": "Software listo para el usuario final administrado íntegramente por el proveedor.",
+        "feedbackOk": "Exacto: corresponde a SaaS (Software as a Service).",
+        "feedbackError": "Cuando el proveedor opera hasta la aplicación final y el cliente solo la usa, se trata de SaaS."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Asumir que al usar nube pública ya no es responsabilidad del cliente respaldar o proteger sus datos e identidades.",
+      "why": "El proveedor asegura la disponibilidad de la plataforma, pero la configuración de permisos, MFA y copias de datos críticos sigue siendo del cliente.",
+      "fix": "Aplica el modelo de responsabilidad compartida en todas las auditorías."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Cuál es la definición formal de computación en la nube según NIST SP 800-145?",
+      "options": [
+        "Un conjunto cerrado de 5 modelos sin elasticidad",
+        "Acceso bajo demanda a un conjunto compartido de recursos configurables (redes, servidores, almacenamiento, aplicaciones) con rápido aprovisionamiento",
+        "Únicamente almacenamiento en cintas magnéticas",
+        "Un protocolo de capa 2 alternativo a Ethernet"
+      ],
+      "correctIndex": 1,
+      "explanation": "NIST SP 800-145 define cinco características esenciales, tres modelos de servicio (SaaS, PaaS, IaaS) y cuatro de despliegue."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "IaaS / PaaS / SaaS",
+      "definition": "Modelos de servicio en la nube: Infraestructura, Plataforma y Software como Servicio."
+    }
+  ],
+  "sources": [
+    {
+      "title": "NIST SP 800-145 — The NIST Definition of Cloud Computing",
+      "reference": "NIST SP 800-145",
+      "url": "https://csrc.nist.gov/publications/detail/sp/800-145/final",
+      "verified": true
+    }
+  ]
+}

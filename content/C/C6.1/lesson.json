@@ -1,0 +1,97 @@
+{
+  "id": "C6.1",
+  "subject": "C",
+  "title": "Sistema de Nombres de Dominio (DNS)",
+  "subtitle": "Crear registros A, CNAME y MX y validar su resolución",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en navegador",
+  "labScenarioId": "lesson-c6-1",
+  "objectives": [
+    "Distinguir la función de los registros DNS A, CNAME y MX.",
+    "Comprender la resolución encadenada de alias (CNAME → A).",
+    "Configurar una zona DNS empresarial con A, CNAME y MX en el simulador."
+  ],
+  "prerequisites": [
+    "Concepto básico de DNS (C1.1)."
+  ],
+  "theory": [
+    {
+      "title": "Registros fundamentales: A, CNAME y MX (nivel básico)",
+      "level": "basico",
+      "body": "Una zona DNS almacena registros con propósito específico: el registro A asocia un nombre a una dirección IPv4; el registro CNAME crea un alias que apunta a otro nombre canónico; el registro MX indica qué servidor recibe el correo electrónico del dominio.",
+      "keyPoints": [
+        "A: nombre → IPv4 (ej. web.empresa.local → 192.168.61.30).",
+        "CNAME: alias → nombre canónico (ej. www.empresa.local → web.empresa.local)."
+      ]
+    },
+    {
+      "title": "Resolución encadenada y TTL (nivel intermedio)",
+      "level": "intermedio",
+      "body": "Cuando un cliente consulta un CNAME, el servidor DNS devuelve el nombre destino y luego resuelve su registro A para obtener la IP final. El campo TTL (Time To Live) indica cuántos segundos puede guardarse en caché la respuesta.",
+      "keyPoints": [
+        "MX apunta a un nombre de host (mail.empresa.local), nunca directamente a una IP."
+      ]
+    },
+    {
+      "title": "Buenas prácticas de zonas DNS (nivel avanzado)",
+      "level": "avanzado",
+      "body": "Un CNAME no debe coexistir con otros registros en el mismo nodo raíz del dominio (por ejemplo, empresa.local debe usar A/MX/NS, no CNAME).",
+      "keyPoints": [
+        "Separar www (CNAME) del servidor real (A) facilita cambiar la IP en un solo lugar."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Zona DNS para empresa.local",
+    "statement": "Se requiere web.empresa.local en 192.168.61.30, alias www y correo en mail.empresa.local.",
+    "steps": [
+      { "step": "1. Registro A", "detail": "web.empresa.local → 192.168.61.30.", "result": "IP principal definida." },
+      { "step": "2. Registro CNAME", "detail": "www.empresa.local → web.empresa.local.", "result": "Alias resuelve a .30." },
+      { "step": "3. Registro MX", "detail": "empresa.local → mail.empresa.local.", "result": "Enrutamiento de correo configurado." }
+    ],
+    "conclusion": "Con A, CNAME y MX la zona soporta web, alias y correo corporativo."
+  },
+  "diagrams": [
+    {
+      "title": "Resolución DNS A, CNAME y MX",
+      "caption": "CNAME encadena hacia A; MX señala el servidor de correo del dominio.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 130\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"110\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><text x=\"28\" y=\"40\" fill=\"#38bdf8\" font-size=\"11\" font-weight=\"bold\">www.empresa.local (CNAME) ──→ web.empresa.local (A) ──→ 192.168.61.30</text><text x=\"28\" y=\"80\" fill=\"#34d399\" font-size=\"11\" font-weight=\"bold\">empresa.local (MX)        ──→ mail.empresa.local</text><text x=\"28\" y=\"104\" fill=\"#94a3b8\" font-size=\"10\">TTL = 300 s (caché de 5 minutos)</text></svg>"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "SRV-DNS solo tiene el registro A de web.empresa.local; faltan el CNAME para www y el MX para el dominio.",
+    "challenge": "Agrega en SRV-DNS el registro CNAME www.empresa.local → web.empresa.local y el registro MX empresa.local → mail.empresa.local.",
+    "hints": ["Abre SRV-DNS → Servicios → DNS y añade ambos registros."],
+    "solutionSummary": "www.empresa.local resuelve a 192.168.61.30 y empresa.local tiene su registro MX activo."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Poner una IP directamente en el valor de un registro MX o CNAME.",
+      "why": "RFC 1035 exige que CNAME y MX apunten a nombres de dominio, no a direcciones IP.",
+      "fix": "Apunta a un nombre que a su vez tenga su registro A."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "c61-q1",
+      "prompt": "¿Qué tipo de registro DNS indica el servidor encargado de recibir correo de un dominio?",
+      "options": ["A", "CNAME", "MX", "PTR"],
+      "correctIndex": 2,
+      "explanation": "MX (Mail Exchanger) designa el servidor de correo del dominio."
+    }
+  ],
+  "glossary": [
+    { "term": "CNAME", "definition": "Canonical Name: registro DNS que crea un alias hacia otro nombre." },
+    { "term": "MX", "definition": "Mail Exchanger: registro DNS que especifica el servidor de correo." }
+  ],
+  "sources": [
+    {
+      "title": "RFC 1035 — Domain Names - Implementation and Specification",
+      "reference": "IETF RFC 1035",
+      "url": "https://datatracker.ietf.org/doc/html/rfc1035",
+      "verified": true
+    }
+  ]
+}

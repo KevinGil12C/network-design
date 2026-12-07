@@ -1,0 +1,99 @@
+{
+  "id": "B1.1.6",
+  "subject": "B",
+  "title": "Implementación por fases y reversión",
+  "subtitle": "Desplegar cambios con snapshots previos y capacidad de rollback",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en navegador",
+  "labScenarioId": "lesson-b1-1-6",
+  "objectives": [
+    "Planificar ventanas de mantenimiento por fases con punto de retorno (rollback).",
+    "Guardar una línea base (snapshot) antes de aplicar cambios en producción.",
+    "Revertir una configuración errónea a la línea base estable."
+  ],
+  "prerequisites": [
+    "Pruebas de conectividad (B1.1.5)."
+  ],
+  "theory": [
+    {
+      "title": "Por qué desplegar por fases (nivel básico)",
+      "level": "basico",
+      "body": "Cambiar toda la red a la vez dificulta saber qué provocó una falla. El despliegue por fases divide el cambio en pasos pequeños verificables, guardando una copia (snapshot) antes de cada paso.",
+      "keyPoints": [
+        "Nunca apliques un cambio en producción sin tener respaldo previo y plan de reversión."
+      ]
+    },
+    {
+      "title": "Ventana de mantenimiento y criterio de rollback (nivel intermedio)",
+      "level": "intermedio",
+      "body": "Toda ventana define un tiempo límite de prueba. Si tras aplicar el cambio la verificación falla y no se resuelve dentro del margen acordado, se ejecuta el rollback inmediato para restaurar el servicio.",
+      "keyPoints": [
+        "En el simulador, la herramienta Versiones (Snapshots) permite guardar, comparar y restaurar."
+      ]
+    },
+    {
+      "title": "Gestión de configuración (nivel avanzado)",
+      "level": "avanzado",
+      "body": "Comparar el snapshot previo contra el estado actual muestra exactamente qué interfaces, IPs o rutas cambiaron, evitando errores manuales al revertir.",
+      "keyPoints": [
+        "Documentar cada versión facilita auditorías y continuidad operativa."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Reversión de IP errónea en R-PROD",
+    "statement": "Durante la fase 2 alguien cambió la IP de R-PROD a 172.16.99.1, dejando sin red a PC-OPER.",
+    "steps": [
+      { "step": "1. Detectar impacto", "detail": "PC-OPER pierde conectividad con su gateway 172.16.16.1.", "result": "Criterio de rollback activado." },
+      { "step": "2. Revertir", "detail": "Restaurar 172.16.16.1/24 en Gi0/0 de R-PROD.", "result": "Servicio restaurado." }
+    ],
+    "conclusion": "Un rollback rápido minimiza el tiempo de interrupción."
+  },
+  "diagrams": [
+    {
+      "title": "Flujo seguro de cambio con Rollback",
+      "caption": "Snapshot previo → Cambio → Validación → Continuar o Revertir.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 120\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"100\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><rect x=\"24\" y=\"34\" width=\"130\" height=\"50\" rx=\"4\" fill=\"#0284c7\"/><text x=\"36\" y=\"63\" fill=\"#fff\" font-size=\"10\" font-weight=\"bold\">1. Snapshot v1</text><rect x=\"176\" y=\"34\" width=\"130\" height=\"50\" rx=\"4\" fill=\"#7c3aed\"/><text x=\"190\" y=\"63\" fill=\"#fff\" font-size=\"10\" font-weight=\"bold\">2. Aplicar Cambio</text><rect x=\"328\" y=\"34\" width=\"130\" height=\"50\" rx=\"4\" fill=\"#d97706\"/><text x=\"344\" y=\"63\" fill=\"#fff\" font-size=\"10\" font-weight=\"bold\">3. Validar</text><rect x=\"480\" y=\"34\" width=\"136\" height=\"50\" rx=\"4\" fill=\"#dc2626\"/><text x=\"492\" y=\"63\" fill=\"#fff\" font-size=\"10\" font-weight=\"bold\">4. Rollback si ✗</text></svg>"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "Un cambio fallido dejó a R-PROD con la IP 172.16.99.1 en vez de su línea base 172.16.16.1/24.",
+    "challenge": "Revierte la interfaz Gi0/0 de R-PROD a 172.16.16.1/24 y verifica la conectividad con PC-OPER.",
+    "hints": ["Selecciona R-PROD y restaura Gi0/0 a 172.16.16.1 máscara /24."],
+    "solutionSummary": "R-PROD regresa a la línea base estable 172.16.16.1/24."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Aplicar cambios remotos en la interfaz por la que estás conectado sin temporizador o respaldo.",
+      "why": "Puedes quedarte bloqueado sin acceso para deshacer el error.",
+      "fix": "Usa snapshots/reload-in antes de cambios riesgosos."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "b116-q1",
+      "prompt": "¿Qué debes hacer inmediatamente antes de aplicar un cambio de configuración en producción?",
+      "options": [
+        "Borrar los logs",
+        "Guardar un snapshot / respaldo de la configuración base",
+        "Apagar el firewall",
+        "Cambiar todas las contraseñas"
+      ],
+      "correctIndex": 1,
+      "explanation": "El respaldo previo permite revertir con seguridad si el cambio falla."
+    }
+  ],
+  "glossary": [
+    { "term": "Rollback", "definition": "Reversión controlada de un sistema o red a un estado estable previo." }
+  ],
+  "sources": [
+    {
+      "title": "RFC 3535 — Overview of the 2002 IAB Network Management Workshop",
+      "reference": "IETF RFC 3535",
+      "url": "https://datatracker.ietf.org/doc/html/rfc3535",
+      "verified": true
+    }
+  ]
+}

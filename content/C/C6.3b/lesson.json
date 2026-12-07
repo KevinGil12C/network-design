@@ -1,0 +1,123 @@
+{
+  "id": "C6.3b",
+  "subject": "C",
+  "title": "FTPS y TFTP",
+  "subtitle": "Comparar seguridad, transporte y casos de uso de FTPS y TFTP",
+  "support": "N",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada comparativa",
+  "objectives": [
+    "Distinguir FTPS (FTP + TLS) de TFTP (Trivial FTP sobre UDP).",
+    "Identificar el caso de uso legítimo de TFTP (arranque PXE e imágenes en LAN aislada).",
+    "Justificar por qué TFTP no debe usarse en Internet."
+  ],
+  "prerequisites": [
+    "FTP y SFTP (C6.3a)."
+  ],
+  "theory": [
+    {
+      "title": "FTPS: FTP sobre TLS (nivel básico)",
+      "level": "basico",
+      "body": "FTPS añade cifrado TLS al protocolo FTP clásico (explícito con AUTH TLS en TCP 21 o implícito en TCP 990) usando certificados X.509 para proteger credenciales y datos.",
+      "keyPoints": [
+        "Mantiene la arquitectura de dos canales de FTP, lo que exige configurar rangos de puertos pasivos en el firewall."
+      ]
+    },
+    {
+      "title": "TFTP: Trivial FTP (nivel intermedio)",
+      "level": "intermedio",
+      "body": "TFTP (RFC 1350) es un protocolo minimalista sobre UDP puerto 69 sin autenticación ni cifrado. Su ventaja es que cabe en la memoria ROM/BIOS de tarjetas de red para descargar imágenes de arranque PXE o firmware en una LAN controlada.",
+      "keyPoints": [
+        "UDP 69 · Sin usuario ni contraseña · Confirmación bloque a bloque (512 bytes)."
+      ]
+    },
+    {
+      "title": "Criterio de selección (nivel avanzado)",
+      "level": "avanzado",
+      "body": "Para intercambio de archivos con clientes o por Internet usa SFTP o FTPS; reserva TFTP exclusivamente para arranque de red local o carga de firmware en segmentos de administración aislados.",
+      "keyPoints": [
+        "Nunca expongas TFTP (UDP 69) fuera de la LAN de gestión."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Elección entre FTPS y TFTP",
+    "statement": "Caso A: arranque PXE de 30 terminales en LAN. Caso B: envío de nóminas a un proveedor externo.",
+    "steps": [
+      { "step": "1. Caso A (PXE)", "detail": "La tarjeta BIOS/UEFI solo implementa UDP mínimo.", "result": "TFTP (UDP 69) en LAN aislada." },
+      { "step": "2. Caso B (Nóminas)", "detail": "Datos confidenciales por Internet.", "result": "FTPS (o SFTP) con cifrado y autenticación." }
+    ],
+    "conclusion": "Cada protocolo responde a restricciones de seguridad y entorno distintas."
+  },
+  "diagrams": [
+    {
+      "title": "Comparativa FTPS vs TFTP",
+      "caption": "FTPS cifra con TLS; TFTP prioriza simplicidad extrema sin autenticación.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 125\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"105\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><rect x=\"24\" y=\"24\" width=\"285\" height=\"78\" rx=\"4\" fill=\"#064e3b\"/><text x=\"38\" y=\"46\" fill=\"#6ee7b7\" font-size=\"11\" font-weight=\"bold\">FTPS (TCP 21/990 + TLS)</text><text x=\"38\" y=\"66\" fill=\"#d1fae5\" font-size=\"10\">Cifrado TLS + Certificados</text><text x=\"38\" y=\"84\" fill=\"#d1fae5\" font-size=\"10\">Uso: WAN / B2B</text><rect x=\"330\" y=\"24\" width=\"285\" height=\"78\" rx=\"4\" fill=\"#78350f\"/><text x=\"344\" y=\"46\" fill=\"#fde68a\" font-size=\"11\" font-weight=\"bold\">TFTP (UDP 69)</text><text x=\"344\" y=\"66\" fill=\"#fef3c7\" font-size=\"10\">Sin clave · Sin cifrado</text><text x=\"344\" y=\"84\" fill=\"#fef3c7\" font-size=\"10\">Uso: PXE / Firmware LAN</text></svg>"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Responde sobre puertos, seguridad y casos de uso de FTPS y TFTP.",
+    "tasks": [
+      {
+        "id": "c63b-t1",
+        "prompt": "¿Qué puerto UDP utiliza TFTP por defecto?",
+        "kind": "number",
+        "expectedNumber": 69,
+        "tolerance": 0,
+        "hint": "Puerto bien conocido de Trivial FTP.",
+        "feedbackOk": "Correcto: TFTP usa UDP 69.",
+        "feedbackError": "Incorrecto: TFTP utiliza el puerto UDP 69."
+      },
+      {
+        "id": "c63b-t2",
+        "prompt": "¿Para qué escenario es adecuado usar TFTP?",
+        "kind": "choice",
+        "choices": [
+          "Enviar historiales médicos por Internet",
+          "Arranque PXE de estaciones o carga de firmware en una LAN aislada",
+          "Reemplazar HTTPS en un banco",
+          "Transferir contraseñas corporativas"
+        ],
+        "expectedChoiceIndex": 1,
+        "hint": "TFTP no tiene autenticación ni cifrado.",
+        "feedbackOk": "Correcto: TFTP se limita a PXE/firmware en redes locales controladas.",
+        "feedbackError": "Incorrecto: al carecer de cifrado y clave, TFTP solo se usa en LAN controlada (PXE/firmware)."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Dejar un servidor TFTP accesible desde redes de invitados o Internet.",
+      "why": "Cualquiera podría leer o sobrescribir archivos sin autenticarse.",
+      "fix": "Aísla TFTP en la VLAN de gestión."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "c63b-q1",
+      "prompt": "¿Qué capa de seguridad añade FTPS sobre FTP?",
+      "options": ["IPsec", "TLS", "SSH", "WEP"],
+      "correctIndex": 1,
+      "explanation": "FTPS encapsula FTP sobre TLS."
+    }
+  ],
+  "glossary": [
+    { "term": "TFTP", "definition": "Trivial File Transfer Protocol: protocolo simple sobre UDP 69 sin autenticación." }
+  ],
+  "sources": [
+    {
+      "title": "RFC 1350 — The TFTP Protocol (Revision 2)",
+      "reference": "IETF RFC 1350",
+      "url": "https://datatracker.ietf.org/doc/html/rfc1350",
+      "verified": true
+    },
+    {
+      "title": "RFC 4217 — Securing FTP with TLS",
+      "reference": "IETF RFC 4217",
+      "url": "https://datatracker.ietf.org/doc/html/rfc4217",
+      "verified": true
+    }
+  ]
+}

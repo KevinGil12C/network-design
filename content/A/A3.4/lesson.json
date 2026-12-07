@@ -1,0 +1,113 @@
+{
+  "id": "A3.4",
+  "subject": "A",
+  "title": "TMN — Capa de Gestión del Servicio (SML) y SLA",
+  "subtitle": "Monitoreo de disponibilidad, tiempo de respuesta y cumplimiento de acuerdos de nivel de servicio",
+  "support": "N",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en motor propio",
+  "labScenarioId": "lesson-a3-4",
+  "objectives": [
+    "Comprender el enfoque de la capa SML (Service Management Layer) centrada en el servicio percibido por el cliente.",
+    "Distinguir entre ping ICMP básico y verificación real de servicio de aplicación (HTTP, DNS).",
+    "Asegurar que el servicio web cumpla el SLA de disponibilidad y latencia."
+  ],
+  "prerequisites": [
+    "Gestión de red (A3.3) y métricas de latencia/pérdida."
+  ],
+  "theory": [
+    {
+      "title": "Gestión orientada al servicio (SML)",
+      "level": "basico",
+      "body": "Al usuario final no le interesa si un router está encendido, sino si el portal web, correo o telefonía funcionan dentro del tiempo esperado. La capa SML (Service Management Layer) traduce el estado técnico de equipos y enlaces en indicadores de disponibilidad y calidad por servicio.",
+      "keyPoints": [
+        "Un servidor puede responder ping pero tener el demonio HTTP apagado (servicio caído)."
+      ]
+    },
+    {
+      "title": "Verificación sintética contra el SLA",
+      "level": "intermedio",
+      "body": "El monitoreo SML ejecuta pruebas sintéticas periódicas (transacciones HTTP GET, consultas DNS, registro SIP) midiendo: 1) disponibilidad del servicio, 2) latencia de respuesta (ej. <= 50 ms en LAN/campus) y 3) pérdida de paquetes (0 %).",
+      "keyPoints": [
+        "Los reportes SLA comparan los valores medidos contra los umbrales firmados en el catálogo de servicios."
+      ]
+    },
+    {
+      "title": "SLO, SLA y presupuesto de errores",
+      "level": "avanzado",
+      "body": "Los equipos de operación modernos distinguen SLI (indicador medido, ej. latencia p95), SLO (objetivo interno más estricto) y SLA (compromiso externo con consecuencias contractuales).",
+      "keyPoints": [
+        "Detectar degradación en el SLO interno permite corregir antes de incumplir el SLA con el cliente."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Auditoría SLA de SRV-WEB-SLA",
+    "statement": "El servicio HTTP en SRV-WEB-SLA está apagado y el enlace a34-l2 tiene 320 ms y 10 % de pérdida, violando el SLA (HTTP activo, <= 50 ms, 0 % pérdida).",
+    "steps": [
+      {
+        "step": "1. Restaurar servicio HTTP",
+        "detail": "Habilitar services.http en SRV-WEB-SLA.",
+        "result": "Servicio web respondiendo."
+      },
+      {
+        "step": "2. Corregir enlace degradado",
+        "detail": "Restablecer a34-l2 a latencia <= 50 ms (ej. 10 ms) y 0 % pérdida.",
+        "result": "SLA de disponibilidad y latencia cumplido."
+      }
+    ],
+    "conclusion": "La capa SML valida tanto la aplicación como la calidad del transporte."
+  },
+  "diagrams": [
+    {
+      "title": "Verificación de servicio web frente a SLA",
+      "caption": "SML valida disponibilidad HTTP + latencia <= 50 ms + pérdida 0 %.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  CLI[\"PC-CLIENTE\"] --> R[\"R-SML\"]\n  R -->|\"<= 50 ms, 0% loss\"| WEB[\"SRV-WEB-SLA\\n(HTTP ON)\"]"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "El portal HTTP de SRV-WEB-SLA está deshabilitado y el enlace a34-l2 presenta 320 ms de latencia y 10 % de pérdida.",
+    "challenge": "Habilita el servicio HTTP en SRV-WEB-SLA, corrige el enlace a34-l2 a latencia <= 50 ms y pérdida 0 %, y verifica conectividad desde PC-CLIENTE.",
+    "hints": [
+      "Activa services.http.enabled en SRV-WEB-SLA.",
+      "Edita el enlace a34-l2 para dejar latencyMs <= 50 y packetLossPercent = 0."
+    ],
+    "solutionSummary": "Habilita HTTP en SRV-WEB-SLA y ajusta a34-l2 a <= 50 ms y 0 % pérdida."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Reportar un servicio como '100 % disponible' basándose únicamente en que el servidor responde ping.",
+      "why": "El sistema operativo puede estar vivo mientras la base de datos o servidor web está bloqueado.",
+      "fix": "Monitorea el puerto y la respuesta real de la aplicación."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Por qué no basta un ping ICMP para garantizar el cumplimiento de un SLA web?",
+      "options": [
+        "Porque ICMP no usa direcciones IP",
+        "Porque el servidor puede responder ping aunque el servicio HTTP esté caído o lento",
+        "Porque ping siempre bloquea el puerto 80",
+        "Porque TCP no funciona sobre Ethernet"
+      ],
+      "correctIndex": 1,
+      "explanation": "La gestión de servicio verifica la disponibilidad y respuesta real de la aplicación."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "SLI / SLO / SLA",
+      "definition": "Indicador medido (SLI), objetivo interno (SLO) y acuerdo contractual formal (SLA)."
+    }
+  ],
+  "sources": [
+    {
+      "title": "ITU-T Recommendation M.3010 — Service Management Layer (SML)",
+      "reference": "ITU-T M.3010",
+      "url": "https://www.itu.int/rec/T-REC-M.3010",
+      "verified": true
+    }
+  ]
+}

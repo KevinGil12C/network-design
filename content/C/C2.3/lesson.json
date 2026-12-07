@@ -1,0 +1,115 @@
+{
+  "id": "C2.3",
+  "subject": "C",
+  "title": "Bluetooth y redes PAN",
+  "subtitle": "Emparejar dos dispositivos en una piconet e identificar sus roles",
+  "support": "N",
+  "implementationLevel": "didactic-simulation",
+  "implementationLabel": "Simulación didáctica paso a paso y actividad evaluable",
+  "objectives": [
+    "Comprender el funcionamiento de una red PAN Bluetooth (2.4 GHz, salto de frecuencia FHSS).",
+    "Distinguir los roles Central/Maestro y Periférico/Esclavo dentro de una piconet.",
+    "Diferenciar el emparejamiento clásico de Bluetooth Low Energy (BLE)."
+  ],
+  "prerequisites": [
+    "Concepto de red inalámbrica de corto alcance."
+  ],
+  "theory": [
+    {
+      "title": "Qué es una piconet Bluetooth (nivel básico)",
+      "level": "basico",
+      "body": "Bluetooth crea redes de área personal (WPAN) de corto alcance en la banda ISM de 2.4 GHz. Cuando dos dispositivos se emparejan forman una piconet: un nodo coordina el reloj y los saltos de frecuencia (Central/Maestro) y hasta siete nodos activos responden a su coordinación (Periféricos/Esclavos).",
+      "keyPoints": [
+        "La banda de 2.4 GHz es compartida con Wi-Fi, por lo que Bluetooth cambia de canal 1600 veces por segundo (FHSS).",
+        "Al enlazar varias piconets mediante un nodo puente se forma una scatternet."
+      ]
+    },
+    {
+      "title": "Fases de emparejamiento (nivel intermedio)",
+      "level": "intermedio",
+      "body": "El enlace sigue tres pasos: Inquiry (descubrimiento de dispositivos visibles), Paging (sincronización de reloj y dirección BD_ADDR de 48 bits) y Pairing/Bonding (intercambio de PIN o confirmación numérica con cifrado AES-CCM).",
+      "keyPoints": [
+        "Secure Simple Pairing (SSP) usa Diffie-Hellman ECDH para evitar intercepción pasiva."
+      ]
+    },
+    {
+      "title": "Bluetooth Clásico vs BLE (nivel avanzado)",
+      "level": "avanzado",
+      "body": "Bluetooth Classic (BR/EDR) está pensado para audio continuo (A2DP, HFP). Bluetooth Low Energy (BLE) reduce drásticamente el consumo para sensores IoT y wearables usando perfiles GATT y anuncios periódicos.",
+      "keyPoints": [
+        "BLE opera en 40 canales de 2 MHz (3 de anuncio + 37 de datos)."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Emparejamiento de teléfono y audífonos en una piconet",
+    "statement": "Un teléfono (Central) se empareja con unos audífonos (Periférico).",
+    "steps": [
+      { "step": "1. Inquiry", "detail": "Los audífonos entran en modo visible y responden con su BD_ADDR.", "result": "Dispositivo descubierto" },
+      { "step": "2. Paging y Pairing", "detail": "El teléfono sincroniza el patrón FHSS y acuerda la clave de enlace.", "result": "Vínculo cifrado" },
+      { "step": "3. Transmisión", "detail": "El teléfono envía audio en los slots asignados.", "result": "Piconet activa (1 Central + 1 Periférico)" }
+    ],
+    "conclusion": "El teléfono coordina los saltos de frecuencia como Central y los audífonos siguen su reloj."
+  },
+  "diagrams": [
+    {
+      "title": "Estructura de una Piconet Bluetooth",
+      "caption": "Un nodo Central coordina el reloj y el salto de frecuencia de los Periféricos.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 140\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"120\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><rect x=\"40\" y=\"46\" width=\"150\" height=\"44\" rx=\"6\" fill=\"#0284c7\"/><text x=\"62\" y=\"66\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">Teléfono</text><text x=\"62\" y=\"82\" fill=\"#bae6fd\" font-size=\"9\">Rol: Central/Maestro</text><line x1=\"190\" y1=\"68\" x2=\"440\" y2=\"68\" stroke=\"#38bdf8\" stroke-width=\"2\" stroke-dasharray=\"3 6\"/><text x=\"240\" y=\"54\" fill=\"#38bdf8\" font-size=\"10\">2.4 GHz FHSS (1600 saltos/s)</text><rect x=\"440\" y=\"46\" width=\"160\" height=\"44\" rx=\"6\" fill=\"#059669\"/><text x=\"460\" y=\"66\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">Audífonos / Sensor</text><text x=\"460\" y=\"82\" fill=\"#d1fae5\" font-size=\"9\">Rol: Periférico/Esclavo</text></svg>"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Completa la secuencia de emparejamiento y roles en una piconet Bluetooth.",
+    "tasks": [
+      {
+        "id": "c23-t1",
+        "prompt": "¿Cuántos periféricos activos simultáneos soporta como máximo una piconet Bluetooth clásica?",
+        "kind": "number",
+        "expectedNumber": 7,
+        "tolerance": 0,
+        "hint": "El identificador activo (LT_ADDR) es de 3 bits (0 reservado para broadcast).",
+        "feedbackOk": "Correcto: 2^3 - 1 = 7 periféricos activos simultáneos.",
+        "feedbackError": "Incorrecto: una piconet clásica soporta hasta 7 periféricos activos (3 bits menos el broadcast)."
+      },
+      {
+        "id": "c23-t2",
+        "prompt": "En una conexión teléfono → sensor cardíaco, ¿qué dispositivo actúa como Central que dicta la sincronización?",
+        "kind": "choice",
+        "choices": ["El sensor cardíaco", "El teléfono", "El router Wi-Fi", "Ambos por igual sin reloj"],
+        "expectedChoiceIndex": 1,
+        "hint": "Quien inicia la conexión y coordina los intervalos.",
+        "feedbackOk": "Correcto: el teléfono inicia la conexión como Central.",
+        "feedbackError": "Incorrecto: el teléfono actúa como Central y coordina al periférico."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Usar Bluetooth Classic para sensores de batería de larga duración.",
+      "why": "El flujo continuo consume demasiada energía frente a BLE.",
+      "fix": "Elige BLE para telemetría intermitente de bajo consumo."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "c23-q1",
+      "prompt": "¿Qué técnica usa Bluetooth para reducir interferencias con Wi-Fi en 2.4 GHz?",
+      "options": ["CSMA/CD", "FHSS (Salto de frecuencia)", "Token Passing", "DWDM"],
+      "correctIndex": 1,
+      "explanation": "Bluetooth salta rápidamente entre canales usando FHSS."
+    }
+  ],
+  "glossary": [
+    { "term": "Piconet", "definition": "Red Bluetooth formada por un dispositivo Central y hasta siete Periféricos activos." },
+    { "term": "BLE", "definition": "Bluetooth Low Energy: variante de muy bajo consumo para IoT y wearables." }
+  ],
+  "sources": [
+    {
+      "title": "Bluetooth SIG Core Specification",
+      "reference": "Bluetooth SIG",
+      "url": "https://www.bluetooth.com/specifications/specs/",
+      "verified": true
+    }
+  ]
+}

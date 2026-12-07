@@ -1,0 +1,150 @@
+{
+  "id": "D3.4",
+  "subject": "D",
+  "title": "Familia de normas ISO/IEC 27000 (27000, 27001 y 27002)",
+  "subtitle": "Diferencia entre vocabulario, requisitos certificables del SGSI y catálogo de controles de seguridad",
+  "support": "G",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada con evaluación",
+  "objectives": [
+    "Distinguir claramente el propósito de ISO/IEC 27000, ISO/IEC 27001 e ISO/IEC 27002.",
+    "Identificar cuál norma de la familia es certificable para un Sistema de Gestión de Seguridad de la Información (SGSI).",
+    "Relacionar el ciclo PHVA (Planificar-Hacer-Verificar-Actuar) y los controles del Anexo A."
+  ],
+  "prerequisites": [
+    "Políticas de seguridad y gestión de riesgos básicos."
+  ],
+  "theory": [
+    {
+      "title": "ISO/IEC 27000 — Panorama general y vocabulario",
+      "level": "basico",
+      "body": "La familia ISO/IEC 27000 ofrece un marco completo para gestionar la seguridad de la información. Específicamente, la norma ISO/IEC 27000 (edición de referencia 2018; verifica siempre la edición vigente en el catálogo ISO) proporciona la visión de conjunto y el vocabulario oficial de términos y definiciones usados en toda la serie.",
+      "keyPoints": [
+        "ISO/IEC 27000 no es certificable: sirve de diccionario y mapa de la familia."
+      ]
+    },
+    {
+      "title": "ISO/IEC 27001 — Requisitos certificables del SGSI",
+      "level": "intermedio",
+      "body": "ISO/IEC 27001 (edición vigente 2022) establece los requisitos obligatorios ('debe') para implantar, mantener y mejorar continuamente un Sistema de Gestión de Seguridad de la Información (SGSI). Es la única de las tres normas sobre la cual una organización obtiene certificación formal tras una auditoría externa.",
+      "keyPoints": [
+        "Incluye contexto de la organización, liderazgo, evaluación de riesgos, Declaración de Aplicabilidad (SoA) y mejora continua."
+      ]
+    },
+    {
+      "title": "ISO/IEC 27002 — Código de práctica de controles",
+      "level": "avanzado",
+      "body": "ISO/IEC 27002 (edición vigente 2022) es una guía de referencia detallada que explica cómo seleccionar e implementar los controles de seguridad (organizacionales, de personas, físicos y tecnológicos) que aparecen resumidos en el Anexo A de ISO/IEC 27001.",
+      "keyPoints": [
+        "ISO/IEC 27002 tampoco es certificable por sí sola: es el manual técnico-operativo de controles."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Elección de norma correcta en un proyecto de certificación SGSI",
+    "statement": "Una empresa quiere: 1) unificar definiciones de riesgo/activo, 2) certificarse ante un organismo acreditado, y 3) consultar guías detalladas para implementar controles de respaldo y criptografía.",
+    "steps": [
+      {
+        "step": "1. Vocabulario y panorama",
+        "detail": "Consultar ISO/IEC 27000.",
+        "result": "Terminología común."
+      },
+      {
+        "step": "2. Certificación y guías de controles",
+        "detail": "Certificarse bajo ISO/IEC 27001 y apoyarse en ISO/IEC 27002 para implementar los controles.",
+        "result": "Uso exacto de las tres normas."
+      }
+    ],
+    "conclusion": "27000 = vocabulario; 27001 = requisitos certificables SGSI; 27002 = guía detallada de controles."
+  },
+  "diagrams": [
+    {
+      "title": "Relación entre ISO/IEC 27000, 27001 y 27002",
+      "caption": "Vocabulario común, requisitos certificables del SGSI y guía de implementación de controles.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  N0[\"ISO/IEC 27000\\nPanorama y Vocabulario\"] --> N1[\"ISO/IEC 27001\\nRequisitos SGSI (Certificable)\"]\n  N1 <--> N2[\"ISO/IEC 27002\\nGuía de Controles\"]"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Selecciona la norma adecuada de la familia ISO/IEC 27000 para cada necesidad (nota: confirma siempre la edición vigente en iso.org).",
+    "tasks": [
+      {
+        "id": "d34-t1",
+        "prompt": "¿Cuál de estas normas establece los requisitos del SGSI y es la norma contra la que se certifica una organización?",
+        "kind": "choice",
+        "choices": [
+          "ISO/IEC 27000",
+          "ISO/IEC 27001",
+          "ISO/IEC 27002",
+          "ISO/IEC 27005 únicamente"
+        ],
+        "expectedChoiceIndex": 1,
+        "hint": "Es la norma de requisitos ('shall' / 'debe') del SGSI.",
+        "feedbackOk": "Correcto: ISO/IEC 27001 define los requisitos auditables y certificables del SGSI.",
+        "feedbackError": "27000 es vocabulario y 27002 es guía de controles; la certificable es ISO/IEC 27001."
+      },
+      {
+        "id": "d34-t2",
+        "prompt": "¿Cuál es la función principal de ISO/IEC 27002?",
+        "kind": "choice",
+        "choices": [
+          "Proporcionar directrices y mejores prácticas detalladas para implementar controles de seguridad",
+          "Definir únicamente el formato de direcciones IPv6",
+          "Reemplazar al Código Penal",
+          "Servir de certificado de calidad de cableado Cat6"
+        ],
+        "expectedChoiceIndex": 0,
+        "hint": "Detalla los controles del Anexo A de 27001.",
+        "feedbackOk": "Exacto: ISO/IEC 27002 es la guía de implementación de controles de seguridad de la información.",
+        "feedbackError": "ISO/IEC 27002 es el código de práctica que detalla cómo aplicar los controles de seguridad."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Solicitar certificación 'en ISO/IEC 27002' ante un organismo auditor.",
+      "why": "27002 es una guía de controles, no una norma de requisitos de sistema de gestión certificable.",
+      "fix": "La certificación se realiza conforme a ISO/IEC 27001."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué significa SGSI en el contexto de ISO/IEC 27001?",
+      "options": [
+        "Sistema de Gestión de Seguridad de la Información",
+        "Servicio General de Soporte en Internet",
+        "Sistema Global de Señalización IP",
+        "Soporte Gráfico de Subredes Internas"
+      ],
+      "correctIndex": 0,
+      "explanation": "SGSI (en inglés ISMS) es el Sistema de Gestión de Seguridad de la Información."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "SoA (Statement of Applicability)",
+      "definition": "Declaración de Aplicabilidad exigida por ISO/IEC 27001 que documenta qué controles aplican y por qué."
+    }
+  ],
+  "sources": [
+    {
+      "title": "ISO/IEC 27000:2018 — Information security management systems — Overview and vocabulary",
+      "reference": "ISO/IEC 27000",
+      "url": "https://www.iso.org/standard/73906.html",
+      "verified": true
+    },
+    {
+      "title": "ISO/IEC 27001:2022 — Information security management systems — Requirements",
+      "reference": "ISO/IEC 27001",
+      "url": "https://www.iso.org/standard/27001",
+      "verified": true
+    },
+    {
+      "title": "ISO/IEC 27002:2022 — Information security controls",
+      "reference": "ISO/IEC 27002",
+      "url": "https://www.iso.org/standard/75652.html",
+      "verified": true
+    }
+  ]
+}

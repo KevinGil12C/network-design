@@ -1,0 +1,122 @@
+{
+  "id": "B1.2.1",
+  "subject": "B",
+  "title": "Características del diseño jerárquico",
+  "subtitle": "Evaluar redundancia, escalabilidad y seguridad identificando puntos únicos de falla",
+  "support": "G",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada de evaluación arquitectónica",
+  "objectives": [
+    "Evaluar una arquitectura de red bajo tres pilares: redundancia, escalabilidad y seguridad.",
+    "Detectar puntos únicos de falla (SPOF: Single Point of Failure).",
+    "Comprender el modelo jerárquico de tres capas: Acceso, Distribución y Núcleo."
+  ],
+  "prerequisites": [
+    "Topologías de red (C1.3)."
+  ],
+  "theory": [
+    {
+      "title": "Modelo jerárquico de 3 capas (nivel básico)",
+      "level": "basico",
+      "body": "En redes medianas y grandes no se conectan todos los equipos en una cadena plana. Se divide la red en Acceso (conecta usuarios/teléfonos/APs), Distribución (agrega acceso, enruta VLANs y aplica políticas) y Núcleo (conmuta rápido entre edificios/distribuciones).",
+      "keyPoints": [
+        "Cada capa cumple una función clara, facilitando el crecimiento modular (escalabilidad)."
+      ]
+    },
+    {
+      "title": "Identificación de puntos únicos de falla (nivel intermedio)",
+      "level": "intermedio",
+      "body": "Un SPOF es cualquier componente (un único switch central, un único enlace ISP, una sola fuente eléctrica) cuya caída detiene toda la operación. La redundancia elimina SPOFs mediante enlaces y equipos duales.",
+      "keyPoints": [
+        "Si 4 switches de acceso dependen de 1 solo switch de distribución, ese equipo es un SPOF."
+      ]
+    },
+    {
+      "title": "Seguridad y contención de fallas (nivel avanzado)",
+      "level": "avanzado",
+      "body": "Un diseño jerárquico con VLANs y filtrado en Distribución limita los dominios de falla (failure domains): un problema en un piso no tumba toda la empresa.",
+      "keyPoints": [
+        "Redundancia + modularidad + aislamiento = alta disponibilidad."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Auditoría de una sede con 1 router y 1 enlace WAN",
+    "statement": "Una empresa de 200 empleados tiene dos switches de acceso conectados a un único switch core y un solo ISP.",
+    "steps": [
+      { "step": "1. Detectar SPOFs", "detail": "El switch core único y el único enlace ISP detienen la operación si fallan.", "result": "2 SPOFs críticos." },
+      { "step": "2. Mitigar", "detail": "Duplicar enlace/equipo en núcleo y añadir segundo ISP con failover.", "result": "Sin puntos únicos de falla en núcleo/WAN." }
+    ],
+    "conclusion": "Evaluar SPOFs antes de implementar evita interrupciones costosas."
+  },
+  "diagrams": [
+    {
+      "title": "Capas Acceso, Distribución y Núcleo",
+      "caption": "La redundancia entre capas elimina puntos únicos de falla.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 145\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"125\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><rect x=\"180\" y=\"20\" width=\"280\" height=\"28\" rx=\"4\" fill=\"#7c3aed\"/><text x=\"240\" y=\"38\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">Núcleo (Alta velocidad)</text><rect x=\"120\" y=\"60\" width=\"400\" height=\"28\" rx=\"4\" fill=\"#059669\"/><text x=\"185\" y=\"78\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">Distribución (Inter-VLAN + Políticas)</text><rect x=\"60\" y=\"100\" width=\"520\" height=\"28\" rx=\"4\" fill=\"#0284c7\"/><text x=\"165\" y=\"118\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\">Acceso (PCs, Teléfonos PoE, APs, IoT)</text></svg>"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Identifica puntos únicos de falla y responsabilidades de cada capa.",
+    "tasks": [
+      {
+        "id": "b121-t1",
+        "prompt": "En una red con 3 switches de acceso conectados a un ÚNICO switch de distribución sin respaldo, ¿qué ocurre si falla ese switch de distribución?",
+        "kind": "choice",
+        "choices": [
+          "Solo falla un usuario",
+          "Es un punto único de falla (SPOF) que incomunica los 3 switches de acceso",
+          "STP crea un enlace inalámbrico automático",
+          "No pasa nada"
+        ],
+        "expectedChoiceIndex": 1,
+        "hint": "Todo el tráfico de los 3 switches pasa por ese único equipo.",
+        "feedbackOk": "Correcto: es un SPOF que deja incomunicados a los 3 switches.",
+        "feedbackError": "Incorrecto: un equipo único del que dependen todos es un punto único de falla (SPOF)."
+      },
+      {
+        "id": "b121-t2",
+        "prompt": "¿En qué capa del modelo jerárquico se aplican normalmente las políticas de filtrado entre VLANs?",
+        "kind": "choice",
+        "choices": ["Capa Física", "Capa de Distribución", "Patch Panel", "Cable UTP"],
+        "expectedChoiceIndex": 1,
+        "hint": "Es la capa intermedia que agrega los switches de acceso.",
+        "feedbackOk": "Correcto: la capa de Distribución concentra el enrutamiento inter-VLAN y políticas.",
+        "feedbackError": "Incorrecto: las políticas de servicio y enrutamiento inter-VLAN residen en Distribución."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Poner dos enlaces físicos desde un switch hacia el mismo puerto o mismo equipo único llamándolo 'alta disponibilidad total'.",
+      "why": "Si cae ese equipo o su fuente de poder, ambos enlaces caen juntos.",
+      "fix": "Conecta los enlaces redundantes hacia equipos distintos."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "b121-q1",
+      "prompt": "¿Qué significa SPOF en diseño de infraestructura?",
+      "options": [
+        "Shortest Path Open First",
+        "Single Point of Failure (Punto único de falla)",
+        "Secure Packet Over Fiber",
+        "Switch Port Overload Filter"
+      ],
+      "correctIndex": 1,
+      "explanation": "SPOF designa un componente único cuya falla detiene el sistema completo."
+    }
+  ],
+  "glossary": [
+    { "term": "SPOF", "definition": "Single Point of Failure: elemento único sin respaldo cuya falla interrumpe el servicio." }
+  ],
+  "sources": [
+    {
+      "title": "RFC 3439 — Some Internet Architectural Guidelines and Philosophy",
+      "reference": "IETF RFC 3439",
+      "url": "https://datatracker.ietf.org/doc/html/rfc3439",
+      "verified": true
+    }
+  ]
+}

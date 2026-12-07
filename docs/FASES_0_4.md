@@ -146,18 +146,18 @@ npm run build
 npm run test:e2e:install
 npm run test:e2e
 npm run test:python
-python scripts/docs_check.py --tests 127 --files 26 --python 14
+python scripts/docs_check.py --tests 256 --files 44 --python 20
 git diff --check
 ```
 
 Último resultado:
 
 - TypeScript: OK.
-- Vitest: **127 tests en 26 archivos**.
+- Vitest: **256 tests en 44 archivos**.
 - Build: OK.
-- Playwright: **7 tests en 4 specs e2e**.
+- Playwright: **8 tests en 5 specs e2e**.
 - Electron: `electron:dir` genera `release/win-unpacked` y `electron:package` genera `release\Network Design Setup 1.0.0.exe`.
-- Python unittest: **14 tests**.
+- Python unittest: **20 tests**.
 - Docs-check: OK.
 
 Sin commits realizados; todos los cambios quedaron en el árbol de trabajo.

@@ -1,0 +1,144 @@
+{
+  "id": "E5.6",
+  "subject": "E",
+  "title": "Tecnologías WAN para IoT (LPWAN: LoRaWAN, NB-IoT y LTE-M)",
+  "subtitle": "Compromiso entre consumo energético, alcance kilométrico y tasa de datos para sensores remotos",
+  "support": "G",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada con evaluación",
+  "objectives": [
+    "Comparar LPWAN (LoRaWAN, Sigfox, NB-IoT, LTE-M) frente a Wi-Fi, Bluetooth y 4G/5G convencional.",
+    "Seleccionar el acceso WAN adecuado para sensores remotos según batería, cobertura y volumen de datos.",
+    "Entender arquitecturas gateway -> network server -> aplicación (MQTT/CoAP) en IoT."
+  ],
+  "prerequisites": [
+    "Espectro radioeléctrico y redes celulares (E4.1, E4.5)."
+  ],
+  "theory": [
+    {
+      "title": "El triángulo de compromiso en IoT: alcance, energía y ancho de banda",
+      "level": "basico",
+      "body": "Ninguna tecnología inalámbrica maximiza a la vez alcance kilométrico, autonomía de batería de años y decenas de Mbps. Wi-Fi y BLE ofrecen buena tasa o bajo consumo pero corto alcance. 4G/5G estándar cubre kilómetros a alta velocidad pero agota baterías pequeñas en horas/días. LPWAN (Low-Power Wide-Area Network) sacrifica tasa de datos (decenas de bps a pocos kbps) para lograr 5–15 km de alcance y hasta 5–10 años de batería.",
+      "keyPoints": [
+        "Ideal para sensores agrícolas, medidores de agua/luz, rastreo y monitoreo ambiental."
+      ]
+    },
+    {
+      "title": "LoRaWAN vs NB-IoT y LTE-M",
+      "level": "intermedio",
+      "body": "LoRaWAN opera en bandas libres ISM sub-GHz (868 MHz en Europa, 915 MHz en América), permitiendo desplegar gateways privados sin cuotas por SIM con cargas útiles pequeñas (~51–222 bytes). NB-IoT y LTE-M (3GPP) operan en espectro celular licenciado existente con excelente penetración en sótanos y cobertura nacional mediante operador.",
+      "keyPoints": [
+        "LTE-M soporta movilidad con handover y mayor tasa (~300 kbps-1 Mbps); NB-IoT optimiza sensores estáticos de bajísimo consumo."
+      ]
+    },
+    {
+      "title": "Protocolos ligeros de aplicación y seguridad IoT",
+      "level": "avanzado",
+      "body": "Desde los gateways hacia la nube se emplean protocolos ligeros como MQTT (publish/subscribe sobre TCP) o CoAP (sobre UDP) con cifrado TLS/DTLS y cifrado AES-128 extremo a extremo en LoRaWAN (NwkSKey y AppSKey).",
+      "keyPoints": [
+        "Nunca transmitas telemetría sin cifrado ni dejes credenciales por defecto en gateways."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Elección WAN para red de sensores de humedad agrícola",
+    "statement": "Se instalarán 200 sensores de humedad en una finca de 6 km de extensión sin red eléctrica ni cobertura celular estable, enviando 20 bytes cada 30 minutos con batería para 5 años.",
+    "steps": [
+      {
+        "step": "1. Evaluar requisitos",
+        "detail": "Alcance ~6 km, muy baja tasa (20 B/30 min), batería 5 años, sin cobertura celular.",
+        "result": "Requiere LPWAN en banda libre con gateway propio."
+      },
+      {
+        "step": "2. Seleccionar tecnología",
+        "detail": "Descartar Wi-Fi (alcance corto) y 4G normal (consumo alto/sin señal); elegir LoRaWAN en 915 MHz con 1-2 gateways solares.",
+        "result": "LoRaWAN cumple alcance, autonomía y costo cero por SIM."
+      }
+    ],
+    "conclusion": "LoRaWAN resuelve despliegues rurales de baja tasa y larga duración de batería."
+  },
+  "diagrams": [
+    {
+      "title": "Arquitectura LPWAN LoRaWAN hacia la nube",
+      "caption": "Sensores a batería transmiten en sub-GHz al gateway, que reenvía por IP/TLS al servidor.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  S1[\"Sensores IoT\\n(Batería 5-10 años)\"] -->|\"LoRa 915 MHz (km)\"| GW[\"Gateway LoRaWAN\"]\n  GW -->|\"Backhaul Ethernet/LTE + TLS\"| NS[\"Network Server / Broker MQTT\"]\n  NS --> APP[\"Plataforma IoT\"]"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Selecciona la tecnología de acceso WAN más adecuada para cada proyecto IoT.",
+    "tasks": [
+      {
+        "id": "e56-t1",
+        "prompt": "Debes conectar 150 sensores de nivel de agua distribuidos en un valle de 8 km sin cobertura celular ni electricidad, enviando 15 bytes por hora con autonomía de 5 años. ¿Qué tecnología eliges?",
+        "kind": "choice",
+        "choices": [
+          "Wi-Fi 6 en 5 GHz",
+          "LoRaWAN con gateway propio",
+          "Bluetooth clásico",
+          "5G mmWave (28 GHz)"
+        ],
+        "expectedChoiceIndex": 1,
+        "hint": "Busca una tecnología LPWAN de banda libre con alcance kilométrico y mínimo consumo.",
+        "feedbackOk": "Correcto: LoRaWAN cubre kilómetros con gateways propios y autonomía de años.",
+        "feedbackError": "Wi-Fi, Bluetooth y 5G mmWave tienen corto alcance o alto consumo; LoRaWAN es ideal aquí."
+      },
+      {
+        "id": "e56-t2",
+        "prompt": "Un sistema urbano de medidores eléctricos inteligentes en sótanos con cobertura celular existente necesita operar en banda licenciada sin instalar gateways propios. ¿Qué tecnología celular IoT es la más indicada?",
+        "kind": "choice",
+        "choices": [
+          "NB-IoT (Narrowband IoT)",
+          "Token Ring",
+          "Zigbee sin coordinador",
+          "Infrared IrDA"
+        ],
+        "expectedChoiceIndex": 0,
+        "hint": "Tecnología 3GPP LPWAN optimizada para sensores estáticos con alta penetración en interiores.",
+        "feedbackOk": "Exacto: NB-IoT aprovecha la infraestructura celular licenciada con gran ganancia de penetración en sótanos.",
+        "feedbackError": "Para sensores estáticos en ciudad sobre red de operador celular, NB-IoT es el estándar LPWAN."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Intentar enviar streaming de video por LoRaWAN o NB-IoT.",
+      "why": "Las tasas LPWAN son de unos cientos de bps a pocos kbps y con ciclos de trabajo regulados.",
+      "fix": "Usa fibra, Wi-Fi o 4G/5G estándar para video y reserva LPWAN para telemetría ligera."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué sacrificio realizan las redes LPWAN para lograr varios kilómetros de alcance y años de batería?",
+      "options": [
+        "Eliminan el cifrado de los datos",
+        "Reducen drásticamente la tasa de transmisión (pocos bps/kbps) y el tamaño de carga útil",
+        "Funcionan únicamente bajo el agua",
+        "Requieren antenas parabólicas de 3 metros en cada sensor"
+      ],
+      "correctIndex": 1,
+      "explanation": "LPWAN optimiza presupuesto de enlace y consumo energético transmitiendo paquetes muy pequeños a bajas tasas."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "LPWAN",
+      "definition": "Low-Power Wide-Area Network, familia de tecnologías inalámbricas de largo alcance y ultra bajo consumo para IoT."
+    }
+  ],
+  "sources": [
+    {
+      "title": "LoRaWAN 1.0.4 Specification — LoRa Alliance",
+      "reference": "LoRa Alliance Technical Spec",
+      "url": "https://resources.lora-alliance.org/technical-specifications",
+      "verified": true
+    },
+    {
+      "title": "RFC 7252 — The Constrained Application Protocol (CoAP)",
+      "reference": "IETF RFC 7252",
+      "url": "https://datatracker.ietf.org/doc/html/rfc7252",
+      "verified": true
+    }
+  ]
+}

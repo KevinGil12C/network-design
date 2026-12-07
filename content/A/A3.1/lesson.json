@@ -1,0 +1,113 @@
+{
+  "id": "A3.1",
+  "subject": "A",
+  "title": "TMN — Capa de Elemento de Red (NE)",
+  "subtitle": "Identificación de dispositivos gestionables, interfaces de gestión dedicada y agentes locales",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en motor propio",
+  "labScenarioId": "lesson-a3-1",
+  "objectives": [
+    "Comprender el rol del Elemento de Red (NE, Network Element) como base de la pirámide TMN (ITU-T M.3010).",
+    "Configurar direcciones IP de gestión dedicadas en switches y routers para alcanzar el NMS.",
+    "Distinguir gestión dentro de banda (in-band) y fuera de banda (out-of-band)."
+  ],
+  "prerequisites": [
+    "Direccionamiento IPv4 y VLAN de administración."
+  ],
+  "theory": [
+    {
+      "title": "La pirámide TMN y el Elemento de Red (NE)",
+      "level": "basico",
+      "body": "La arquitectura TMN (Telecommunications Management Network, ITU-T M.3010) organiza la gestión en capas jerárquicas. En la base se encuentran los Elementos de Red (NE): routers, switches, firewalls y servidores que prestan el servicio y exponen agentes (SNMP, NETCONF, Syslog) para reportar su estado.",
+      "keyPoints": [
+        "Todo elemento gestionable debe tener un identificador único y una dirección IP de gestión alcanzable."
+      ]
+    },
+    {
+      "title": "Gestión In-Band vs Out-of-Band (OOB)",
+      "level": "intermedio",
+      "body": "En gestión in-band (como una SVI Vlan99 en un switch L2), el tráfico administrativo comparte los enlaces de datos usando una VLAN aislada. En gestión out-of-band (OOB), un puerto físico dedicado (mgmt0) conecta a una red paralela independiente que sigue operativa incluso si cae la red de producción.",
+      "keyPoints": [
+        "Un switch L2 sin IP de gestión no puede responder ping, SSH ni SNMP."
+      ]
+    },
+    {
+      "title": "Inventario gestionable de una topología",
+      "level": "avanzado",
+      "body": "Mantener un inventario actualizado de NEs (rol, modelo, IP de gestión, puerta de enlace y versión) es requisito previo para cualquier capa superior de TMN.",
+      "keyPoints": [
+        "Usa direcciones estáticas o reservas DHCP fijas para todos los elementos de infraestructura."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Habilitación de gestión en NE-SW-1",
+    "statement": "NE-RTR-1 (10.31.0.1) y NMS-GESTOR (10.31.0.50) ya operan, pero NE-SW-1 no tiene IP de gestión.",
+    "steps": [
+      {
+        "step": "1. Asignar IP en Vlan99 de NE-SW-1",
+        "detail": "Configurar 10.31.0.2/24 con gateway 10.31.0.1 y rol tmn-role=NE.",
+        "result": "NE-SW-1 pasa a ser gestionable."
+      },
+      {
+        "step": "2. Verificar desde NMS-GESTOR",
+        "detail": "Ping desde 10.31.0.50 a 10.31.0.2.",
+        "result": "Elemento alcanzable por el gestor."
+      }
+    ],
+    "conclusion": "Con su IP de gestión y rol documentado, NE-SW-1 queda integrado al inventario TMN."
+  },
+  "diagrams": [
+    {
+      "title": "Elementos de Red (NE) conectados al gestor NMS",
+      "caption": "Infraestructura gestionable mediante subred administrativa 10.31.0.0/24.",
+      "kind": "mermaid",
+      "code": "flowchart LR\n  NMS[\"NMS-GESTOR\\n10.31.0.50\"] --> R[\"NE-RTR-1\\n10.31.0.1\"]\n  R --> SW[\"NE-SW-1\\n10.31.0.2\"]"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "NE-SW-1 no tiene configurada su IP de gestión ni su rol en la topología.",
+    "challenge": "Configura Vlan99 de NE-SW-1 con IP 10.31.0.2/24 (gateway 10.31.0.1), añade tmn-role=NE en sus notas y comprueba conectividad desde NMS-GESTOR.",
+    "hints": [
+      "Asigna IP 10.31.0.2 y máscara 255.255.255.0 a NE-SW-1.",
+      "Agrega tmn-role=NE en las notas de NE-SW-1."
+    ],
+    "solutionSummary": "Configura 10.31.0.2/24 y tmn-role=NE en NE-SW-1 y verifica ping desde NMS-GESTOR."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Olvidar configurar el default-gateway en un switch L2 de gestión.",
+      "why": "El switch responderá desde su misma VLAN pero no podrá responder a un servidor NMS ubicado en otra subred.",
+      "fix": "Configura siempre la puerta de enlace en la SVI de administración."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Qué representa el nivel NE en el modelo TMN?",
+      "options": [
+        "Los dispositivos físicos o virtuales de red que exponen interfaces de gestión",
+        "El presupuesto financiero anual",
+        "Los contratos comerciales con clientes",
+        "El departamento de recursos humanos"
+      ],
+      "correctIndex": 0,
+      "explanation": "Network Element (NE) es la capa base de los equipos gestionados."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "TMN (Telecommunications Management Network)",
+      "definition": "Modelo jerárquico de la UIT-T (M.3010) en capas: NE, EML, NML, SML y BML."
+    }
+  ],
+  "sources": [
+    {
+      "title": "ITU-T Recommendation M.3010 — Principles for a telecommunications management network",
+      "reference": "ITU-T M.3010",
+      "url": "https://www.itu.int/rec/T-REC-M.3010",
+      "verified": true
+    }
+  ]
+}

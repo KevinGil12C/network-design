@@ -1,0 +1,113 @@
+{
+  "id": "A3.3",
+  "subject": "A",
+  "title": "TMN — Capa de Gestión de la Red (NML)",
+  "subtitle": "Visión de topología extremo a extremo, correlación de alarmas y análisis de causa raíz (RCA)",
+  "support": "S",
+  "implementationLevel": "simulation",
+  "implementationLabel": "Simulación funcional en motor propio",
+  "labScenarioId": "lesson-a3-3",
+  "objectives": [
+    "Diferenciar la visión por dispositivo (EML) de la visión topológica global (NML).",
+    "Correlacionar múltiples alarmas simultáneas para distinguir síntomas de la causa raíz única.",
+    "Restaurar el enlace troncal afectado recuperando toda la rama de red."
+  ],
+  "prerequisites": [
+    "Gestión del elemento (A3.2) y topologías jerárquicas."
+  ],
+  "theory": [
+    {
+      "title": "De equipos aislados a la red completa (NML)",
+      "level": "basico",
+      "body": "La capa de Gestión de Red (Network Management Layer, NML) observa las relaciones e interconexiones entre múltiples elementos. Cuando un enlace troncal entre un router core y un switch de distribución cae, decenas de equipos aguas abajo dejan de responder al mismo tiempo.",
+      "keyPoints": [
+        "Un gestor NML entiende la topología padre-hijo para no inundar al operador con 50 alertas falsas."
+      ]
+    },
+    {
+      "title": "Correlación de alarmas y supresión de síntomas",
+      "level": "intermedio",
+      "body": "Si PC-1 y PC-2 pierden conectividad simultáneamente con el núcleo, pero ambos cuelgan de SW-DIST conectado por un único troncal a R-CORE, la probabilidad de que ambos PCs hayan fallado a la vez es mínima: la causa raíz es el enlace troncal R-CORE ↔ SW-DIST.",
+      "keyPoints": [
+        "Causa raíz: el fallo primario; Síntomas: las alarmas derivadas aguas abajo."
+      ]
+    },
+    {
+      "title": "Automatización de RCA en NOC modernos",
+      "level": "avanzado",
+      "body": "Los sistemas NML modernos construyen grafos de dependencia topológica para agrupar incidentes y generar un único ticket accionable sobre el enlace o nodo raíz.",
+      "keyPoints": [
+        "Al restaurar la causa raíz desaparecen automáticamente todas las alarmas secundarias."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Correlación de caída simultánea de PC-1 y PC-2",
+    "statement": "Tanto PC-1 como PC-2 reportan pérdida total hacia R-CORE.",
+    "steps": [
+      {
+        "step": "1. Trazar dependencia topológica",
+        "detail": "Ambos dependen de SW-DIST y del enlace troncal a33-l1 hacia R-CORE.",
+        "result": "a33-l1 aparece down -> causa raíz identificada."
+      },
+      {
+        "step": "2. Registrar causa raíz y restaurar",
+        "detail": "Documentar root-cause=a33-l1-core-sw y levantar a33-l1 a up.",
+        "result": "PC-1 y PC-2 recuperan ping simultáneamente."
+      }
+    ],
+    "conclusion": "La correlación NML evita perder tiempo revisando estaciones finales cuando cayó el troncal."
+  },
+  "diagrams": [
+    {
+      "title": "Árbol de dependencias para análisis de causa raíz",
+      "caption": "La caída de a33-l1 explica ambas alarmas en PC-1 y PC-2.",
+      "kind": "mermaid",
+      "code": "flowchart TB\n  CORE[\"R-CORE\"] -.->|\"a33-l1 (Causa Raíz)\"| SW[\"SW-DIST\"]\n  SW --> P1[\"PC-1 (Síntoma)\"]\n  SW --> P2[\"PC-2 (Síntoma)\"]"
+    }
+  ],
+  "lab": {
+    "scenarioSummary": "PC-1 y PC-2 perdieron simultáneamente alcance hacia R-CORE.",
+    "challenge": "Correlaciona la falla identificando el enlace troncal a33-l1 como causa raíz (root-cause=a33-l1-core-sw en R-CORE), restablécelo a up y comprueba ping desde ambos PCs.",
+    "hints": [
+      "Revisa el enlace a33-l1 entre R-CORE y SW-DIST.",
+      "Cambia a33-l1 a up y agrega root-cause=a33-l1-core-sw en las notas de R-CORE."
+    ],
+    "solutionSummary": "Levanta a33-l1 a up, registra root-cause=a33-l1-core-sw en R-CORE y verifica ping de PC-1 y PC-2."
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Atender cada alarma de usuario como un ticket independiente cuando existe un corte troncal.",
+      "why": "Duplica esfuerzo operativo y retrasa el diagnóstico de la causa común.",
+      "fix": "Verifica primero el nodo o enlace padre compartido en el mapa de topología."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "q1",
+      "prompt": "¿Cuál es la principal diferencia entre EML y NML en TMN?",
+      "options": [
+        "EML gestiona equipos individuales; NML gestiona la red completa y las relaciones entre nodos",
+        "NML solo configura contraseñas locales",
+        "EML no usa direcciones IP",
+        "Son exactamente lo mismo"
+      ],
+      "correctIndex": 0,
+      "explanation": "NML aporta visión global de topología, rutas y correlación de fallos."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "RCA (Root Cause Analysis)",
+      "definition": "Análisis sistemático para localizar el origen primario de un conjunto de síntomas."
+    }
+  ],
+  "sources": [
+    {
+      "title": "ITU-T Recommendation M.3010 — TMN Logical Layered Architecture (NML)",
+      "reference": "ITU-T M.3010",
+      "url": "https://www.itu.int/rec/T-REC-M.3010",
+      "verified": true
+    }
+  ]
+}

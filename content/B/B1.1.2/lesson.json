@@ -1,0 +1,117 @@
+{
+  "id": "B1.1.2",
+  "subject": "B",
+  "title": "Levantamiento de requerimientos",
+  "subtitle": "Transformar necesidades de una entrevista simulada en requisitos técnicos medibles",
+  "support": "G",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada (entrevista y métricas)",
+  "objectives": [
+    "Traducir frases ambiguas de un cliente ('que el sistema sea rápido') en métricas verificables.",
+    "Identificar restricciones de disponibilidad, ancho de banda, latencia y crecimiento.",
+    "Documentar requisitos medibles listos para la fase de diseño lógico."
+  ],
+  "prerequisites": [
+    "Metodología Top-Down (B1.1)."
+  ],
+  "theory": [
+    {
+      "title": "De deseos vagos a requisitos medibles (nivel básico)",
+      "level": "basico",
+      "body": "Un cliente suele decir 'quiero que la red nunca falle y sea rápida'. Para diseñar una red real debes convertir eso en cifras concretas: disponibilidad (ej. 99.9 %), latencia máxima (ej. < 50 ms para VoIP) y usuarios concurrentes.",
+      "keyPoints": [
+        "Si un requisito no se puede medir, no se puede probar ni garantizar."
+      ]
+    },
+    {
+      "title": "Preguntas clave en la entrevista técnica (nivel intermedio)",
+      "level": "intermedio",
+      "body": "Toda entrevista debe cubrir: número de usuarios actuales y crecimiento a 3–5 años, aplicaciones críticas (ERP, VoIP, video), horarios pico, presupuesto, requisitos legales y tolerancia a caídas (RTO/RPO).",
+      "keyPoints": [
+        "RTO: tiempo máximo tolerable de caída; RPO: pérdida máxima aceptable de datos."
+      ]
+    },
+    {
+      "title": "Matriz de requisitos técnicos (nivel avanzado)",
+      "level": "avanzado",
+      "body": "Cada requisito se registra con ID, categoría (usuario/aplicación/red), métrica objetivo y criterio de aceptación para validarlo al final del proyecto.",
+      "keyPoints": [
+        "Ejemplo medible: 'Soportar 20 llamadas G.711 simultáneas con jitter < 30 ms y pérdida < 1 %'."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Entrevista a gerente de logística",
+    "statement": "El gerente pide: 'Necesito que los lectores de código de barras en bodega no se desconecten al moverse'.",
+    "steps": [
+      { "step": "1. Traducir necesidad", "detail": "Movilidad continua en almacén sin cortes.", "result": "Cobertura Wi-Fi con roaming rápido y traslape del 15–20 %." },
+      { "step": "2. Métrica", "detail": "Definir señal mínima y latencia.", "result": "RSSI ≥ -67 dBm en todo el almacén y pérdida < 0.5 %." }
+    ],
+    "conclusion": "La entrevista convierte una queja general en criterios de ingeniería verificables."
+  },
+  "diagrams": [
+    {
+      "title": "Conversión Entrevista → Requisito Medible",
+      "caption": "Todo requisito debe tener una métrica comprobable en la fase de pruebas.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 120\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"100\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><rect x=\"24\" y=\"32\" width=\"240\" height=\"56\" rx=\"4\" fill=\"#78350f\"/><text x=\"36\" y=\"54\" fill=\"#fde68a\" font-size=\"10\" font-weight=\"bold\">Cliente:</text><text x=\"36\" y=\"72\" fill=\"#fef3c7\" font-size=\"9\">\"Que las llamadas no se corten\"</text><line x1=\"264\" y1=\"60\" x2=\"340\" y2=\"60\" stroke=\"#38bdf8\" stroke-width=\"2\"/><rect x=\"340\" y=\"32\" width=\"276\" height=\"56\" rx=\"4\" fill=\"#064e3b\"/><text x=\"352\" y=\"54\" fill=\"#6ee7b7\" font-size=\"10\" font-weight=\"bold\">Requisito medible:</text><text x=\"352\" y=\"72\" fill=\"#d1fae5\" font-size=\"9\">Latencia &lt; 150ms · Jitter &lt; 30ms</text></svg>"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Identifica qué enunciados son requisitos medibles válidos tras entrevistar al cliente.",
+    "tasks": [
+      {
+        "id": "b112-t1",
+        "prompt": "¿Cuál de estos requisitos está expresado de forma MEDIBLE y verificable?",
+        "kind": "choice",
+        "choices": [
+          "El Internet debe ser muy rápido todo el día",
+          "El enlace WAN debe garantizar disponibilidad ≥ 99.9 % y latencia < 60 ms hacia la matriz",
+          "Queremos equipos modernos de buena marca",
+          "La red debe ser segura contra todo"
+        ],
+        "expectedChoiceIndex": 1,
+        "hint": "Contiene porcentajes y umbrales numéricos comprobables.",
+        "feedbackOk": "Correcto: incluye umbrales numéricos claros (99.9 % y < 60 ms).",
+        "feedbackError": "Incorrecto: los demás enunciados son subjetivos y no tienen métricas verificables."
+      },
+      {
+        "id": "b112-t2",
+        "prompt": "Si el cliente tiene 50 usuarios hoy y proyecta crecer 20 % anual durante 2 años (compuesto: 50 × 1.2 × 1.2), ¿cuántos usuarios debes contemplar?",
+        "kind": "number",
+        "expectedNumber": 72,
+        "tolerance": 0.5,
+        "hint": "50 × 1.44 = 72.",
+        "feedbackOk": "Correcto: 50 × 1.2² = 72 usuarios.",
+        "feedbackError": "Incorrecto: 50 × 1.2 × 1.2 = 72 usuarios."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Aceptar requisitos ambiguos como 'red rápida' sin definir cifras.",
+      "why": "Al entregar el proyecto no habrá criterio objetivo para aprobar o reclamar.",
+      "fix": "Acuerda siempre métricas (Mbps, ms, %, cantidad de usuarios)."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "b112-q1",
+      "prompt": "¿Qué sigla representa el tiempo máximo tolerable de caída de un servicio?",
+      "options": ["TTL", "RTO", "SSID", "MTU"],
+      "correctIndex": 1,
+      "explanation": "RTO (Recovery Time Objective) define el tiempo máximo para restaurar el servicio."
+    }
+  ],
+  "glossary": [
+    { "term": "SLA", "definition": "Service Level Agreement: acuerdo formal con métricas medibles de disponibilidad y rendimiento." }
+  ],
+  "sources": [
+    {
+      "title": "ISO/IEC/IEEE 29148 — Systems and software engineering: Requirements engineering",
+      "reference": "ISO/IEC/IEEE 29148",
+      "url": "https://standards.ieee.org/",
+      "verified": true
+    }
+  ]
+}

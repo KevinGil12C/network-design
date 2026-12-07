@@ -1,0 +1,118 @@
+{
+  "id": "B2.2",
+  "subject": "B",
+  "title": "Evaluación por matriz de impacto y costo",
+  "subtitle": "Priorizar iniciativas de red equilibrando impacto operativo y presupuesto",
+  "support": "G",
+  "implementationLevel": "guided-activity",
+  "implementationLabel": "Actividad guiada de priorización",
+  "objectives": [
+    "Construir una matriz de impacto vs costo para decidir qué mejorar primero.",
+    "Identificar victorias rápidas (alto impacto, bajo costo) frente a proyectos mayores.",
+    "Justificar prioridades técnicas ante dirección con criterios objetivos."
+  ],
+  "prerequisites": [
+    "Categorización de requisitos (B2.1)."
+  ],
+  "theory": [
+    {
+      "title": "Cuadrantes de la matriz Impacto vs Costo (nivel básico)",
+      "level": "basico",
+      "body": "El presupuesto siempre es finito. Evaluar cada mejora por su Impacto en disponibilidad/seguridad (1–5) y su Costo/Esfuerzo (1–5) divide los proyectos en cuatro cuadrantes claros.",
+      "keyPoints": [
+        "Alto impacto + Bajo costo = Prioridad 1 (Victorias rápidas).",
+        "Alto impacto + Alto costo = Proyectos estratégicos por fases."
+      ]
+    },
+    {
+      "title": "Qué evitar primero (nivel intermedio)",
+      "level": "intermedio",
+      "body": "Las tareas de Bajo impacto y Alto costo se descartan o postergan; las de Bajo impacto y Bajo costo se atienden solo cuando no compiten con riesgos críticos.",
+      "keyPoints": [
+        "Ejemplo de victoria rápida: segmentar VLANs en switches ya existentes (costo casi nulo, alto impacto en seguridad)."
+      ]
+    },
+    {
+      "title": "Razón beneficio/costo (nivel avanzado)",
+      "level": "avanzado",
+      "body": "Ordenar por la relación Impacto / Costo permite maximizar el valor entregado por cada peso invertido en las primeras fases del proyecto.",
+      "keyPoints": [
+        "Documentar la matriz evita decisiones basadas solo en preferencias personales."
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "Priorización entre 3 mejoras en una PyME",
+    "statement": "Mejora A: activar VLAN/ACL en firewall existente (Impacto 5, Costo 1). Mejora B: cambiar todo el cableado a Cat6A sin falla actual (Impacto 2, Costo 5).",
+    "steps": [
+      { "step": "1. Calcular razón Impacto/Costo", "detail": "A: 5/1 = 5.0 · B: 2/5 = 0.4.", "result": "A es victoria rápida." },
+      { "step": "2. Decidir", "detail": "Ejecutar A de inmediato y postergar B.", "result": "Presupuesto optimizado." }
+    ],
+    "conclusion": "La matriz impacto/costo concentra el esfuerzo donde aporta más valor."
+  },
+  "diagrams": [
+    {
+      "title": "Matriz Impacto vs Costo",
+      "caption": "Priorizar primero el cuadrante de Alto Impacto y Bajo Costo.",
+      "kind": "svg",
+      "code": "<svg viewBox=\"0 0 640 140\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:100%;height:auto;font-family:monospace;\"><rect x=\"8\" y=\"10\" width=\"624\" height=\"120\" rx=\"8\" fill=\"#0f172a\" stroke=\"#334155\"/><rect x=\"40\" y=\"24\" width=\"270\" height=\"42\" rx=\"4\" fill=\"#064e3b\"/><text x=\"54\" y=\"49\" fill=\"#6ee7b7\" font-size=\"10\" font-weight=\"bold\">Alto Impacto / Bajo Costo (HACER YA)</text><rect x=\"330\" y=\"24\" width=\"270\" height=\"42\" rx=\"4\" fill=\"#1e3a8a\"/><text x=\"344\" y=\"49\" fill=\"#93c5fd\" font-size=\"10\" font-weight=\"bold\">Alto Impacto / Alto Costo (PLANEAR)</text><rect x=\"40\" y=\"76\" width=\"270\" height=\"42\" rx=\"4\" fill=\"#334155\"/><text x=\"54\" y=\"101\" fill=\"#cbd5e1\" font-size=\"10\">Bajo Impacto / Bajo Costo (LUEGO)</text><rect x=\"330\" y=\"76\" width=\"270\" height=\"42\" rx=\"4\" fill=\"#7f1d1d\"/><text x=\"344\" y=\"101\" fill=\"#fca5a5\" font-size=\"10\">Bajo Impacto / Alto Costo (EVITAR)</text></svg>"
+    }
+  ],
+  "guidedActivity": {
+    "instructions": "Evalúa las opciones usando la matriz de impacto y costo.",
+    "tasks": [
+      {
+        "id": "b22-t1",
+        "prompt": "¿Qué iniciativa debe ejecutarse PRIMERO?",
+        "kind": "choice",
+        "choices": [
+          "Impacto 2, Costo 5 (recableado estético)",
+          "Impacto 5, Costo 1 (habilitar respaldo de configuración y VLAN de invitados)",
+          "Impacto 1, Costo 4 (etiquetado decorativo)",
+          "Impacto 2, Costo 3"
+        ],
+        "expectedChoiceIndex": 1,
+        "hint": "Busca la mayor razón Impacto / Costo.",
+        "feedbackOk": "Correcto: Impacto 5 con Costo 1 es una victoria rápida prioritaria.",
+        "feedbackError": "Incorrecto: prioriza siempre el mayor impacto al menor costo (5 / 1)."
+      },
+      {
+        "id": "b22-t2",
+        "prompt": "Calcula la razón Impacto / Costo para un proyecto con Impacto = 4 y Costo = 2:",
+        "kind": "number",
+        "expectedNumber": 2,
+        "tolerance": 0.01,
+        "hint": "Divide 4 entre 2.",
+        "feedbackOk": "Correcto: 4 / 2 = 2.0.",
+        "feedbackError": "Incorrecto: 4 dividido entre 2 es 2."
+      }
+    ]
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Priorizar proyectos solo por lo llamativo de la tecnología sin evaluar el impacto en el negocio.",
+      "why": "Consume presupuesto dejando sin resolver vulnerabilidades o SPOFs críticos.",
+      "fix": "Usa criterios numéricos consistentes de impacto y costo."
+    }
+  ],
+  "reviewQuestions": [
+    {
+      "id": "b22-q1",
+      "prompt": "¿Cómo se denominan las mejoras de alto impacto y bajo costo?",
+      "options": ["Proyectos legados", "Victorias rápidas (Quick Wins)", "Cuellos de botella", "Deuda física"],
+      "correctIndex": 1,
+      "explanation": "Las victorias rápidas entregan alto valor inmediato con mínima inversión."
+    }
+  ],
+  "glossary": [
+    { "term": "Matriz Impacto/Costo", "definition": "Herramienta de priorización que compara el beneficio operativo contra el esfuerzo/inversión." }
+  ],
+  "sources": [
+    {
+      "title": "RFC 1925 — The Twelve Networking Truths (Tradeoffs de ingeniería)",
+      "reference": "IETF RFC 1925",
+      "url": "https://datatracker.ietf.org/doc/html/rfc1925",
+      "verified": true
+    }
+  ]
+}

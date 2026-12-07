@@ -2293,15 +2293,15 @@ function GlobalInspector() {
 
   return (
     <div className="flex h-full flex-col items-center justify-center p-6 text-center">
-      <Network size={22} className="text-zinc-600" />
-      <p className="mt-3 text-xs font-medium text-zinc-300">
+      <Network size={22} className="text-slate-400" />
+      <p className="mt-3 text-xs font-medium text-slate-200">
         Selecciona un nodo o enlace para configurar
       </p>
-      <div className="mt-6 w-full max-w-[230px] space-y-1.5 border-t border-ink-700 pt-4 text-left">
+      <div className="mt-6 w-full max-w-[230px] space-y-2 border-t border-ink-700 pt-4 text-left">
         {shortcuts.map((item) => (
           <div key={item.key} className="flex items-center justify-between text-[10.5px]">
-            <span className="text-zinc-500">{item.action}</span>
-            <kbd className="rounded border border-ink-600 bg-ink-800 px-1.5 py-0.5 font-mono text-[9.5px] text-zinc-300">
+            <span className="text-slate-300">{item.action}</span>
+            <kbd className="rounded border border-ink-600 bg-ink-800 px-1.5 py-0.5 font-mono text-[9.5px] text-slate-200">
               {item.key}
             </kbd>
           </div>
