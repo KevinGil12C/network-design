@@ -19,7 +19,7 @@ test('traduce textos heredados de la interfaz al cambiar a inglés', async ({ pa
   await expect(page.getByText('Selecciona un nodo o enlace para configurar')).toBeVisible();
   await page.getByTitle('Cambiar idioma a inglés').click();
   await expect(page.getByText('Select a node or link to configure')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Devices', exact: true })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Devices', exact: true })).toBeVisible();
   await page.getByTitle('VLSM / CIDR calculator').click();
   await expect(page.getByText('VLSM / CIDR / Supernet Calculator')).toBeVisible();
 });
